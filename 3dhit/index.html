@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>빌런 퇴치</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #111; touch-action: none; user-select: none; -webkit-user-select: none; font-family: "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif; word-break: keep-all; }
+  canvas { display: block; }
+  button { font: inherit; font-weight: 800; cursor: pointer; border: 0; border-radius: 10px; background: #fff; color: #17171d; padding: 9px 18px; }
+  button.primary { background: #ffd23f; } button.big { font-size: 19px; padding: 11px 30px; }
+  .hidden { display: none !important; }
+  #hud { position: fixed; inset: 0; pointer-events: none; color: #fff; text-shadow: 0 1px 3px #000; }
+  #hud.talking > :not(#say):not(#quit) { display: none; }
+  #top { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: min(380px, 52vw); text-align: center; font-weight: 800; font-size: 12px; white-space: nowrap; }
+  #gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; }
+  #gauges > div:only-child { grid-column: span 2; font-size: 14px; }
+  .bar { height: 11px; margin-top: 2px; background: rgba(0,0,0,.55); border-radius: 99px; overflow: hidden; }
+  .bar > div { height: 100%; width: 0; background: linear-gradient(90deg,#ffb13d,#ff5a3d); }
+  #gauges .ok .bar > div { background: #5fd97a; }
+  #hype { margin: 5px auto 0; width: 80%; }
+  #hype .bar { height: 7px; } #hypeFill { background: linear-gradient(90deg,#4ddcff,#7dff8a) !important; }
+  #left { position: absolute; left: 12px; top: 54px; width: min(130px, 22vw); font-size: 12px; font-weight: 800; }
+  #peaceFill { background: #4ac26b !important; }
+  #score { position: absolute; right: 14px; top: 10px; font-size: 22px; font-weight: 900; }
+  #combo { position: absolute; right: 14px; top: 40px; font-size: 27px; font-weight: 900; color: #ffd23f; }
+  #timer { position: absolute; right: 14px; top: 76px; font-size: 27px; font-weight: 900; }
+  #cross { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; border: 2px solid rgba(255,255,255,.8); }
+  #say { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); background: rgba(255,255,255,.95); color: #17171d; text-shadow: none; border-radius: 14px; padding: 8px 18px; font-weight: 800; font-size: 16px; width: max-content; max-width: 80vw; text-align: center; }
+  #banner { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: clamp(22px, 5vw, 34px); font-weight: 900; -webkit-text-stroke: 6px #b8251f; paint-order: stroke fill; }
+  #weapons { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 5px; pointer-events: auto; }
+  #weapons button { opacity: .88; min-width: 52px; padding: 3px 5px; font-size: 11px; white-space: nowrap; text-shadow: none; text-align: center; }
+  #weapons button span { display: block; font-size: 20px; }
+  #weapons button.on { background: #ffd23f; opacity: 1; transform: translateY(-5px); }
+  #weapons button:disabled { opacity: .35; cursor: default; }
+  #finish { position: absolute; right: 14px; bottom: 140px; pointer-events: auto; font-size: 18px; }
+  #quit { position: absolute; left: 60px; top: 10px; pointer-events: auto; padding: 6px 10px; text-shadow: none; }
+  #stick { position: absolute; left: 18px; bottom: 138px; width: 104px; height: 104px; border-radius: 50%; background: rgba(255,255,255,.14); border: 2px solid rgba(255,255,255,.4); pointer-events: auto; }
+  #knob { position: absolute; left: 30px; top: 30px; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.7); }
+  @media (pointer: fine) { #stick { display: none; } }
+  @media (max-width: 620px) { #weapons button { padding: 3px 4px; font-size: 9px; } #top { top: 56px; } #left { top: 100px; } #say { top: 140px; } }
+  #bubbles { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .bubble { position: absolute; transform: translate(-50%,-100%); width: max-content; max-width: min(230px, 46vw); background: #fff; color: #17171d; border: 2px solid #17171d; border-radius: 14px; padding: 5px 11px; font-weight: 800; font-size: 14px; line-height: 1.35; text-align: center; }
+  .bubble small { display: block; font-size: 10px; color: #2367c9; }
+  .bubble.villain { background: #ffe9e4; } .bubble.villain small { color: #c2302b; }
+  .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 14px; pointer-events: none; }
+  .panel { pointer-events: auto; background: rgba(18,18,26,.9); color: #fff; border-radius: 16px; padding: 16px 22px; max-width: 640px; text-align: center; line-height: 1.55; max-height: 100%; overflow: auto; touch-action: pan-y; }
+  .panel p { margin-bottom: 10px; } .panel h2 { font-size: 22px; margin-bottom: 6px; }
+  .panel .list { display: flex; flex-direction: column; gap: 7px; }
+  .small { font-size: 13px; opacity: .85; } .quote { color: #ffd23f; font-weight: 800; }
+  .tag { display: inline-block; background: #c2302b; border-radius: 99px; padding: 2px 13px; font-size: 13px; font-weight: 800; margin-bottom: 4px; }
+  .stars { color: #ffd23f; } .unlock { background: #ffd23f; color: #17171d; border-radius: 10px; font-weight: 900; padding: 5px; }
+  .screen.bottom { align-items: flex-end; }
+  .screen.clear .panel { background: rgba(14,14,22,.78); padding: 26px 40px; }
+  .credit { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 14px; color: #fff; text-shadow: 0 2px 4px #000; font-size: 16px; letter-spacing: 1px; }
+  .credit b { font-size: 20px; color: #ffd23f; letter-spacing: 2px; }
+  .credit span { opacity: .9; font-size: 14px; }
+  .credit a { color: #fff; text-decoration: underline; pointer-events: auto; }
+  .logo { font-size: clamp(44px, 11vw, 80px); color: #ffd23f; text-shadow: 0 6px 0 #c2302b; line-height: 1.2; }
+  .screen.select { background: rgba(10,10,18,.75); pointer-events: auto; }
+  .screen.select .panel { width: min(900px, 100%); max-width: none; }
+  .select header { display: flex; align-items: center; gap: 12px; } .select header h2 { flex: 1; text-align: left; margin: 0; }
+  .select header button { padding: 4px 12px; font-size: 12px; }
+  .part { color: #ffd23f; font-size: 12px; font-weight: 800; margin: 7px 0 4px; text-align: left; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .card { min-height: 50px; text-align: left; padding: 4px 8px; font-size: 12px; line-height: 1.3; } .card b { display: block; font-size: 11px; color: #c2302b; }
+  .card:disabled { background: #55545f; color: #aaa; cursor: default; } .card:disabled b { color: #bbb; } .card.done { background: #dcf7d8; }
+  @media (max-width: 620px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  #flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: #fff; }
+  #weapons { width: max-content; max-width: 98vw; flex-wrap: wrap; justify-content: center; }
+  .screen.bottom.thin .panel { background: none; padding: 0; }
+  #mute { position: fixed; left: 10px; top: 10px; padding: 6px 10px; z-index: 5; }
+  #error { position: fixed; left: 0; right: 0; bottom: 0; background: #c2302b; color: #fff; padding: 8px; text-align: center; z-index: 9; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="hud" class="hidden">
+  <div id="top"><div id="gauges"></div><div id="hype"><span id="hypeText">📣 주변 호응</span><div class="bar"><div id="hypeFill"></div></div></div></div>
+  <div id="left"><span id="peace">평화도 100</span><div class="bar"><div id="peaceFill"></div></div></div>
+  <div id="score">0</div><div id="combo"></div><div id="timer"></div>
+  <button id="quit">☰ 목록</button>
+  <div id="cross"></div>
+  <div id="say" class="hidden"></div>
+  <div id="banner"></div>
+  <div id="stick"><div id="knob"></div></div>
+  <button id="finish" class="primary hidden">마무리 ▶</button>
+  <div id="weapons"></div>
+</div>
+<div id="flash"></div>
+<div id="bubbles"></div>
+<div id="screen" class="screen"><div class="panel">불러오는 중… (인터넷 연결이 필요합니다)</div></div>
+<button id="mute">🔊</button>
+<script src="audio.js"></script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
