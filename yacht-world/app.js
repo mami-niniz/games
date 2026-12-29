@@ -29,8 +29,8 @@
 
   const ISLAND_KINDS = ['water', 'food', 'heal', 'photo'];
   const ISLAND_THEME = {
-    jeju: { pal: 'sunset', cine: '🌅 노을 멍때리기…', cineShort: '🌅 해안 정자 노을', healName: '노을 명상', healToast: '🌅 해안 정자에서 노을을 바라보며 힐링 😌 -30' },
-    seongsan: { pal: 'dawn', cine: '🌅 성산일출봉 새벽을 바라보며…', cineShort: '🌅 일출 정자 새벽', healName: '일출 명상', healToast: '🌅 성산일출봉을 바라보며 힐링 😌 -30' },
+    jeju: { pal: 'sunset', cine: '🌅 노을 멍때리기…', cineShort: '🌅 해안 노을 벤치', healName: '노을 명상', healToast: '🌅 노을 벤치에서 바다를 바라보며 힐링 😌 -30' },
+    seongsan: { pal: 'dawn', cine: '🌅 성산일출봉 새벽을 바라보며…', cineShort: '🌅 일출 벤치 새벽', healName: '일출 명상', healToast: '🌅 성산일출봉을 바라보며 힐링 😌 -30' },
     chuja: { pal: 'sunset', cine: '🔥 모닥불 타닥타닥 · 별밤이 내려와요…', cineShort: '🔥 모닥불 별밤', healName: '모닥불 힐링', healToast: '🔥 모닥불과 별밤 속 힐링 😌 -30' },
   };
   const GEAR_POWER = { '-1': -1, '0': 0, '1': 0.5, '2': 1, '3': 1.6 };
@@ -688,7 +688,11 @@
   }
 
   function renderMap() {
-    const VW = 360, VH = 472, CHART_H = 382;
+    const VW = 360, VH = 514, CHART_H = 382;
+    // a tiny visual nudge so the Chuja Island silhouette clears the title cartouche (the X mark, card and route follow it)
+    const MAP_NUDGE = { chuja: [14, 8] };
+    const portPt = (p) => { const q = mapPt(p.x, p.z); const n = MAP_NUDGE[p.id]; return n ? [q[0] + n[0], q[1] + n[1]] : q; };
+    const shipCards = [];
     const path = S.track.map(p => { const q = mapPt(p[0], p[1]); return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ');
     let svg = `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="제주 앞바다 빈티지 항해 지도">`;
     svg += `<defs>
@@ -721,18 +725,18 @@
       const x = 36 + i * 72; const lon = 125.9 + i * 0.35;
       svg += `<text x="${x}" y="12" font-size="6.5" font-weight="700" fill="#8a6a41" opacity=".85" text-anchor="middle">${lon.toFixed(2)}°E</text>`;
     }
-    // title cartouche
-    svg += `<g transform="translate(12,22)">
-      <rect x="0" y="0" width="162" height="42" rx="9" fill="rgba(250,242,222,.88)" stroke="#8a6332" stroke-width="1.3"/>
-      <rect x="3" y="3" width="156" height="36" rx="7" fill="none" stroke="#c2a26d" stroke-width=".7"/>
-      <text x="11" y="18" font-size="14" font-weight="800" fill="#563516" font-family="'Jua','Pretendard',sans-serif" letter-spacing=".3">제주 앞바다 항해도</text>
-      <text x="11" y="33" font-size="7.8" font-weight="700" fill="#8a6332">1구간 · 제주항 → 성산포 → 추자도 · 정복의 지도</text>
+    // title cartouche (kept compact so the Chuja Island ellipse never touches it)
+    svg += `<g transform="translate(10,16)">
+      <rect x="0" y="0" width="132" height="40" rx="9" fill="rgba(250,242,222,.88)" stroke="#8a6332" stroke-width="1.3"/>
+      <rect x="3" y="3" width="126" height="34" rx="7" fill="none" stroke="#c2a26d" stroke-width=".7"/>
+      <text x="8" y="18" font-size="13.2" font-weight="800" fill="#563516" font-family="'Jua','Pretendard',sans-serif" letter-spacing=".2">제주 앞바다 항해도</text>
+      <text x="8" y="32" font-size="7.3" font-weight="700" fill="#8a6332">1구간 · 제주항 → 성산포 → 추자도</text>
     </g>`;
     svg += starRose(314, 68, 27);
 
     // parchment hatched island silhouettes
     for (const p of PORTS) {
-      const [px, py] = mapPt(p.x, p.z); const rr = p.R * MAP_C.k * 1.62; const v = S.visited[p.id]; const cq = islandDoneCount(p.id) > 0;
+      const [px, py] = portPt(p); const rr = p.R * MAP_C.k * 1.62; const v = S.visited[p.id]; const cq = islandDoneCount(p.id) > 0;
       const rot = p.id === 'seongsan' ? -14 : p.id === 'chuja' ? 12 : -8;
       const rx = (rr * 1.12).toFixed(1), ry = (rr * 0.72).toFixed(1);
       svg += `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)}) rotate(${rot})">
@@ -745,7 +749,7 @@
     // dotted guide to next target
     const tgt = currentTarget();
     if (tgt) {
-      const [tx, ty] = mapPt(tgt.x, tgt.z); const [bx, by] = mapPt(S.x, S.z);
+      const [tx, ty] = portPt(tgt); const [bx, by] = mapPt(S.x, S.z);
       svg += `<line x1="${bx.toFixed(1)}" y1="${by.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="#a3502a" stroke-width="1.7" stroke-dasharray="5 5.5" stroke-linecap="round" opacity=".62"/>`;
     }
     // sailed track — sepia treasure-map dotted route
@@ -756,12 +760,13 @@
     // port marks + coordinate cartouches
     const labelPos = { jeju: [-62, 22], seongsan: [-100, 22], chuja: [-26, 22] };
     for (const p of PORTS) {
-      const [px, py] = mapPt(p.x, p.z); const v = S.visited[p.id];
+      const [px, py] = portPt(p); const v = S.visited[p.id];
       const dd = S.islandDone[p.id] || {}; const cnt = islandDoneCount(p.id); const cq = cnt > 0;
       const ic = ISLAND_BADGES[p.id] || { water: '💧', food: '🐟', heal: '🌅', photo: '📸' };
       const coord = fmtCoord(p);
       const [lx, ly] = labelPos[p.id];
       if (cq) {
+        shipCards.push([px + lx, py + ly, 146, 50]);
         svg += `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)})" filter="url(#inkX)">
           <path d="M -11 -13 C -5 -7 4 5 12 13" fill="none" stroke="#b5422a" stroke-width="5" stroke-linecap="round"/>
           <path d="M 12 -12 C 5 -5 -3 4 -12 13" fill="none" stroke="#b5422a" stroke-width="5" stroke-linecap="round"/>
@@ -778,6 +783,7 @@
           <text x="${bw - 9}" y="43" text-anchor="end" font-size="7" font-weight="700" fill="#9b7c50">정복 도장</text>
         </g>`;
       } else if (v) {
+        shipCards.push([px + lx * 0.7, py + ly, 120, 34]);
         svg += `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)})">
           <circle r="12" fill="rgba(238,122,60,.16)" stroke="#b7712f" stroke-width="1.6"/>
           <text x="0" y="4.5" text-anchor="middle" font-size="13" fill="#8a4a1c">⚓</text>
@@ -788,6 +794,7 @@
           <text x="8" y="26" font-size="7.6" font-weight="700" fill="#8a6332">${coord}</text>
         </g>`;
       } else {
+        shipCards.push([px - 36, py + 9, 72, 16]);
         svg += `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)})">
           <circle r="8" fill="none" stroke="#8a6332" stroke-width="1.4" stroke-dasharray="3 3" opacity=".8"/>
           <circle r="2" fill="#8a6332" opacity=".7"/>
@@ -795,24 +802,39 @@
         </g>`;
       }
     }
-    // ship marker
+    // ship marker — nudged clear of any port card so it never prints over a name/coordinate
     const [bx2, by2] = mapPt(S.x, S.z);
-    svg += `<g transform="translate(${bx2.toFixed(1)},${by2.toFixed(1)}) rotate(${S.heading.toFixed(1)})">
+    let sx2 = bx2, sy2 = by2;
+    {
+      const M = 12;
+      for (const c of shipCards) {
+        if (sx2 > c[0] - M && sx2 < c[0] + c[2] + M && sy2 > c[1] - M && sy2 < c[1] + c[3] + M) {
+          const up = sy2 - (c[1] - M), down = (c[1] + c[3] + M) - sy2, left = sx2 - (c[0] - M), right = (c[0] + c[2] + M) - sx2;
+          const mn = Math.min(up, down, left, right);
+          if (mn === up) sy2 = c[1] - M; else if (mn === down) sy2 = c[1] + c[3] + M; else if (mn === left) sx2 = c[0] - M; else sx2 = c[0] + c[2] + M;
+        }
+      }
+      sx2 = Math.max(12, Math.min(VW - 12, sx2)); sy2 = Math.max(12, Math.min(CHART_H - 6, sy2));
+    }
+    if (Math.hypot(sx2 - bx2, sy2 - by2) > 0.5) {
+      svg += `<line x1="${bx2.toFixed(1)}" y1="${by2.toFixed(1)}" x2="${sx2.toFixed(1)}" y2="${sy2.toFixed(1)}" stroke="#b5422a" stroke-width="1.1" stroke-dasharray="2 2.2" opacity=".7"/>`;
+    }
+    svg += `<g transform="translate(${sx2.toFixed(1)},${sy2.toFixed(1)}) rotate(${S.heading.toFixed(1)})">
       <circle r="9" fill="rgba(181,66,42,.16)"/>
       <path d="M0 -8 L5 6 L0 3 L-5 6 Z" fill="#b5422a" stroke="#fff4e0" stroke-width="1.2"/>
     </g>`;
-    // legend & scale bar
-    svg += `<g transform="translate(14,356)" font-size="7.6" font-weight="700" fill="#6b4a26">
+    // legend & scale bar — dedicated footer row between the chart and the world-tour inset (never over the port cards)
+    svg += `<g transform="translate(14,404)" font-size="7.6" font-weight="700" fill="#6b4a26">
       <g transform="translate(0,0)"><path d="M-4 -4 L4 4 M4 -4 L-4 4" stroke="#b5422a" stroke-width="2.4" stroke-linecap="round"/><text x="9" y="3">정복지 (✕)</text></g>
       <g transform="translate(66,0)"><circle r="4" fill="rgba(238,122,60,.2)" stroke="#b7712f" stroke-width="1.2"/><text x="9" y="3">정박</text></g>
       <g transform="translate(102,0)"><line x1="-4" y1="0" x2="5" y2="0" stroke="#5b3a1a" stroke-width="2" stroke-dasharray="1 4" stroke-linecap="round"/><text x="9" y="3">지나온 항로</text></g>
       <g transform="translate(162,0)"><circle r="3.4" fill="none" stroke="#8a6332" stroke-width="1.2" stroke-dasharray="2 2"/><text x="8" y="3">미정박</text></g>
     </g>`;
     const sb = 10 * NM_UNITS * MAP_C.k;
-    svg += `<g transform="translate(${(VW - 98).toFixed(1)},360)"><line x1="0" y1="0" x2="${sb.toFixed(1)}" y2="0" stroke="#5e3d1c" stroke-width="2"/><line x1="0" y1="-4" x2="0" y2="4" stroke="#5e3d1c" stroke-width="2"/><line x1="${sb.toFixed(1)}" y1="-4" x2="${sb.toFixed(1)}" y2="4" stroke="#5e3d1c" stroke-width="2"/><text x="4" y="-6" font-size="7.6" font-weight="700" fill="#6b4a26">10 해리</text></g>`;
+    svg += `<g transform="translate(${(VW - 14 - sb).toFixed(1)},404)"><line x1="0" y1="0" x2="${sb.toFixed(1)}" y2="0" stroke="#5e3d1c" stroke-width="2"/><line x1="0" y1="-4" x2="0" y2="4" stroke="#5e3d1c" stroke-width="2"/><line x1="${sb.toFixed(1)}" y1="-4" x2="${sb.toFixed(1)}" y2="4" stroke="#5e3d1c" stroke-width="2"/><text x="4" y="-6" font-size="7.6" font-weight="700" fill="#6b4a26">10 해리</text></g>`;
 
     // ---- world tour dotted preview inset ----
-    const IY = 386;
+    const IY = 424;
     const wl = (t, x, y, extra) => `<text x="${x}" y="${y}" font-size="6.2" font-weight="700" fill="#7a5730" paint-order="stroke" stroke="#efe1c0" stroke-width="2.2" stroke-linejoin="round"${extra || ''}>${t}</text>`;
     svg += `<g transform="translate(10,${IY})">
       <rect x="0" y="0" width="340" height="78" rx="10" fill="rgba(233,214,176,.94)" stroke="#8a6332" stroke-width="1.3"/>
@@ -1171,12 +1193,14 @@
     if (tgt) { const nm = (Math.hypot(S.x - tgt.x, S.z - tgt.z) / NM_UNITS).toFixed(1); showToast(`⛵ 출항! ${tgt.name}까지 ${nm}해리`, 'good', 2600); }
     SFX.sail(); SFX.click();
     save(); renderHud();
+    // island pack (mint.gg CC0 PBR props, lazy) starts downloading in the background so landing is instant later
+    setTimeout(() => { try { if (W.prefetchShore) W.prefetchShore(); } catch (e) { /* ignore */ } }, 700);
   }
 
   function arrivalLedeText(port) {
     if (port.id === 'seongsan') return '일출봉 아래 하얀 등대에 닻을 내렸어요. 섬에 내려 보급·힐링·사진을 즐기고 추자도로 이어서 항해해요.';
     if (port.id === 'chuja') return '여울과 바위 절벽의 섬, 추자도에 닿았어요. 모닥불 곁에서 별밤을 보며 힐링해요!';
-    return '제주항에 닻을 내렸어요. 섬에 내려 우물·감귤 좌판·해안 정자를 둘러보세요.';
+    return '제주항에 닻을 내렸어요. 섬에 내려 우물·감귤 가게·노을 벤치를 둘러보세요.';
   }
 
   function showArrivalSheet(port, revisit, order) {
@@ -1340,6 +1364,11 @@
     hint.classList.add('off');
     logJournal('island', `🏝️ ${port.name} 상륙 — 1인칭 360° 섬 산책`);
     showToast(`🏝️ ${port.name} 상륙! 빛나는 링 4곳을 찾아가 보세요`, 'good', 2800);
+    if (W.prefetchShore) W.prefetchShore();
+    if (W.isShoreReady && !W.isShoreReady()) {
+      showToast('🏝️ 섬 풍경 준비 중...', '', 2400);
+      W.whenShoreReady().then(() => { if (S.phase === 'island') showToast('🏝️ 섬 풍경 도착! 천천히 둘러보세요', 'good', 1900); });
+    }
     SFX.splash(); buzz(20);
     save(); renderHud();
   }

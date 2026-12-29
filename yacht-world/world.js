@@ -118,7 +118,7 @@
 
   /* ---------------------------------------------------------------- asset cache-busting + CC0 GLB helpers */
   // Cache-busting query so phone Chrome always fetches the fresh build on a single refresh.
-  const ASSET_V = '20261229-8';
+  const ASSET_V = '20261229-9';
   const assetUrl = (p) => p + '?v=' + ASSET_V;
 
   // linear THREE.Color -> soft matte Ghibli pastel (slightly desaturated, lifted, warm-tinted)
@@ -780,6 +780,7 @@
       kinds: {}, treeGeos: {}, treeMat: null, boatGeo: null, boatMat: null, boats: [], treeCount: 0, fishCount: 0,
     };
     const gltfLoader = new T.GLTFLoader();
+    // Eager pack: what the sailing world needs right away (fish, pastel sailing trees, rowboat, humpback whale).
     const GLB_FILES = {
       'yellow-tang': 'yellow-tang.glb', 'royal-gramma': 'royal-gramma.glb', 'mandarinfish': 'mandarinfish.glb',
       'cardinalfish': 'cardinalfish.glb', 'coral-grouper': 'coral-grouper.glb', 'humphead-wrasse': 'humphead-wrasse.glb',
@@ -788,17 +789,39 @@
       'oak': 'low-poly-game-oak-tree.glb', 'pine': 'low-poly-game-pine-tree.glb', 'pine-round': 'low-poly-round-pine-tree.glb',
       'rowboat': 'pirate-rowboat.glb',
       'humpback-whale': 'humpback-whale.glb',
-      'market-stand': 'medieval-market-stand.glb',
-      'gazebo': 'medieval-wooden-gazebo.glb',
-      'camping-tent': 'survival-camping-tent.glb',
-      'fish-bucket': 'pirate-fish-bucket.glb',
-      'signpost': 'wooden-signpost.glb',
-      'shiba': 'low-poly-shiba-inu.glb',
-      'purple-bird': 'low-poly-purple-bird.glb',
-      'pine-tall': 'low-poly-tall-pine-tree.glb',
-      'oak-autumn': 'low-poly-autumn-oak-tree.glb',
-      'harbor-port': 'medieval-harbor-port.glb',
     };
+    // Lazy island pack (mint.gg CC0 PBR .glb, embedded textures resampled 2048→512 + uint16 indices, ~9 MB total).
+    // Loaded on demand (prefetch after setting sail / when landing) so the first sail is never blocked by it.
+    const SHORE_GLB_FILES = {
+      'shore-lighthouse': 'white-stone-lighthouse.glb',
+      'shore-pier': 'wooden-dock-pier.glb',
+      'shore-wall': 'stacked-stone-garden-wall.glb',
+      'shore-palm': 'coconut-palm-tree.glb',
+      'shore-cottage': 'blue-seaside-cottage.glb',
+      'shore-bench': 'wooden-garden-bench.glb',
+      'shore-well': 'medieval-stone-well.glb',
+      'shore-campfire': 'burning-campfire.glb',
+      'shore-pine': 'japanese-black-pine-tree.glb',
+      'shiba': 'low-poly-shiba-inu.glb',
+    };
+    GLB.shorePending = 0; GLB.shoreLoaded = 0; GLB.shoreFailed = []; GLB.shoreReady = false; GLB.shoreStarted = false;
+    let shoreLoadPromise = null;
+    function loadShoreModels() {
+      if (shoreLoadPromise) return shoreLoadPromise;
+      GLB.shoreStarted = true;
+      const keys = Object.keys(SHORE_GLB_FILES);
+      GLB.shorePending = keys.length;
+      shoreLoadPromise = Promise.all(keys.map((k) => gltfLoader.loadAsync(assetUrl('assets/models/' + SHORE_GLB_FILES[k])).then((gltf) => {
+        GLB.models[k] = gltf; GLB.shoreLoaded++; return gltf;
+      }).catch(() => {
+        GLB.shoreFailed.push(k); console.warn('shore CC0 model load failed: ' + SHORE_GLB_FILES[k]); return null;
+      }))).then(() => {
+        for (const id in shoreDefs) { try { shoreDefs[id].glbBuild(shoreDefs[id]); } catch (e) { console.warn('shore glb build failed: ' + id + ' ' + (e && e.message)); } }
+        GLB.shoreReady = true;
+        return true;
+      });
+      return shoreLoadPromise;
+    }
     const glbPromises = {};
     for (const key in GLB_FILES) {
       GLB.pending++;
@@ -4160,8 +4183,6 @@
     const shoreDefs = {};
     let shoreActiveId = null;
 
-    const SHORE_MAT = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, emissive: new T.Color('#4a4034'), emissiveIntensity: 0.20 });
-    const shoreGeos = {};
 
     function shDistSeg(px, pz, ax, az, bx, bz) {
       const dx = bx - ax, dz = bz - az;
@@ -4207,32 +4228,168 @@
     }
 
     /* ---------- terrain + foam ---------- */
-    function buildShoreTerrain(def, seed, paths) {
-      const SEG = 72, RINGS = 28, RMAX = 38;
-      const pos = [], colors = [], idx = [];
-      const grassA = new T.Color('#79b068'), grassB = new T.Color('#4f8c5c'), grassC = new T.Color('#a2c97c');
-      const sandA = new T.Color('#eedbb4'), sandB = new T.Color('#dcc595'), pathC = new T.Color('#e3cb9f'), wet = new T.Color('#c2ad82'), deep = new T.Color('#93917e');
-      const tmp = new T.Color();
-      paths = paths || [];
+    /* ---------- terrain watercolor canvas textures (grass · sand path · pebbles · beach) ---------- */
+    function shPathDist(paths, x, z) {
+      let pd = 99;
+      for (const p of (paths || [])) pd = Math.min(pd, shDistSeg(x, z, p[0], p[1], p[2], p[3]));
+      return pd;
+    }
+    function makeShoreTextureSet(def, seed, paths, spots) {
+      const N = 1024, SPAN = 76, MPX = N / SPAN;
+      const px = (v) => (v + SPAN / 2) * MPX;
+      let _s = Math.floor(seed * 7919) + 17;
+      const rnd = () => { _s = (_s * 16807) % 2147483647; return _s / 2147483647; };
+      const mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; return c; };
+      const cMap = mk(), cBump = mk(), cRough = mk();
+      const g = cMap.getContext('2d'), gb = cBump.getContext('2d'), gr = cRough.getContext('2d');
+      const cx = N / 2, cy = N / 2;
+      const blob = (ctx, x, z, r, col, a) => {
+        const X = px(x), Y = px(z), R = Math.max(0.5, r * MPX);
+        const rg = ctx.createRadialGradient(X, Y, 0, X, Y, R);
+        rg.addColorStop(0, col); rg.addColorStop(0.55, col); rg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = a; ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.arc(X, Y, R, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+      };
+      const ringFill = (ctx, rIn, rOut, col) => {
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(cx, cy, rOut * MPX, 0, Math.PI * 2); ctx.arc(cx, cy, rIn * MPX, 0, Math.PI * 2, true); ctx.fill();
+      };
+
+      // base washes
+      g.fillStyle = '#84b36c'; g.fillRect(0, 0, N, N);
+      gb.fillStyle = '#808080'; gb.fillRect(0, 0, N, N);
+      gr.fillStyle = '#f4f4f4'; gr.fillRect(0, 0, N, N);
+
+      // watercolor grass washes (lighter on the hilltops, deeper in the hollows)
+      const greens = ['#9cc67a', '#7cab65', '#b6d38c', '#6e9f61', '#a8cc80', '#c7dc98', '#8fbd72', '#74a566'];
+      for (let i = 0; i < 300; i++) {
+        const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 27.5;
+        const x = Math.cos(a) * r, z = Math.sin(a) * r;
+        if (r > 24.3) continue;
+        const y = def.heightAt(x, z);
+        const col = greens[Math.floor(rnd() * greens.length)];
+        blob(g, x, z, 2.5 + rnd() * 5.5, col, 0.10 + rnd() * 0.13 + clamp(y, 0, 2.2) * 0.035);
+        if (rnd() < 0.45) blob(gb, x, z, 2 + rnd() * 4, rnd() < 0.5 ? '#929292' : '#707070', 0.10);
+      }
+      // soft darker patches under the tree clusters (gives the meadow depth)
+      for (const e of (def.excl || [])) {
+        if (e[2] > 1.2 && e[2] < 3.2) blob(g, e[0], e[1], e[2] * 1.2, '#5f955c', 0.16);
+      }
+      // watercolor grass blade strokes
+      g.lineCap = 'round';
+      for (let i = 0; i < 5600; i++) {
+        const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 24.2;
+        const x = Math.cos(a) * r, z = Math.sin(a) * r, X = px(x), Y = px(z);
+        const len = (0.14 + rnd() * 0.2) * MPX, lean = (rnd() - 0.5) * len * 0.9;
+        g.strokeStyle = rnd() < 0.45 ? '#5c9154' : (rnd() < 0.7 ? '#a6cc80' : '#c4dc96');
+        g.globalAlpha = 0.14 + rnd() * 0.20; g.lineWidth = 0.9 + rnd() * 1.3;
+        g.beginPath(); g.moveTo(X - lean * 0.3, Y); g.quadraticCurveTo(X, Y - len * 0.6, X + lean, Y - len); g.stroke();
+      }
+      g.globalAlpha = 1;
+      for (let i = 0; i < 2600; i++) {
+        const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 24;
+        const X = px(Math.cos(a) * r), Y = px(Math.sin(a) * r), R = 1 + rnd() * 2.4;
+        gb.fillStyle = rnd() < 0.5 ? '#a2a2a2' : '#646464'; gb.globalAlpha = 0.10 + rnd() * 0.14;
+        gb.beginPath(); gb.ellipse(X, Y, R * 1.4, R * 0.7, rnd() * 3, 0, Math.PI * 2); gb.fill();
+      }
+      gb.globalAlpha = 1;
+
+      // beach ring: dry sand → wet sand → shallow underwater
+      ringFill(g, 24.0, 31.3, '#eedcb7');
+      ringFill(g, 29.0, 31.7, '#d3ba90');
+      ringFill(g, 31.0, 38.4, '#9c8e74');
+      ringFill(gb, 24.0, 31.3, '#8c8c8c');
+      ringFill(gb, 29.0, 31.7, '#6a6a6a');
+      ringFill(gb, 31.0, 38.4, '#555555');
+      ringFill(gr, 24.0, 31.3, '#e2e2e2');
+      ringFill(gr, 29.0, 31.7, '#787878');
+      ringFill(gr, 31.0, 38.4, '#585858');
+      // organic shoreline edge
+      for (let i = 0; i < 190; i++) {
+        const a = rnd() * Math.PI * 2;
+        const r1 = 24.5 + (rnd() - 0.5) * 2.0;
+        blob(g, Math.cos(a) * r1, Math.sin(a) * r1, 0.8 + rnd() * 1.5, rnd() < 0.5 ? '#eedcb7' : '#e2cca1', 0.5);
+        const r2 = 31.1 + (rnd() - 0.5) * 1.4;
+        blob(g, Math.cos(a) * r2, Math.sin(a) * r2, 0.6 + rnd() * 1.1, rnd() < 0.5 ? '#d3ba90' : '#bda57b', 0.45);
+      }
+      // sand washes & ripples
+      for (let i = 0; i < 300; i++) {
+        const a = rnd() * Math.PI * 2, r = 24.6 + rnd() * 6.2;
+        const x = Math.cos(a) * r, z = Math.sin(a) * r;
+        blob(g, x, z, 1 + rnd() * 2.4, rnd() < 0.5 ? '#f6e8c8' : '#d9c294', 0.16 + rnd() * 0.14);
+        if (rnd() < 0.5) blob(gb, x, z, 0.8 + rnd() * 1.4, rnd() < 0.5 ? '#9a9a9a' : '#696969', 0.16);
+      }
+      for (let i = 0; i < 90; i++) {
+        const a0 = rnd() * Math.PI * 2, r = 30.0 + rnd() * 5.2, len = 0.10 + rnd() * 0.20;
+        g.strokeStyle = 'rgba(255,250,240,' + (0.22 + rnd() * 0.3).toFixed(2) + ')'; g.lineWidth = 1 + rnd();
+        g.beginPath(); g.arc(cx, cy, r * MPX, a0, a0 + len); g.stroke();
+      }
+
+      // sand paths (stamped organic edges)
+      const pathCols = ['#ead6a8', '#e2cb9a', '#f0deb4'];
+      const stampPath = (ax, az, bx, bz) => {
+        const L = Math.hypot(bx - ax, bz - az), steps = Math.max(2, Math.ceil(L / 0.20));
+        for (let k = 0; k <= steps; k++) {
+          const t = k / steps;
+          const x = ax + (bx - ax) * t + (rnd() - 0.5) * 0.4, z = az + (bz - az) * t + (rnd() - 0.5) * 0.4;
+          const r = 0.95 + (rnd() - 0.5) * 0.34;
+          blob(g, x, z, r * 1.6, '#d8c08f', 0.10);
+          blob(g, x, z, r, pathCols[Math.floor(rnd() * 3)], 0.30);
+          blob(gb, x, z, r * 0.9, '#787878', 0.16);
+          blob(gr, x, z, r * 1.1, '#dadada', 0.20);
+        }
+      };
+      for (const p of (paths || [])) stampPath(p[0], p[1], p[2], p[3]);
+      // sandy apron along the pier tongue
+      for (let k = 0; k < 150; k++) {
+        const z = 16.5 + rnd() * 14.5, x = (rnd() - 0.5) * 4.0;
+        blob(g, x, z, 0.9 + rnd() * 0.9, rnd() < 0.5 ? '#e7d4a8' : '#dcc79a', 0.22);
+      }
+      // pebbles along paths and shore
+      for (let i = 0; i < 560; i++) {
+        let x, z;
+        if (rnd() < 0.55 && paths && paths.length) {
+          const p = paths[Math.floor(rnd() * paths.length)]; const t = rnd();
+          x = p[0] + (p[2] - p[0]) * t + (rnd() - 0.5) * 2.4; z = p[1] + (p[3] - p[1]) * t + (rnd() - 0.5) * 2.4;
+        } else { const a = rnd() * Math.PI * 2, r = 23.6 + rnd() * 7.2; x = Math.cos(a) * r; z = Math.sin(a) * r; }
+        const R = (0.035 + rnd() * 0.075) * MPX, X = px(x), Y = px(z);
+        g.globalAlpha = 0.5 + rnd() * 0.3; g.fillStyle = rnd() < 0.4 ? '#b7a98c' : (rnd() < 0.6 ? '#cfc2a4' : '#9c9482');
+        g.beginPath(); g.ellipse(X, Y, R * 1.3, R, rnd() * 3, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+        gb.fillStyle = '#d4d4d4'; gb.globalAlpha = 0.5; gb.beginPath(); gb.arc(X, Y, R, 0, Math.PI * 2); gb.fill();
+        gb.fillStyle = '#565656'; gb.globalAlpha = 0.35; gb.beginPath(); gb.arc(X + R * 0.5, Y + R * 0.6, R * 0.8, 0, Math.PI * 2); gb.fill(); gb.globalAlpha = 1;
+      }
+      // tiny wildflower speckles in the grass
+      for (let i = 0; i < 460; i++) {
+        const a = rnd() * Math.PI * 2, r = 4 + Math.sqrt(rnd()) * 19.5;
+        const x = Math.cos(a) * r, z = Math.sin(a) * r;
+        if (shPathDist(paths, x, z) < 1.7) continue;
+        g.fillStyle = ['#fff7d6', '#ffe3ea', '#fffdf4', '#ffe9a8', '#eadcff'][Math.floor(rnd() * 5)];
+        g.globalAlpha = 0.72; g.beginPath(); g.arc(px(x), px(z), 1 + rnd() * 1.4, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+      }
+      // worn earth under the 4 activity spots
+      for (const sp of (spots || [])) {
+        blob(g, sp.x, sp.z, 2.4, '#e6d2a4', 0.30);
+        blob(g, sp.x, sp.z, 1.35, '#d8c191', 0.26);
+      }
+
+      const tMap = new T.CanvasTexture(cMap), tBump = new T.CanvasTexture(cBump), tRough = new T.CanvasTexture(cRough);
+      tMap.encoding = T.sRGBEncoding; tMap.anisotropy = 4; tMap.flipY = false;
+      tBump.anisotropy = 2; tBump.flipY = false;
+      tRough.anisotropy = 2; tRough.flipY = false;
+      for (const t of [tMap, tBump, tRough]) { t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.needsUpdate = true; }
+      return { map: tMap, bumpMap: tBump, roughnessMap: tRough };
+    }
+
+    /* ---------- terrain + foam ---------- */
+    function buildShoreTerrain(def, seed, paths, spots) {
+      const SEG = 84, RINGS = 30, RMAX = 38;
+      const pos = [], uvs = [], idx = [];
       for (let rg = 0; rg <= RINGS; rg++) {
         const rad = RMAX * (rg / RINGS);
         for (let sg = 0; sg <= SEG; sg++) {
           const a = (sg / SEG) * Math.PI * 2;
           const x = Math.cos(a) * rad, z = Math.sin(a) * rad;
           const y = rad > 30.5 ? -0.10 - (rad - 30.5) * 0.22 : def.heightAt(x, z);
-          pos.push(x, y, z);
-          const n = Math.sin(x * 0.31 + seed) * Math.cos(z * 0.27 + seed * 1.6) * 0.5 + 0.5;
-          const n2 = Math.sin(x * 0.9 + seed * 2.1 + z * 0.7) * 0.5 + 0.5;
-          if (rad > 31) tmp.copy(wet).lerp(deep, clamp((rad - 31) / 6, 0, 1));
-          else if (rad > 24.5) { tmp.copy(sandA).lerp(sandB, n * 0.65 + clamp((rad - 24.5) / 6.5, 0, 1) * 0.3); }
-          else {
-            tmp.copy(grassA).lerp(grassB, n * 0.75);
-            tmp.lerp(grassC, clamp((y - 1.0) / 1.4, 0, 1) * 0.4 + n2 * 0.14);
-            let pd = 99;
-            for (const p of paths) pd = Math.min(pd, shDistSeg(x, z, p[0], p[1], p[2], p[3]));
-            if (pd < 1.5) tmp.lerp(pathC, smooth(1.5, 0.7, pd) * 0.88);
-          }
-          colors.push(tmp.r, tmp.g, tmp.b);
+          pos.push(x, y, z); uvs.push((x + 38) / 76, (z + 38) / 76);
         }
       }
       const row = SEG + 1;
@@ -4242,15 +4399,17 @@
       }
       const geo = new T.BufferGeometry();
       geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-      geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+      geo.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
       geo.setIndex(idx); geo.computeVertexNormals();
-      const mesh = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 }));
-      def.root.add(mesh);
+      const tex = makeShoreTextureSet(def, seed, paths, spots);
+      const mat = new T.MeshStandardMaterial({ map: tex.map, bumpMap: tex.bumpMap, bumpScale: 0.06, roughnessMap: tex.roughnessMap, roughness: 1.0, metalness: 0 });
+      const mesh = new T.Mesh(geo, mat);
+      def.root.add(mesh); def.terrainMat = mat; def.terrainTex = tex;
       const foamMatA = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.36, depthWrite: false, fog: true });
-      const foamA = new T.Mesh(new T.TorusGeometry(30.8, 0.45, 6, 96), foamMatA);
+      const foamA = new T.Mesh(new T.TorusGeometry(30.8, 0.45, 8, 128), foamMatA);
       foamA.rotation.x = Math.PI / 2; foamA.position.y = 0.06; def.root.add(foamA);
       const foamMatB = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.20, depthWrite: false, fog: true });
-      const foamB = new T.Mesh(new T.TorusGeometry(33.4, 0.78, 6, 96), foamMatB);
+      const foamB = new T.Mesh(new T.TorusGeometry(33.4, 0.78, 8, 128), foamMatB);
       foamB.rotation.x = Math.PI / 2; foamB.position.y = 0.02; def.root.add(foamB);
       def.foam = [foamA, foamB];
     }
@@ -4276,17 +4435,63 @@
     }
 
     /* ---------- small procedural props ---------- */
+    /* ---------- rounded textured boulders (replaces the angular dodecahedron rocks) ---------- */
+    let _shRockGeo = null, _shRockTex = null;
+    function shRockGeo() {
+      if (_shRockGeo) return _shRockGeo;
+      const geo = new T.SphereGeometry(1, 16, 12);
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        const l = Math.hypot(x, y, z) || 1; const nx = x / l, ny = y / l, nz = z / l;
+        const n = 1 + 0.13 * Math.sin(nx * 3.1 + 0.7) * Math.sin(ny * 2.7 + 1.3) + 0.09 * Math.sin(nz * 4.3 + ny * 2.1) + 0.05 * Math.sin(nx * 7.1 + nz * 6.3);
+        let yy = ny * n;
+        if (yy < -0.35) yy = -0.35 - (yy + 0.35) * 0.25;          // flatten the buried underside
+        p.setXYZ(i, nx * n, yy * 0.8, nz * n);
+      }
+      geo.computeVertexNormals();
+      _shRockGeo = geo; return geo;
+    }
+    function shRockTexture() {
+      if (_shRockTex) return _shRockTex;
+      const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+      x.fillStyle = '#89867f'; x.fillRect(0, 0, 256, 256);
+      let s = 991; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+      for (let i = 0; i < 90; i++) {
+        const qx = rnd() * 256, qy = rnd() * 256, r = 10 + rnd() * 34;
+        const gr = x.createRadialGradient(qx, qy, 0, qx, qy, r);
+        const col = ['#77746d', '#9c988f', '#6a6761', '#b0aca2', '#84817a'][Math.floor(rnd() * 5)];
+        gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        x.globalAlpha = 0.35; x.fillStyle = gr; x.beginPath(); x.arc(qx, qy, r, 0, Math.PI * 2); x.fill();
+      }
+      for (let i = 0; i < 520; i++) {
+        x.globalAlpha = 0.22 + rnd() * 0.3; x.fillStyle = rnd() < 0.5 ? '#5f5c56' : '#c4c0b6';
+        x.fillRect(rnd() * 256, rnd() * 256, 1 + rnd() * 2.5, 1 + rnd() * 2.5);
+      }
+      for (let i = 0; i < 28; i++) {
+        const qx = rnd() * 256, qy = rnd() * 256, r = 8 + rnd() * 20;
+        const gr = x.createRadialGradient(qx, qy, 0, qx, qy, r);
+        gr.addColorStop(0, '#7e9068'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        x.globalAlpha = 0.28; x.fillStyle = gr; x.beginPath(); x.arc(qx, qy, r, 0, Math.PI * 2); x.fill();
+      }
+      x.globalAlpha = 1;
+      const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true;
+      _shRockTex = t; return t;
+    }
+    const SHORE_ROCK_MAT = new T.MeshStandardMaterial({ map: null, roughness: 0.95, metalness: 0 });
     function shRocks(def, list) {
-      const geo = new T.DodecahedronGeometry(1, 0);
-      const im = new T.InstancedMesh(geo, new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96 }), list.length);
+      if (!SHORE_ROCK_MAT.map) { SHORE_ROCK_MAT.map = shRockTexture(); SHORE_ROCK_MAT.needsUpdate = true; }
+      const im = new T.InstancedMesh(shRockGeo(), SHORE_ROCK_MAT, list.length);
       const d = new T.Object3D();
+      const cols = ['#ffffff', '#e6e1d7', '#d2ccc0', '#f0ebe1', '#dfe6d2', '#cfd3c8'];
       list.forEach((r, i) => {
-        const y = r.y != null ? r.y : def.heightAt(r.x, r.z) + r.s * 0.26;
+        const sy = r.s * (0.6 + ((i * 13) % 10) / 34);
+        const y = r.y != null ? r.y : def.heightAt(r.x, r.z) + sy * 0.34;
         d.position.set(r.x, y, r.z);
-        d.rotation.set((i * 1.7) % 3, i * 2.3 % 6, (i * 0.9) % 3);
-        d.scale.set(r.s * (0.85 + ((i * 37) % 10) / 32), r.s * (0.58 + ((i * 13) % 10) / 36), r.s * (0.85 + ((i * 53) % 10) / 32));
+        d.rotation.set((i * 0.37) % 0.9 - 0.3, i * 2.3 % 6.28, (i * 0.53) % 0.6 - 0.3);
+        d.scale.set(r.s * (0.85 + ((i * 37) % 10) / 32), sy, r.s * (0.85 + ((i * 53) % 10) / 32));
         d.updateMatrix(); im.setMatrixAt(i, d.matrix);
-        im.setColorAt(i, new T.Color(i % 3 === 0 ? '#7b756b' : (i % 3 === 1 ? '#5a5650' : '#6c665d')));
+        im.setColorAt(i, new T.Color(cols[i % cols.length]));
       });
       im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
       def.root.add(im);
@@ -4308,78 +4513,6 @@
       }
       return list;
     }
-    function shBuildPier(parent) {
-      const g = new T.Group();
-      const wood = new T.MeshStandardMaterial({ color: 0xbd8c5d, roughness: 0.88 });
-      const woodDark = new T.MeshStandardMaterial({ color: 0x8f6844, roughness: 0.9 });
-      for (let z = 20.6; z <= 33; z += 0.8) {
-        const plank = new T.Mesh(new T.BoxGeometry(2.5, 0.12, 0.64), wood);
-        plank.position.set(0, 0.86 + Math.sin(z * 1.3) * 0.012, z); plank.rotation.y = Math.sin(z * 2.1) * 0.02; g.add(plank);
-      }
-      for (const z of [21.2, 25, 29, 32.6]) for (const sx of [-1.15, 1.15]) {
-        const post = new T.Mesh(new T.CylinderGeometry(0.12, 0.14, 2.6, 7), woodDark);
-        post.position.set(sx, -0.4, z); g.add(post);
-        const cap = new T.Mesh(new T.SphereGeometry(0.16, 7, 5), wood); cap.position.set(sx, 0.98, z); g.add(cap);
-      }
-      parent.add(g); return g;
-    }
-    function shBuildWell(parent, x, z, y) {
-      const g = new T.Group();
-      const stone = new T.MeshStandardMaterial({ color: 0x6d675f, roughness: 0.95 });
-      const stone2 = new T.MeshStandardMaterial({ color: 0x847d72, roughness: 0.95 });
-      const wood = new T.MeshStandardMaterial({ color: 0xaa7a50, roughness: 0.85 });
-      const ring = new T.Mesh(new T.CylinderGeometry(1.12, 1.24, 1.0, 14, 1, true), stone); ring.position.y = 0.5; g.add(ring);
-      const inner = new T.Mesh(new T.CylinderGeometry(1.0, 1.0, 0.12, 14), new T.MeshStandardMaterial({ color: 0x53b2cc, roughness: 0.15, metalness: 0.2, emissive: 0x1b5d73, emissiveIntensity: 0.5 })); inner.position.y = 0.88; g.add(inner);
-      const brim = new T.Mesh(new T.TorusGeometry(1.2, 0.14, 6, 18), stone2); brim.rotation.x = Math.PI / 2; brim.position.y = 1.0; g.add(brim);
-      for (const sx of [-1.12, 1.12]) { const post = new T.Mesh(new T.BoxGeometry(0.16, 2.3, 0.16), wood); post.position.set(sx, 1.15, 0); g.add(post); }
-      const beam = new T.Mesh(new T.BoxGeometry(2.66, 0.15, 0.15), wood); beam.position.y = 2.32; g.add(beam);
-      const roof = new T.Mesh(new T.ConeGeometry(1.8, 0.95, 4), new T.MeshStandardMaterial({ color: 0xd9895b, roughness: 0.8 })); roof.rotation.y = Math.PI / 4; roof.position.y = 2.95; g.add(roof);
-      const rope = new T.Mesh(new T.CylinderGeometry(0.025, 0.025, 0.8, 5), new T.MeshStandardMaterial({ color: 0xdccbaa, roughness: 0.9 })); rope.position.set(0, 1.92, 0); g.add(rope);
-      const bucket = new T.Mesh(new T.CylinderGeometry(0.21, 0.17, 0.32, 8), wood); bucket.position.set(0, 1.42, 0); g.add(bucket);
-      g.position.set(x, y, z); parent.add(g); return g;
-    }
-    function shBuildSpring(parent, x, z, y) {
-      const g = new T.Group();
-      const stone = new T.MeshStandardMaterial({ color: 0x7a756c, roughness: 0.95 });
-      const rock = new T.MeshStandardMaterial({ color: 0x5f5b55, roughness: 0.96 });
-      const basin = new T.Mesh(new T.CylinderGeometry(1.35, 1.5, 0.85, 14), stone); basin.position.y = 0.42; g.add(basin);
-      const water = new T.Mesh(new T.CylinderGeometry(1.12, 1.12, 0.1, 14), new T.MeshStandardMaterial({ color: 0x63c6dd, roughness: 0.12, metalness: 0.15, emissive: 0x1d6478, emissiveIntensity: 0.55 })); water.position.y = 0.84; g.add(water);
-      const rim = new T.Mesh(new T.TorusGeometry(1.34, 0.14, 6, 18), new T.MeshStandardMaterial({ color: 0x928b80, roughness: 0.95 })); rim.rotation.x = Math.PI / 2; rim.position.y = 0.86; g.add(rim);
-      // bamboo spout
-      const bam = new T.MeshStandardMaterial({ color: 0xb9c28a, roughness: 0.8 });
-      const pipe = new T.Mesh(new T.CylinderGeometry(0.07, 0.08, 1.9, 7), bam); pipe.rotation.z = 0.95; pipe.position.set(1.35, 1.35, 0); g.add(pipe);
-      const pipe2 = new T.Mesh(new T.CylinderGeometry(0.085, 0.085, 0.9, 7), bam); pipe2.position.set(1.5, 1.1, 0); g.add(pipe2);
-      for (let i = 0; i < 4; i++) { const r = new T.Mesh(new T.DodecahedronGeometry(0.36, 0), rock); const a = i * 1.6 + 0.4; r.position.set(Math.cos(a) * 1.75, 0.16, Math.sin(a) * 1.75); r.rotation.set(i, i * 2, i); g.add(r); }
-      const ladle = new T.Mesh(new T.CylinderGeometry(0.2, 0.16, 0.14, 8), new T.MeshStandardMaterial({ color: 0xc79a66, roughness: 0.85 })); ladle.position.set(-0.75, 1.0, 0.4); ladle.rotation.z = 0.3; g.add(ladle);
-      g.position.set(x, y, z); parent.add(g); return g;
-    }
-    function shBuildCampfire(parent, x, z, y) {
-      const g = new T.Group();
-      const stone = new T.MeshStandardMaterial({ color: 0x5c5852, roughness: 0.95 });
-      for (let i = 0; i < 8; i++) {
-        const a = i / 8 * Math.PI * 2;
-        const r = new T.Mesh(new T.DodecahedronGeometry(0.3, 0), stone);
-        r.position.set(Math.cos(a) * 0.78, 0.15, Math.sin(a) * 0.78); r.scale.set(1.1, 0.8, 1.1); r.rotation.set(i, i * 1.7, i * 0.6); g.add(r);
-      }
-      const woodMat = new T.MeshStandardMaterial({ color: 0x7d5437, roughness: 0.9 });
-      for (let i = 0; i < 3; i++) {
-        const log = new T.Mesh(new T.CylinderGeometry(0.11, 0.13, 1.2, 7), woodMat);
-        log.rotation.set(Math.PI / 2 - 0.34, i * Math.PI * 2 / 3, 0); log.position.set(0, 0.3, 0); g.add(log);
-      }
-      const f1 = new T.Mesh(new T.ConeGeometry(0.34, 1.0, 8), new T.MeshBasicMaterial({ color: 0xff7f32, transparent: true, opacity: 0.9, depthWrite: false, fog: false }));
-      f1.position.y = 0.82; g.add(f1);
-      const f2 = new T.Mesh(new T.ConeGeometry(0.2, 0.7, 8), new T.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.95, depthWrite: false, fog: false }));
-      f2.position.y = 0.72; g.add(f2);
-      const glowMat = new T.SpriteMaterial({ map: glowTex, color: 0xff9a4a, transparent: true, opacity: 0.72, depthWrite: false, blending: T.AdditiveBlending, fog: false });
-      const glow = new T.Sprite(glowMat); glow.position.y = 1.1; glow.scale.set(5.2, 5.2, 1); g.add(glow);
-      const light = new T.PointLight(0xffa24a, 1.5, 28, 1.6); light.position.y = 1.15; g.add(light);
-      g.position.set(x, y, z); parent.add(g);
-      return { g, f1, f2, glowMat, light, x, z, y };
-    }
-    function shBuildLogSeat(parent, x, z, y, rot) {
-      const m = new T.Mesh(new T.CylinderGeometry(0.3, 0.32, 1.7, 9), new T.MeshStandardMaterial({ color: 0x8c623f, roughness: 0.92 }));
-      m.rotation.z = Math.PI / 2; m.rotation.y = rot || 0; m.position.set(x, y + 0.3, z); parent.add(m); return m;
-    }
     function makeShoreYacht(x, z, rot) {
       const g = new T.Group();
       const white = new T.MeshStandardMaterial({ color: 0xf8f2e5, roughness: 0.62 });
@@ -4397,22 +4530,6 @@
       const sp = new T.Sprite(glowMat); sp.position.set(0, 1.6, 1.2); sp.scale.set(3.2, 2.2, 1); g.add(sp);
       g.position.set(x, 0, z); g.rotation.y = rot || 0; g.scale.setScalar(1.35);
       return { g, glowMat };
-    }
-    function shBuildWall(parent, pts, hFn) {
-      const mat = new T.MeshStandardMaterial({ color: 0x655f57, roughness: 0.96 });
-      const mat2 = new T.MeshStandardMaterial({ color: 0x7b7469, roughness: 0.96 });
-      for (let i = 0; i < pts.length - 1; i++) {
-        const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
-        const segs = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 1.15));
-        for (let k = 0; k < segs; k++) {
-          const t = (k + 0.5) / segs;
-          const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
-          const y = hFn(x, z);
-          const ang = Math.atan2(bz - az, bx - ax);
-          const b = new T.Mesh(new T.BoxGeometry(1.05, 0.62 + (k % 2) * 0.12, 0.5), k % 2 ? mat2 : mat);
-          b.position.set(x, y + 0.3, z); b.rotation.y = -ang; parent.add(b);
-        }
-      }
     }
     function shTuffCone(R, H) {
       const prof = [
@@ -4455,166 +4572,288 @@
         def.root.add(g); def.birds.push(g);
       }
     }
+    function shWoodTexture() {
+      if (shWoodTexture._t) return shWoodTexture._t;
+      const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+      x.fillStyle = '#c2935f'; x.fillRect(0, 0, 128, 128);
+      let s = 733; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+      for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#b98954' : '#cca06c'; x.globalAlpha = 0.5; x.fillRect(0, i * 17 + 1, 128, 14); }
+      x.globalAlpha = 1; x.strokeStyle = 'rgba(90,58,28,.32)'; x.lineWidth = 1;
+      for (let i = 0; i < 26; i++) { const y = rnd() * 128; x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(40, y + rnd() * 4 - 2, 90, y + rnd() * 4 - 2, 128, y); x.stroke(); }
+      const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 2; t.needsUpdate = true;
+      shWoodTexture._t = t; return t;
+    }
+    function shMarketMats() {
+      if (shMarketMats._m) return shMarketMats._m;
+      const wood = new T.MeshStandardMaterial({ map: shWoodTexture(), roughness: 0.86 });
+      const woodDark = new T.MeshStandardMaterial({ map: shWoodTexture(), color: 0xbb9066, roughness: 0.9 });
+      const orange = [0xffa73c, 0xff8a2a, 0xffb952].map((c) => new T.MeshStandardMaterial({ color: c, roughness: 0.55, emissive: 0x7a3600, emissiveIntensity: 0.16 }));
+      const leaf = new T.MeshStandardMaterial({ color: 0x4e8a48, roughness: 0.8 });
+      const ice = new T.MeshStandardMaterial({ color: 0xeaf5fb, roughness: 0.32, metalness: 0.05 });
+      const fishA = new T.MeshStandardMaterial({ color: 0xb9d3e2, roughness: 0.3, metalness: 0.35 });
+      const fishB = new T.MeshStandardMaterial({ color: 0x8fb0c9, roughness: 0.38, metalness: 0.2 });
+      const fishW = new T.MeshStandardMaterial({ color: 0xf2f8fb, roughness: 0.45 });
+      shMarketMats._m = { wood, woodDark, orange, leaf, ice, fishA, fishB, fishW };
+      return shMarketMats._m;
+    }
     function shOrangeCrate(parent, x, y, z, rot) {
+      const M = shMarketMats();
       const g = new T.Group();
-      const wood = new T.MeshStandardMaterial({ color: 0xc79a66, roughness: 0.88 });
-      const box = new T.Mesh(new T.BoxGeometry(1.1, 0.5, 0.75), wood); box.position.y = 0.25; g.add(box);
-      const orangeMat = new T.MeshStandardMaterial({ color: 0xff9c3a, roughness: 0.55, emissive: 0x873d00, emissiveIntensity: 0.25 });
-      for (let i = 0; i < 7; i++) {
-        const s = new T.Mesh(new T.SphereGeometry(0.16, 8, 6), orangeMat);
-        s.position.set(-0.35 + (i % 3) * 0.35, 0.55 + Math.floor(i / 3) * 0.08, -0.18 + ((i + 1) % 2) * 0.3); g.add(s);
+      const floor = new T.Mesh(new T.BoxGeometry(1.08, 0.07, 0.74), M.woodDark); floor.position.y = 0.14; g.add(floor);
+      for (const sz of [-0.34, 0.34]) for (const yy of [0.24, 0.4]) { const s = new T.Mesh(new T.BoxGeometry(1.1, 0.13, 0.05), M.wood); s.position.set(0, yy, sz); g.add(s); }
+      for (const sx of [-0.53, 0.53]) for (const yy of [0.24, 0.4]) { const s = new T.Mesh(new T.BoxGeometry(0.05, 0.13, 0.72), M.wood); s.position.set(sx, yy, 0); g.add(s); }
+      for (const sx of [-0.52, 0.52]) for (const sz of [-0.33, 0.33]) { const p = new T.Mesh(new T.BoxGeometry(0.07, 0.44, 0.07), M.woodDark); p.position.set(sx, 0.22, sz); g.add(p); }
+      for (let i = 0; i < 12; i++) {
+        const s = new T.Mesh(new T.SphereGeometry(0.115 + (i % 3) * 0.008, 12, 9), M.orange[i % 3]);
+        const col = i % 4, row = Math.floor(i / 4);
+        s.position.set(-0.36 + col * 0.24 + (row % 2) * 0.05, 0.47 + row * 0.12, -0.16 + (row % 2) * 0.2 + ((i * 7) % 3) * 0.045);
+        g.add(s);
+        if (i % 3 === 0) { const lf = new T.Mesh(new T.SphereGeometry(0.05, 6, 4), M.leaf); lf.scale.set(1.6, 0.4, 0.8); lf.position.set(s.position.x + 0.05, s.position.y + 0.11, s.position.z); lf.rotation.z = 0.4; g.add(lf); }
       }
       g.position.set(x, y, z); g.rotation.y = rot || 0; parent.add(g); return g;
     }
-    function shFishOnStand(parent, x, y, z, rot) {
+    function shFishTray(parent, x, y, z, rot) {
+      const M = shMarketMats();
       const g = new T.Group();
-      const silver = new T.MeshStandardMaterial({ color: 0xbfd8e4, roughness: 0.35, metalness: 0.35 });
-      const blue = new T.MeshStandardMaterial({ color: 0x7fa9c9, roughness: 0.45 });
-      const belly = new T.MeshStandardMaterial({ color: 0xf2f8fb, roughness: 0.5 });
-      for (let i = 0; i < 3; i++) {
+      const tray = new T.Mesh(new T.BoxGeometry(1.3, 0.085, 0.76), M.wood); tray.position.y = 0.62; g.add(tray);
+      for (const sx of [-0.5, 0.5]) { const l = new T.Mesh(new T.BoxGeometry(0.09, 0.62, 0.58), M.woodDark); l.position.set(sx, 0.31, 0); g.add(l); }
+      const ice = new T.Mesh(new T.SphereGeometry(0.56, 16, 10), M.ice); ice.scale.set(1.08, 0.15, 0.6); ice.position.y = 0.69; g.add(ice);
+      for (let i = 0; i < 5; i++) {
         const f = new T.Group();
-        const b = new T.Mesh(new T.SphereGeometry(0.26, 8, 6), i % 2 ? blue : silver); b.scale.set(1.9, 0.55, 0.72); f.add(b);
-        const be = new T.Mesh(new T.SphereGeometry(0.22, 8, 6), belly); be.scale.set(1.6, 0.4, 0.6); be.position.y = -0.07; f.add(be);
-        const tail = new T.Mesh(new T.ConeGeometry(0.16, 0.28, 4), i % 2 ? blue : silver); tail.rotation.z = Math.PI / 2; tail.position.x = -0.55; tail.scale.set(1, 1, 0.3); f.add(tail);
-        f.position.set(-0.35 + i * 0.35, 0.06, (i - 1) * 0.24); f.rotation.y = 0.3 + i * 0.4; g.add(f);
+        const body = new T.Mesh(new T.SphereGeometry(0.11, 12, 9), i % 2 ? M.fishB : M.fishA); body.scale.set(2.6, 0.62, 1.05); f.add(body);
+        const belly = new T.Mesh(new T.SphereGeometry(0.1, 10, 8), M.fishW); belly.scale.set(2.2, 0.45, 0.9); belly.position.y = -0.035; f.add(belly);
+        const tail = new T.Mesh(new T.ConeGeometry(0.085, 0.18, 6), i % 2 ? M.fishB : M.fishA); tail.rotation.z = Math.PI / 2; tail.position.x = -0.31; tail.scale.set(1, 0.25, 1); f.add(tail);
+        f.position.set(-0.42 + (i % 3) * 0.42, 0.78 + Math.floor(i / 3) * 0.06, (i % 2) * 0.17 - 0.08);
+        f.rotation.y = 0.18 * (i - 2) + (i % 2 ? 0.1 : -0.06); g.add(f);
       }
       g.position.set(x, y, z); g.rotation.y = rot || 0; parent.add(g); return g;
     }
 
-    /* ---------- GLB pastel props ---------- */
-    const SHORE_COLOR = {
-      'palm-curved': (o, m) => /wood/i.test((m && m.name) || '') ? new T.Color('#b98a5e') : new T.Color('#7fb078'),
-      'palm-tall': (o, m) => /wood/i.test((m && m.name) || '') ? new T.Color('#b98a5e') : new T.Color('#7fb078'),
-      'pine': (o, m) => /wood/i.test((m && m.name) || '') ? new T.Color('#a97e57') : new T.Color('#5f9f86'),
-      'pine-round': (o, m) => /wood/i.test((m && m.name) || '') ? new T.Color('#a97e57') : new T.Color('#6aa98a'),
-      'pine-tall': (o, m) => /bark|wood/i.test((m && m.name) || '') ? new T.Color('#b58a60') : new T.Color('#6fa892'),
-      'oak-autumn': (o, m) => /wood|birch/i.test((m && m.name) || '') ? new T.Color('#efe0c8') : new T.Color('#f0a56b'),
-      'market-stand': (o, m) => {
-        const nm = (m && m.name) || '';
-        if (/Roof/i.test(nm)) return new T.Color('#dd7a52');
-        if (/Beige/i.test(nm)) return new T.Color('#f5e8cd');
-        if (/Side/i.test(nm)) return new T.Color('#c8996a');
-        return new T.Color('#b07c52');
-      },
-      'gazebo': (o, m) => /Roof/i.test((m && m.name) || '') ? new T.Color('#d56f4e') : new T.Color('#bf8d5f'),
-      'camping-tent': (o, m) => {
-        const nm = (m && m.name) || '';
-        if (/DarkWood/i.test(nm)) return new T.Color('#a5714a');
-        if (/Black/i.test(nm)) return new T.Color('#6a6258');
-        if (/LightGreen/i.test(nm)) return new T.Color('#d6ecc4');
-        return new T.Color('#8fc08a');
-      },
-      'shiba': (o, m) => {
-        const nm = (m && m.name) || '';
-        if (/Main_Light/i.test(nm)) return new T.Color('#f8ecd6');
-        if (/Eyes_White/i.test(nm)) return new T.Color('#ffffff');
-        if (/Main/i.test(nm)) return new T.Color('#e2a363');
-        return new T.Color('#3a332f');
-      },
-      'purple-bird': (o, m) => {
-        const nm = (m && m.name) || '';
-        if (/Secondary/i.test(nm)) return new T.Color('#efc79c');
-        if (/Eye/i.test(nm)) return new T.Color('#332e2b');
-        return new T.Color('#9c86cb');
-      },
-      'harbor-port': (o, m) => {
-        const nm = (m && m.name) || '';
-        if (/Light/i.test(nm) && /Wood/i.test(nm)) return new T.Color('#c99d68');
-        if (/Wood/i.test(nm)) return new T.Color('#a6754c');
-        if (/Fabric/i.test(nm)) return new T.Color('#f2dcb4');
-        return new T.Color('#9eabb2');
-      },
-    };
-    function shoreGeoFor(key) {
-      if (shoreGeos[key]) return shoreGeos[key];
+    /* ---------- textured mint.gg PBR props (lazy-loaded CC0 GLBs · heights in metres) ---------- */
+    const shoreTpl = {};
+    function shoreTemplate(key) {
+      if (shoreTpl[key]) return shoreTpl[key];
       const gltf = GLB.models[key]; if (!gltf) return null;
-      const geo0 = glbMergeColored(gltf.scene, SHORE_COLOR[key] || ((o, m) => glbPastel(m.color, { desat: 0.12, lift: 0.2 })), null);
-      if (!geo0) return null;
-      const n = glbNormalize(geo0);
-      shoreGeos[key] = n;
-      return n;
+      const src = gltf.scene; src.updateMatrixWorld(true);
+      const bb = new T.Box3().setFromObject(src); const sz = new T.Vector3(); bb.getSize(sz);
+      const tpl = { src, bb, h: Math.max(0.0001, sz.y), cx: (bb.min.x + bb.max.x) / 2, cz: (bb.min.z + bb.max.z) / 2 };
+      shoreTpl[key] = tpl; return tpl;
     }
-    function shPlaceGlb(def, key, x, z, heightM, rotY, opts) {
+    function shMakeProp(def, key, x, z, heightM, rotY, opts) {
       opts = opts || {};
-      const g = shoreGeoFor(key); if (!g) return null;
-      const m = new T.Mesh(g.geometry, SHORE_MAT);
-      const sc = heightM / Math.max(0.0001, g.height);
-      const y = opts.absY != null ? opts.absY : def.heightAt(x, z) + (opts.yOff || 0) - 0.05;
-      m.position.set(x, y, z); m.rotation.y = rotY || 0; m.scale.set(sc, sc, sc);
-      def.root.add(m); return m;
-    }
-    function shPlaceTextured(def, key, x, z, heightM, rotY, opts) {
-      const gltf = GLB.models[key]; if (!gltf) return null;
-      const cacheKey = 'tex_' + key;
-      if (!shoreGeos[cacheKey]) {
-        const src = gltf.scene; src.updateMatrixWorld(true);
-        const bb = new T.Box3().setFromObject(src); const sz = new T.Vector3(); bb.getSize(sz);
-        shoreGeos[cacheKey] = { src, bb, h: Math.max(0.0001, sz.y), cx: (bb.min.x + bb.max.x) / 2, cz: (bb.min.z + bb.max.z) / 2 };
-      }
-      const c = shoreGeos[cacheKey];
-      let g = c.grp;
-      if (!g) {
-        g = c.src.clone(true);
-        g.traverse((o) => {
-          if (o.isMesh && o.material) {
-            const mats = Array.isArray(o.material) ? o.material : [o.material];
-            mats.forEach((mm) => {
-              if (mm.map) { mm.map.encoding = T.sRGBEncoding; mm.map.anisotropy = 4; }
-              mm.roughness = 0.88; mm.metalness = 0.0; mm.emissive = new T.Color('#3a2f22'); mm.emissiveIntensity = 0.14; mm.needsUpdate = true;
-            });
-          }
-        });
-        c.grp = g;
-      }
+      const c = shoreTemplate(key); if (!c) return null;
+      const g = c.src.clone(true);
+      g.traverse((o) => {
+        if (o.isMesh && o.material) {
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          mats.forEach((mm) => {
+            if (mm.userData && mm.userData.__shoreTuned) return;
+            if (mm.map) { mm.map.encoding = T.sRGBEncoding; mm.map.anisotropy = 4; }
+            if (mm.normalMap) mm.normalMap.anisotropy = 2;
+            mm.roughness = mm.roughnessMap ? 1.0 : Math.min(1, (mm.roughness == null ? 1 : mm.roughness) * 0.95);
+            mm.metalness = mm.metalnessMap ? (mm.metalness == null ? 1.0 : mm.metalness) : 0.0;
+            mm.userData = mm.userData || {}; mm.userData.__shoreTuned = true; mm.needsUpdate = true;
+          });
+        }
+      });
       const holder = new T.Group();
-      const inner = g.clone(true);
-      inner.position.set(-c.cx, -c.bb.min.y, -c.cz);
-      holder.add(inner);
+      g.position.set(-c.cx, -c.bb.min.y, -c.cz);
+      holder.add(g);
       holder.scale.setScalar(heightM / c.h);
-      const y = opts && opts.absY != null ? opts.absY : def.heightAt(x, z) + ((opts && opts.yOff) || 0);
+      const y = opts.absY != null ? opts.absY : def.heightAt(x, z) + (opts.yOff || 0);
       holder.position.set(x, y, z); holder.rotation.y = rotY || 0;
-      def.root.add(holder); return holder;
+      def.root.add(holder);
+      holder.userData.heightM = heightM;
+      return holder;
+    }
+    function shReserve(def, x, z, r) { (def.excl = def.excl || []).push([x, z, r]); }
+    function shFree(def, x, z, r) {
+      for (const e of (def.excl || [])) { if (Math.hypot(x - e[0], z - e[1]) < e[2] + r) return false; }
+      return true;
+    }
+    function shPropRadius(p) {
+      switch (p.t) {
+        case 'well': return 1.3; case 'cottage': return 2.55; case 'lighthouse': return 2.3;
+        case 'campfire': return 1.45; case 'bench': return 0.95; case 'palm': return 0.55;
+        case 'pine': return 0.8; case 'shiba': return 0.85; default: return 0.9;
+      }
+    }
+    function shPlaceStoneWall(def, pts, h) {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const ax = pts[i][0], az = pts[i][1], bx = pts[i + 1][0], bz = pts[i + 1][1];
+        const L = Math.hypot(bx - ax, bz - az);
+        const segs = Math.max(1, Math.round(L / 2.05));
+        const ang = Math.atan2(-(bz - az), bx - ax);
+        for (let k = 0; k < segs; k++) {
+          const t = (k + 0.5) / segs;
+          const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+          const hh = h * (0.95 + ((i * 7 + k * 13) % 5) * 0.022);
+          shMakeProp(def, 'shore-wall', x, z, hh, ang + (((i + k) % 2) ? 0.018 : -0.018), { yOff: -0.03 });
+        }
+      }
+    }
+    function shAddLighthouseLite(def, p, holder) {
+      const hl = p.h || 11.5;
+      const y = (holder ? holder.position.y : def.heightAt(p.x, p.z)) + hl * 0.845;
+      const g = new T.Group(); g.position.set(p.x, y, p.z);
+      const cg = new T.ConeGeometry(Math.max(1.4, hl * 0.06), hl * 6.5, 12, 1, true);
+      cg.translate(0, -hl * 3.25, 0); cg.rotateZ(Math.PI / 2);
+      const bm = new T.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending, fog: false });
+      const bA = new T.Mesh(cg, bm); g.add(bA);
+      const bB = new T.Mesh(cg, bm); bB.rotation.y = Math.PI; g.add(bB);
+      const gm = new T.SpriteMaterial({ map: glowTex, color: 0xffe2a0, transparent: true, opacity: 0.16, depthWrite: false, blending: T.AdditiveBlending, fog: false });
+      const gl = new T.Sprite(gm); gl.scale.set(hl * 0.9, hl * 0.9, 1); g.add(gl);
+      g.visible = false;
+      def.root.add(g);
+      def.beam = { group: g, mat: bm, glowMat: gm };
+    }
+    function shAttachCampfireFx(def, p, holder) {
+      const y0 = holder ? holder.position.y : def.heightAt(p.x, p.z);
+      const g = new T.Group(); g.position.set(p.x, y0 + 0.72, p.z); def.root.add(g);
+      const gm = new T.SpriteMaterial({ map: glowTex, color: 0xff9a4a, transparent: true, opacity: 0.72, depthWrite: false, blending: T.AdditiveBlending, fog: false });
+      const glow = new T.Sprite(gm); glow.position.set(0, 0.45, 0); glow.scale.set(4.4, 4.4, 1); g.add(glow);
+      const gm2 = new T.SpriteMaterial({ map: glowTex, color: 0xff8a2e, transparent: true, opacity: 0.42, depthWrite: false, blending: T.AdditiveBlending, fog: false });
+      const flame = new T.Sprite(gm2); flame.position.set(0, 0.3, 0); flame.scale.set(1.35, 1.9, 1); g.add(flame);
+      const light = new T.PointLight(0xffa24a, 1.2, 26, 1.5); light.position.set(p.x, y0 + 2.0, p.z); def.root.add(light);
+      def.fire = { x: p.x, z: p.z, y: y0, light, glowMat: gm, flameMat: gm2, flame, glow, emberAcc: 0 };
+    }
+    function shBuildProps(def) {
+      for (const p of def.props) {
+        if (p.t === 'pier') {
+          // deck top at ~0.88 m; the model's blue water base sits 2.4 m below it, buried inside the terrain tongue & sea
+          shMakeProp(def, 'shore-pier', p.x != null ? p.x : 0, p.z != null ? p.z : 24.6, 2.4, 0, { absY: (p.deckY != null ? p.deckY : 1.46) - 2.4 });
+        } else if (p.t === 'well') {
+          shMakeProp(def, 'shore-well', p.x, p.z, p.h || 2.05, p.rot || 0, { yOff: -0.04 });
+        } else if (p.t === 'cottage') {
+          const r = p.rot != null ? p.rot : (p.face ? Math.atan2(p.face[0] - p.x, p.face[1] - p.z) : 0);
+          shMakeProp(def, 'shore-cottage', p.x, p.z, p.h || 4.2, r, { yOff: -0.06 });
+        } else if (p.t === 'lighthouse') {
+          const hl = shMakeProp(def, 'shore-lighthouse', p.x, p.z, p.h || 11.5, p.rot || 0, { yOff: -0.15 });
+          shAddLighthouseLite(def, p, hl);
+        } else if (p.t === 'campfire') {
+          const cf = shMakeProp(def, 'shore-campfire', p.x, p.z, p.h || 1.15, p.rot || 0, { yOff: -0.05 });
+          if (cf) shAttachCampfireFx(def, p, cf);
+        } else if (p.t === 'bench') {
+          const r = p.rot != null ? p.rot : (p.face ? Math.atan2(p.face[0] - p.x, p.face[1] - p.z) : 0);
+          shMakeProp(def, 'shore-bench', p.x, p.z, p.h || 1.02, r, { yOff: -0.02 });
+        } else if (p.t === 'palm') {
+          shMakeProp(def, 'shore-palm', p.x, p.z, p.h || 6.5, p.rot || 0, { yOff: -0.05 });
+        } else if (p.t === 'pine') {
+          shMakeProp(def, 'shore-pine', p.x, p.z, p.h || 4.6, p.rot || 0, { yOff: -0.05 });
+        } else if (p.t === 'shiba') {
+          shMakeProp(def, 'shiba', p.x, p.z, p.h || 0.9, p.rot || 0, {});
+        } else if (p.t === 'wall') {
+          shPlaceStoneWall(def, p.pts, p.h || 0.76);
+        }
+      }
+      if (def.props && def.props.length) { def.propsDone = true; }
     }
 
-    function shFlora(def, seed, count) {
-      let s = seed; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-      const stems = new T.InstancedMesh(new T.ConeGeometry(0.045, 0.32, 4), new T.MeshStandardMaterial({ color: 0x5d9660, roughness: 0.9 }), count);
-      const heads = new T.InstancedMesh(new T.IcosahedronGeometry(0.11, 0), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75 }), count);
-      const tufts = new T.InstancedMesh(new T.ConeGeometry(0.14, 0.38, 5), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), count);
-      const d = new T.Object3D();
-      const cols = ['#fff3c4', '#ffd0d8', '#ffffff', '#ffe08a', '#e8d2ff'];
-      for (let i = 0; i < count; i++) {
-        let x = 0, z = 0, tries = 0;
-        do { const a = rnd() * Math.PI * 2, r = 4.5 + rnd() * 20; x = Math.cos(a) * r; z = Math.sin(a) * r; tries++; } while (tries < 8 && Math.abs(x) < 2.0 && z > 9);
-        const y = def.heightAt(x, z); const h = 0.22 + rnd() * 0.2;
-        d.position.set(x, y + h / 2, z); d.rotation.set(0, 0, 0); d.scale.set(1, h / 0.32, 1); d.updateMatrix(); stems.setMatrixAt(i, d.matrix);
-        d.position.set(x, y + h + 0.02, z); const hs = 0.75 + rnd() * 0.8; d.scale.set(hs, hs, hs); d.updateMatrix(); heads.setMatrixAt(i, d.matrix);
-        heads.setColorAt(i, new T.Color(cols[Math.floor(rnd() * cols.length)]));
+    /* ---------- soft watercolor flora billboards (crossed quads · canvas-painted) ---------- */
+    const shoreFloraTex = {};
+    function shFloraTexture(kind) {
+      if (shoreFloraTex[kind]) return shoreFloraTex[kind];
+      const S = 256; const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+      x.clearRect(0, 0, S, S);
+      let s = kind === 'tuft' ? 4211 : 9331; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+      const nBlades = kind === 'tuft' ? 28 : 14;
+      const greens = ['#6aa356', '#84b866', '#9cc874', '#b3d68c', '#78ad5d'];
+      for (let i = 0; i < nBlades; i++) {
+        const bx = S * 0.5 + (rnd() - 0.5) * S * 0.34, by = S - 4;
+        const tipX = bx + (rnd() - 0.5) * S * 0.66, tipY = S * (0.18 + rnd() * 0.38);
+        const cx1 = bx + (tipX - bx) * 0.25 + (rnd() - 0.5) * 28, cy1 = by - (by - tipY) * 0.62;
+        x.strokeStyle = greens[Math.floor(rnd() * greens.length)];
+        x.lineWidth = 3.6 + rnd() * 3.6; x.lineCap = 'round'; x.globalAlpha = 0.94;
+        x.beginPath(); x.moveTo(bx, by); x.quadraticCurveTo(cx1, cy1, tipX, tipY); x.stroke();
       }
-      for (let i = 0; i < count; i++) {
-        const a = rnd() * Math.PI * 2, r = 4 + rnd() * 21;
-        const x = Math.cos(a) * r, z = Math.sin(a) * r;
-        const y = def.heightAt(x, z); const sc = 0.7 + rnd() * 1.1;
-        d.position.set(x, y + 0.16 * sc, z); d.rotation.set(0, rnd() * 3, (rnd() - 0.5) * 0.3); d.scale.set(sc, sc, sc); d.updateMatrix(); tufts.setMatrixAt(i, d.matrix);
-        tufts.setColorAt(i, new T.Color(i % 3 === 0 ? '#6da965' : (i % 3 === 1 ? '#8cbf77' : '#5a975f')));
+      x.globalAlpha = 1;
+      const nFl = kind === 'tuft' ? 6 : 13;
+      const fcols = ['#fffaf0', '#ffd7e2', '#ffef9c', '#ffe0e8', '#e6d4ff', '#fff3c0'];
+      for (let i = 0; i < nFl; i++) {
+        const fx = S * 0.5 + (rnd() - 0.5) * S * 0.68, fy = S * (0.16 + rnd() * 0.50), fr = 9 + rnd() * 7;
+        const col = fcols[Math.floor(rnd() * fcols.length)];
+        x.strokeStyle = '#5d9455'; x.lineWidth = 2.4; x.beginPath(); x.moveTo(fx + (rnd() - 0.5) * 6, S - 4); x.quadraticCurveTo(fx, fy + 20, fx, fy); x.stroke();
+        for (let p = 0; p < 5; p++) {
+          const a = p / 5 * Math.PI * 2 + i;
+          x.fillStyle = col; x.globalAlpha = 0.96; x.beginPath(); x.ellipse(fx + Math.cos(a) * fr * 0.62, fy + Math.sin(a) * fr * 0.62, fr * 0.55, fr * 0.42, a, 0, Math.PI * 2); x.fill();
+        }
+        x.globalAlpha = 1; x.fillStyle = '#ffb63c'; x.beginPath(); x.arc(fx, fy, fr * 0.34, 0, Math.PI * 2); x.fill();
       }
-      stems.instanceMatrix.needsUpdate = true; heads.instanceMatrix.needsUpdate = true; tufts.instanceMatrix.needsUpdate = true;
-      if (heads.instanceColor) heads.instanceColor.needsUpdate = true;
-      if (tufts.instanceColor) tufts.instanceColor.needsUpdate = true;
-      def.root.add(stems); def.root.add(heads); def.root.add(tufts);
+      const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 2; t.needsUpdate = true;
+      shoreFloraTex[kind] = t; return t;
+    }
+    let _shCrossGeo = null;
+    function shCrossGeo() {
+      if (_shCrossGeo) return _shCrossGeo;
+      const g = new T.BufferGeometry();
+      const pos = [], uv = [], nor = [];
+      const quad = (ax, az, bx, bz) => {
+        pos.push(ax, 0, az, bx, 0, bz, bx, 1, bz, ax, 0, az, bx, 1, bz, ax, 1, az);
+        uv.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
+        for (let i = 0; i < 6; i++) nor.push(0, 1, 0);
+      };
+      quad(-0.5, 0, 0.5, 0); quad(0, -0.5, 0, 0.5);
+      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+      g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+      _shCrossGeo = g; return g;
+    }
+    function shFlora(def, seed, cfg) {
+      cfg = cfg || {};
+      let s = (Math.floor(seed * 7717) % 2147483640) + 3; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+      const paths = cfg.paths || [];
+      const kinds = [
+        { key: 'tuft', n: cfg.tufts != null ? cfg.tufts : 140, hMin: 0.42, hMax: 0.85 },
+        { key: 'flower', n: cfg.flowers != null ? cfg.flowers : 80, hMin: 0.38, hMax: 0.72 },
+      ];
+      for (const k of kinds) {
+        const mat = new T.MeshStandardMaterial({ map: shFloraTexture(k.key), alphaTest: 0.30, side: T.DoubleSide, roughness: 1.0, metalness: 0, emissive: new T.Color('#5d7a4c'), emissiveIntensity: 0.22 });
+        const im = new T.InstancedMesh(shCrossGeo(), mat, k.n);
+        const d = new T.Object3D(); let placed = 0, guard = 0;
+        while (placed < k.n && guard++ < k.n * 40) {
+          const a = rnd() * Math.PI * 2, r = 4.2 + Math.sqrt(rnd()) * 19.6;
+          const x = Math.cos(a) * r, z = Math.sin(a) * r;
+          if (def.heightAt(x, z) < 0.42) continue;
+          if (Math.abs(x) < 2.6 && z > 14) continue;
+          if (shPathDist(paths, x, z) < 1.75) continue;
+          if (!shFree(def, x, z, 0.55)) continue;
+          const h = k.hMin + rnd() * (k.hMax - k.hMin);
+          d.position.set(x, def.heightAt(x, z) - 0.04, z);
+          d.rotation.set(0, rnd() * Math.PI * 2, 0);
+          d.scale.set(h * 1.15, h, h * 1.15);
+          d.updateMatrix(); im.setMatrixAt(placed, d.matrix);
+          placed++;
+        }
+        im.count = placed;
+        im.instanceMatrix.needsUpdate = true;
+        def.root.add(im);
+      }
     }
 
     /* ---------- shore island factory ---------- */
     function buildShoreIsland(cfg) {
-      const def = { id: cfg.id, origin: cfg.origin, radius: 25.5, start: cfg.start, spots: [], spotMap: {}, birds: [] };
+      const def = { id: cfg.id, origin: cfg.origin, radius: 25.5, start: cfg.start, spots: [], spotMap: {}, birds: [], excl: [], props: cfg.props || [] };
       def.heightAt = makeShoreHeight(cfg.seed, cfg.bumps);
       const root = new T.Group(); root.position.set(cfg.origin[0], 0, cfg.origin[1]); root.visible = false;
       shoreRoot.add(root); def.root = root;
-      buildShoreTerrain(def, cfg.seed, cfg.paths);
-      shFlora(def, cfg.seed * 3.1, 44);
+      // exclusion zones (spots + props) are registered before painting/planting so grass stays off paths & props
+      for (const sp of cfg.spots) shReserve(def, sp.x, sp.z, 2.0);
+      for (const p of def.props) {
+        if (p.t === 'pier') continue;
+        if (p.t === 'wall') {
+          for (let i = 0; i < p.pts.length - 1; i++) {
+            const ax = p.pts[i][0], az = p.pts[i][1], bx = p.pts[i + 1][0], bz = p.pts[i + 1][1];
+            const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 1.4));
+            for (let k = 0; k <= n; k++) shReserve(def, ax + (bx - ax) * k / n, az + (bz - az) * k / n, 0.9);
+          }
+        } else shReserve(def, p.x, p.z, shPropRadius(p));
+      }
+      buildShoreTerrain(def, cfg.seed, cfg.paths, cfg.spots);
       for (const sp of cfg.spots) { addShoreSpot(def, sp); def.spots.push(sp); }
+      shFlora(def, cfg.seed, { paths: cfg.paths, tufts: cfg.tufts, flowers: cfg.flowers });
       cfg.decorate(def);
-      def.glbBuild = cfg.glbBuild;
+      def.fire = def.fire || null; def.beam = def.beam || null;
+      def.glbBuild = shBuildProps;
       shoreDefs[cfg.id] = def;
       return def;
     }
@@ -4623,7 +4862,7 @@
       return Object.assign({ id, kind, icon, short, label, x, z, r: 2.7 }, extra || {});
     }
 
-    /* ---------- JEJU (제주항 · 노을 · 야자수 · 현무암 돌담 · 감귤 좌판 · 우물 · 해안 정자 · 시바견) ---------- */
+    /* ---------- JEJU (제주항 · 노을 · 야자수 · 돌담 · 감귤 가게 · 우물 · 노을 벤치 · 시바견) ---------- */
     buildShoreIsland({
       id: 'jeju', origin: [4200, 0], seed: 1.3,
       bumps: [[-10, -5, 0.55, 6], [9, -6, 0.6, 6], [10, 7, 0.3, 5]],
@@ -4632,48 +4871,45 @@
       spots: [
         shSpot('water', 'water', '💧', '우물 식수', '우물 식수 보급', -7.5, 6.5),
         shSpot('food', 'food', '🍊', '감귤 좌판', '감귤 좌판 보급', 8.5, 6.0),
-        shSpot('heal', 'heal', '🌅', '해안 정자', '해안 정자 노을 명상', -2.5, -3.5, { aimYaw: -2.0, aimPitch: 0.08 }),
+        shSpot('heal', 'heal', '🌅', '노을 벤치', '해안 노을 벤치 명상', -2.5, -3.5, { aimYaw: -2.0, aimPitch: 0.08 }),
         shSpot('photo', 'photo', '📸', '방파제 포토', '방파제 포토 스팟', 11.5, -2.5),
       ],
+      props: [
+        { t: 'pier' },
+        { t: 'well', x: -7.5, z: 4.2, h: 2.05, rot: -0.35 },
+        { t: 'cottage', x: 8.6, z: 10.2, h: 4.2, face: [8.5, 6.0] },
+        { t: 'bench', x: -2.5, z: -3.5, face: [1.14, -1.84], h: 1.02 },
+        { t: 'palm', x: -11.5, z: 9.5, h: 6.9, rot: 0.4 },
+        { t: 'palm', x: -10.8, z: -6.5, h: 6.2, rot: 1.2 },
+        { t: 'palm', x: 13.4, z: -8.6, h: 6.6, rot: 2.1 },
+        { t: 'palm', x: -12.8, z: -1.2, h: 6.0, rot: 0.3 },
+        { t: 'palm', x: 6.6, z: -9.8, h: 6.4, rot: 1.7 },
+        { t: 'palm', x: 15.4, z: 6.8, h: 6.5, rot: 2.8 },
+        { t: 'palm', x: -5.6, z: 13.8, h: 7.0, rot: 1.1 },
+        { t: 'palm', x: 11.8, z: 12.6, h: 6.2, rot: 2.4 },
+        { t: 'palm', x: 1.5, z: -15.8, h: 7.0, rot: 0.8 },
+        { t: 'palm', x: -15.8, z: -9.8, h: 6.4, rot: 1.9 },
+        { t: 'palm', x: 15.6, z: 0.4, h: 5.8, rot: 0.2 },
+        { t: 'shiba', x: 3.6, z: 9.9, h: 0.9, rot: 0.4 },
+        { t: 'wall', pts: [[-9.8, 10.8], [-10.9, 5.6], [-10.3, 0.8], [-8.9, -2.2]], h: 0.78 },
+      ],
       decorate(def) {
-        shBuildPier(def.root);
-        shBuildWell(def.root, -7.5, 4.0, def.heightAt(-7.5, 4.0));
-        shBuildWall(def.root, [[-9.6, 10.5], [-10.9, 5], [-10.2, 0], [-8.6, -2.4]], (x, z) => def.heightAt(x, z));
-        const rocks = shRingRocks(def, 11.3, 36);
-        for (let i = 0; i < 9; i++) rocks.push({ x: 12.8 + i * 0.42, z: -4.6 - (i % 3) * 0.75, s: 0.95 + (i % 3) * 0.4 });
-        rocks.push({ x: 14.6, z: -3.6, s: 1.5 }, { x: 10.2, z: -5.4, s: 1.05 }, { x: 15.2, z: 6.2, s: 1.0 });
+        const rocks = shRingRocks(def, 11.3, 42);
+        for (let i = 0; i < 9; i++) rocks.push({ x: 13.2 + i * 0.42, z: -4.8 - (i % 3) * 0.75, s: 0.95 + (i % 3) * 0.4 });
+        rocks.push({ x: 14.8, z: -3.6, s: 1.5 }, { x: 10.4, z: -5.6, s: 1.05 }, { x: 15.4, z: 6.2, s: 1.0 });
         shRocks(def, rocks);
-        shOrangeCrate(def.root, 10.4, def.heightAt(10.4, 6.9), 6.9, 0.3);
-        shOrangeCrate(def.root, 11.0, def.heightAt(11.0, 5.7), 5.7, -0.2);
+        shOrangeCrate(def.root, 5.9, def.heightAt(5.9, 9.2), 9.2, 0.3);
+        shOrangeCrate(def.root, 11.4, def.heightAt(11.4, 9.2), 9.2, -0.35);
+        shOrangeCrate(def.root, 7.3, def.heightAt(7.3, 7.9), 7.9, 1.1);
         // distant Hallasan & oreum silhouettes
         const halla = makeLand(92, 46, '#8f96b2', '#aeb3cb', 4.4, true); halla.position.set(-120, -2.5, -175); def.root.add(halla);
         const ore = makeLand(26, 10, '#86a27c', '#64886c', 2.2); ore.position.set(-32, -1.2, -46); def.root.add(ore);
         def.yacht = makeShoreYacht(22, 27, 0.5); def.root.add(def.yacht.g);
         shAddGulls(def, 3, 0, -6, 20);
-        def.fire = null;
-      },
-      glbBuild(def) {
-        shPlaceGlb(def, 'harbor-port', 5.9, 21.8, 3.4, -0.55);
-        shPlaceGlb(def, 'market-stand', 9.8, 4.8, 2.9, -0.5);
-        shPlaceGlb(def, 'gazebo', -2.5, -5.8, 3.5, 0);
-        shPlaceGlb(def, 'signpost', 12.9, -3.7, 2.0, -0.35);
-        shPlaceGlb(def, 'shiba', 5.8, 9.4, 0.95, -2.2);
-        shPlaceGlb(def, 'purple-bird', -3.6, -5.4, 0.44, 1.2, { absY: def.heightAt(-2.5, -5.8) + 3.55 });
-        shPlaceGlb(def, 'purple-bird', 10.9, 5.8, 0.4, 2.4, { absY: def.heightAt(9.8, 4.8) + 2.95 });
-        shPlaceGlb(def, 'palm-tall', -11.5, 9.5, 7.2, 0.4);
-        shPlaceGlb(def, 'palm-curved', -10.5, -6.5, 6.8, 1.2);
-        shPlaceGlb(def, 'palm-tall', 13.2, -8.5, 8.0, 2.1);
-        shPlaceGlb(def, 'palm-curved', -12.5, -1.5, 6.5, 0.3);
-        shPlaceGlb(def, 'palm-tall', 6.5, -9.5, 7.0, 1.7);
-        shPlaceGlb(def, 'palm-curved', 15.0, 6.5, 6.8, 2.8);
-        shPlaceGlb(def, 'palm-tall', -5.5, 13.5, 7.2, 1.1);
-        shPlaceGlb(def, 'palm-curved', 11.5, 12.0, 6.4, 2.4);
-        shPlaceGlb(def, 'oak', 11.0, -10.5, 5.5, 0.5);
-        shPlaceGlb(def, 'oak', -13.5, 4.5, 5.0, 2.4);
       },
     });
 
-    /* ---------- SEONGSANPO (성산포 · 황금 아침 · 성산일출봉 실루엣 · 한치 좌판 · 약수터 · 일출 정자) ---------- */
+    /* ---------- SEONGSANPO (성산포 · 새벽 · 성산일출봉 실루엣 · 하얀 등대 · 한치 가게 · 약수터 · 일출 벤치) ---------- */
     buildShoreIsland({
       id: 'seongsan', origin: [5200, 0], seed: 2.4,
       bumps: [[9, -5, 0.55, 6], [-9, 5, 0.45, 5], [-7, -6, 0.35, 4]],
@@ -4682,50 +4918,45 @@
       spots: [
         shSpot('water', 'water', '💧', '약수터 식수', '약수터 식수 보급', 7.8, 6.2),
         shSpot('food', 'food', '🐟', '한치 좌판', '한치 어시장 좌판', -8.1, 6.0),
-        shSpot('heal', 'heal', '🌅', '일출 정자', '일출 정자 새벽 명상', -3.0, -3.5, { aimYaw: -0.01, aimPitch: 0.15 }),
+        shSpot('heal', 'heal', '🌅', '일출 벤치', '일출 벤치 새벽 명상', -3.0, -3.5, { aimYaw: -0.01, aimPitch: 0.15 }),
         shSpot('photo', 'photo', '📸', '해안 포토', '해안 절벽 포토 스팟', 11.2, -2.5),
       ],
+      props: [
+        { t: 'pier' },
+        { t: 'well', x: 7.8, z: 3.9, h: 2.05, rot: 0.5 },
+        { t: 'cottage', x: -10.4, z: 3.0, h: 4.2, face: [-8.1, 6.0] },
+        { t: 'bench', x: -3.0, z: -3.5, face: [-3.05, -8.5], h: 1.02 },
+        { t: 'lighthouse', x: 15.6, z: -9.8, h: 11.5, rot: 0.7 },
+        { t: 'palm', x: -12.4, z: 9.6, h: 6.8, rot: 0.5 },
+        { t: 'palm', x: 12.6, z: 8.6, h: 6.5, rot: 2.3 },
+        { t: 'palm', x: -11.2, z: -4.6, h: 7.0, rot: 1.4 },
+        { t: 'palm', x: 7.6, z: 12.8, h: 6.4, rot: 0.9 },
+        { t: 'palm', x: -4.6, z: 14.2, h: 6.6, rot: 2.8 },
+        { t: 'palm', x: 14.6, z: 13.4, h: 6.0, rot: 1.8 },
+        { t: 'palm', x: 5.2, z: -11.8, h: 6.8, rot: 0.2 },
+        { t: 'pine', x: -12.2, z: -10.2, h: 4.2, rot: 0.4 },
+        { t: 'pine', x: -7.6, z: -12.6, h: 4.6, rot: 1.9 },
+        { t: 'pine', x: 18.4, z: -5.0, h: 4.0, rot: 2.5 },
+        { t: 'pine', x: 2.4, z: -14.0, h: 4.4, rot: 0.9 },
+        { t: 'pine', x: -15.6, z: -6.6, h: 3.8, rot: 1.2 },
+      ],
       decorate(def) {
-        shBuildPier(def.root);
-        shBuildSpring(def.root, 7.8, 3.9, def.heightAt(7.8, 3.9));
         // 성산일출봉 실루엣 across a narrow bay
         const ilchul = shTuffCone(30, 26); ilchul.position.set(-12, -1.2, -135); def.root.add(ilchul);
         const skirt = makeLand(40, 3, '#d8c69c', '#7c9a72', 3.3); skirt.position.set(-12, -1.4, -135); def.root.add(skirt);
         const ore = makeLand(26, 12, '#82997a', '#5e8468', 6.3); ore.position.set(26, -1.4, -34); def.root.add(ore);
-        const rocks = shRingRocks(def, 21.4, 36, [Math.atan2(-1, 0.6)]);
-        for (let i = 0; i < 8; i++) rocks.push({ x: 12.6 + i * 0.4, z: -4.7 - (i % 3) * 0.7, s: 0.9 + (i % 3) * 0.38 });
-        rocks.push({ x: 14.4, z: -3.9, s: 1.4 }, { x: 10.0, z: -5.4, s: 1.05 });
+        const rocks = shRingRocks(def, 21.4, 42, [Math.atan2(-1, 0.6)]);
+        for (let i = 0; i < 8; i++) rocks.push({ x: 12.8 + i * 0.4, z: -4.9 - (i % 3) * 0.7, s: 0.9 + (i % 3) * 0.38 });
+        rocks.push({ x: 14.6, z: -4.1, s: 1.4 }, { x: 10.2, z: -5.6, s: 1.05 });
         shRocks(def, rocks);
-        const lh1 = makeLighthouse(16.5, -10.5, 14, 0xf6f2e9, def.root); lh1.position.y = def.heightAt(16.5, -10.5) - 0.6;
-        const lh2 = makeLighthouse(-13.5, -9.5, 8, 0xe2503c, def.root); lh2.position.y = def.heightAt(-13.5, -9.5) - 0.6;
+        shFishTray(def.root, -7.0, def.heightAt(-7.0, 4.4), 4.4, 0.55);
+        shOrangeCrate(def.root, -5.2, def.heightAt(-5.2, 4.6), 4.6, -0.25);
         def.yacht = makeShoreYacht(-20, 29, -0.55); def.root.add(def.yacht.g);
         shAddGulls(def, 4, 0, -22, 22);
-        def.fire = null;
-      },
-      glbBuild(def) {
-        shPlaceGlb(def, 'market-stand', -9.3, 4.7, 2.9, 0.5);
-        shPlaceTextured(def, 'fish-bucket', -6.8, 4.0, 0.85, 0.4);
-        shFishOnStand(def.root, -9.3, def.heightAt(-9.3, 4.7) + 1.78, 4.7, 0.5);
-        shPlaceGlb(def, 'gazebo', -5.9, -4.7, 3.5, 0.4);
-        shPlaceGlb(def, 'signpost', 12.5, -3.6, 2.0, 0.3);
-        shPlaceGlb(def, 'purple-bird', -4.9, -4.5, 0.42, 1.6, { absY: def.heightAt(-5.9, -4.7) + 3.55 });
-        shPlaceGlb(def, 'purple-bird', 14.5, 3.8, 0.4, 2.1);
-        shPlaceGlb(def, 'palm-tall', -12.0, 9.5, 7.2, 0.5);
-        shPlaceGlb(def, 'palm-curved', 12.5, 8.0, 7.0, 2.3);
-        shPlaceGlb(def, 'palm-tall', -10.5, -3.5, 7.6, 1.4);
-        shPlaceGlb(def, 'palm-curved', 7.5, 12.5, 6.8, 0.9);
-        shPlaceGlb(def, 'palm-tall', -3.5, 13.8, 7.0, 2.8);
-        shPlaceGlb(def, 'palm-curved', 14.0, 12.5, 6.6, 1.8);
-        shPlaceGlb(def, 'pine', -10.5, -10.5, 7.0, 0.4);
-        shPlaceGlb(def, 'pine-tall', -12.5, -7.0, 8.0, 1.1);
-        shPlaceGlb(def, 'pine-tall', 15.0, -8.0, 8.4, 2.0);
-        shPlaceGlb(def, 'pine', 5.5, -11.0, 6.6, 0.2);
-        shPlaceGlb(def, 'pine-tall', 9.5, -12.5, 7.6, 1.5);
-        shPlaceGlb(def, 'oak', 11.5, 10.8, 5.2, 0.8);
       },
     });
 
-    /* ---------- CHUJADO (추자도 · 맑은 해질녘 → 모닥불 별밤 · 소나무 절벽 · 하얀 등대 · 캠핑 텐트 · 모닥불) ---------- */
+    /* ---------- CHUJADO (추자도 · 해질녘 → 모닥불 별밤 · 소나무 절벽 · 하얀 등대 · 모닥불 쉼터 · 방어 어시장) ---------- */
     buildShoreIsland({
       id: 'chuja', origin: [6200, 0], seed: 3.7,
       bumps: [[-10, -4, 0.55, 6], [10, -4, 0.45, 5], [-10, 6, 0.35, 5]],
@@ -4737,45 +4968,39 @@
         shSpot('heal', 'heal', '🔥', '모닥불 쉼터', '모닥불 쉼터 힐링', 0, -2.4, { aimYaw: -0.08, aimPitch: 0.15 }),
         shSpot('photo', 'photo', '📸', '절벽 전망대', '절벽 전망대 포토 스팟', 9.8, -4.2),
       ],
+      props: [
+        { t: 'pier' },
+        { t: 'well', x: 10.4, z: 1.1, h: 2.05, rot: -0.7 },
+        { t: 'cottage', x: -10.2, z: 3.0, h: 4.2, face: [-8.4, 5.2] },
+        { t: 'campfire', x: 0, z: -6.6, h: 1.15 },
+        { t: 'bench', x: 0, z: -2.4, face: [0, -6.6], h: 1.02 },
+        { t: 'bench', x: -2.2, z: -4.5, face: [0, -6.6], h: 1.02 },
+        { t: 'bench', x: 2.2, z: -4.4, face: [0, -6.6], h: 1.02 },
+        { t: 'lighthouse', x: 15.0, z: -9.5, h: 12.0, rot: 0.5 },
+        { t: 'pine', x: -11.8, z: -6.0, h: 4.6, rot: 0.4 },
+        { t: 'pine', x: -9.0, z: -11.2, h: 5.0, rot: 1.3 },
+        { t: 'pine', x: 8.6, z: -12.8, h: 4.8, rot: 2.0 },
+        { t: 'pine', x: -14.6, z: 6.0, h: 4.2, rot: 1.9 },
+        { t: 'pine', x: 14.8, z: 6.6, h: 4.4, rot: 2.6 },
+        { t: 'pine', x: 5.0, z: 11.8, h: 4.2, rot: 0.3 },
+        { t: 'pine', x: -4.6, z: 14.6, h: 4.4, rot: 2.9 },
+        { t: 'palm', x: -12.8, z: 11.4, h: 5.8, rot: 0.6 },
+        { t: 'palm', x: 12.8, z: 11.2, h: 5.6, rot: 2.2 },
+        { t: 'wall', pts: [[-5.4, -9.2], [-1.8, -10.0], [1.8, -10.0], [5.4, -9.2]], h: 0.74 },
+      ],
       decorate(def) {
-        shBuildPier(def.root);
-        shBuildSpring(def.root, 11.2, 0.4, def.heightAt(11.2, 0.4));
-        def.fire = shBuildCampfire(def.root, 0, -6.6, def.heightAt(0, -6.6));
-        shBuildLogSeat(def.root, -2.4, -4.9, def.heightAt(-2.4, -4.9), 0.5);
-        shBuildLogSeat(def.root, 2.4, -4.8, def.heightAt(2.4, -4.8), -0.5);
         // pine cliffs behind the island
         const c1 = makeLand(18, 15, '#5f5a52', '#48664f', 8.1); c1.position.set(-25, -2.2, -20); def.root.add(c1);
         const c2 = makeLand(16, 13, '#5f5a52', '#47654e', 9.4); c2.position.set(24, -2.2, -21); def.root.add(c2);
         const c3 = makeLand(12, 9, '#615c54', '#4c6a52', 10.2); c3.position.set(-29, -1.8, 4); def.root.add(c3);
-        const rocks = shRingRocks(def, 31.7, 34);
-        for (let i = 0; i < 8; i++) rocks.push({ x: 11.0 + i * 0.42, z: -5.8 - (i % 3) * 0.7, s: 0.9 + (i % 3) * 0.36 });
-        rocks.push({ x: 13.2, z: -5.2, s: 1.35 }, { x: 8.6, z: -6.4, s: 1.0 });
+        const rocks = shRingRocks(def, 31.7, 40);
+        for (let i = 0; i < 8; i++) rocks.push({ x: 11.2 + i * 0.42, z: -6.0 - (i % 3) * 0.7, s: 0.9 + (i % 3) * 0.36 });
+        rocks.push({ x: 13.4, z: -5.4, s: 1.35 }, { x: 8.8, z: -6.6, s: 1.0 });
         shRocks(def, rocks);
-        const lh1 = makeLighthouse(15.0, -9.5, 15, 0xf6f2e9, def.root); lh1.position.y = def.heightAt(15.0, -9.5) - 0.6;
-        const lh2 = makeLighthouse(-13.5, -8.5, 8, 0xe2503c, def.root); lh2.position.y = def.heightAt(-13.5, -8.5) - 0.6;
+        shFishTray(def.root, -7.0, def.heightAt(-7.0, 4.2), 4.2, 0.5);
+        shOrangeCrate(def.root, -5.0, def.heightAt(-5.0, 4.2), 4.2, -0.2);
         def.yacht = makeShoreYacht(-20, 30, -0.5); def.root.add(def.yacht.g);
         shAddGulls(def, 3, 0, -6, 20);
-      },
-      glbBuild(def) {
-        shPlaceGlb(def, 'market-stand', -9.6, 3.9, 2.9, 0.5);
-        shPlaceTextured(def, 'fish-bucket', -7.2, 3.2, 0.85, 0.6);
-        shFishOnStand(def.root, -9.6, def.heightAt(-9.6, 3.9) + 1.78, 3.9, 0.5);
-        shPlaceGlb(def, 'camping-tent', 5.0, -7.6, 2.4, -0.55);
-        shPlaceGlb(def, 'signpost', 11.2, -5.5, 2.0, -0.5);
-        shPlaceGlb(def, 'purple-bird', -10.5, 3.0, 0.42, 1.8);
-        shPlaceGlb(def, 'purple-bird', 5.9, -6.4, 0.4, 2.6);
-        shPlaceGlb(def, 'pine-tall', -11.5, -5.5, 8.4, 0.4);
-        shPlaceGlb(def, 'pine-tall', -9.0, -11.0, 9.0, 1.3);
-        shPlaceGlb(def, 'pine', 14.5, -6.5, 8.0, 2.1);
-        shPlaceGlb(def, 'pine-tall', 7.0, -12.5, 8.2, 0.7);
-        shPlaceGlb(def, 'pine', -14.0, 4.0, 7.6, 1.9);
-        shPlaceGlb(def, 'pine-tall', 15.5, 7.0, 7.4, 2.6);
-        shPlaceGlb(def, 'pine', 4.5, 11.0, 7.8, 0.3);
-        shPlaceGlb(def, 'pine-tall', -12.5, -10.0, 7.0, 2.9);
-        shPlaceGlb(def, 'palm-curved', -11.5, 11.5, 6.8, 0.6);
-        shPlaceGlb(def, 'palm-tall', 12.5, 10.5, 6.6, 2.2);
-        shPlaceGlb(def, 'oak-autumn', -12.5, -0.5, 5.6, 0.4);
-        shPlaceGlb(def, 'oak-autumn', 9.5, -12.5, 5.2, 1.6);
       },
     });
 
@@ -4870,20 +5095,27 @@
       if (def.fire) {
         const f = def.fire;
         const nw = cur.night;
-        f.light.intensity = (1.0 + nw * 2.8) * (0.82 + 0.18 * Math.sin(time * 15.3) + 0.08 * Math.sin(time * 27.1));
-        const fs = 1 + Math.sin(time * 12.5) * 0.10 + Math.sin(time * 21.3) * 0.05;
-        f.f1.scale.set(1 + Math.sin(time * 9.1) * 0.06, fs, 1 + Math.cos(time * 8.3) * 0.06);
-        f.f2.scale.set(1 + Math.cos(time * 11.7) * 0.08, 1 + Math.sin(time * 17.1) * 0.12, 1 + Math.sin(time * 10.3) * 0.08);
-        f.f2.position.x = Math.sin(time * 5.2) * 0.05;
-        f.glowMat.opacity = (0.55 + nw * 0.25) * (0.85 + 0.15 * Math.sin(time * 13.7));
+        f.light.intensity = (0.72 + nw * 1.45) * (0.82 + 0.18 * Math.sin(time * 15.3) + 0.08 * Math.sin(time * 27.1));
+        f.glowMat.opacity = (0.42 + nw * 0.22) * (0.85 + 0.15 * Math.sin(time * 13.7));
+        f.flameMat.opacity = 0.30 + 0.15 * Math.sin(time * 17.1) + 0.06 * Math.sin(time * 9.3);
+        const fs = 1 + Math.sin(time * 12.5) * 0.10 + Math.sin(time * 21.3) * 0.06;
+        f.flame.scale.set(1.35 + Math.sin(time * 9.1) * 0.08, 1.9 * fs, 1);
+        f.flame.position.x = Math.sin(time * 5.2) * 0.04;
         f.emberAcc = (f.emberAcc || 0) + dt;
-        const ox = def.origin[0] + f.x, oz = def.origin[1] + f.z, oy = f.y + 0.95;
+        const ox = def.origin[0] + f.x, oz = def.origin[1] + f.z, oy = f.y + 0.78;
         while (f.emberAcc > 0.05) {
           f.emberAcc -= 0.05;
           shSpawn(ox + (Math.random() - 0.5) * 0.5, oy + Math.random() * 0.4, oz + (Math.random() - 0.5) * 0.5,
             (Math.random() - 0.5) * 0.5, 1.1 + Math.random() * 1.5, (Math.random() - 0.5) * 0.5,
             0.8 + Math.random() * 0.9, Math.random() < 0.5 ? '#ffb066' : '#ff7a3a', 0.5);
         }
+      }
+      if (def.beam) {
+        const b = def.beam;
+        b.group.rotation.y += dt * 0.55;
+        b.mat.opacity = cur.beam * 0.22;
+        b.glowMat.opacity = 0.14 + cur.beam * 0.9;
+        b.group.visible = cur.beam > 0.015;
       }
       // particle pool
       let any = false;
@@ -4911,13 +5143,6 @@
         heightAt: (x, z) => d.heightAt(x, z),
       };
     }
-
-    // shore GLB props are placed as soon as the extra CC0 models arrive (graceful: procedural stays without them)
-    const SHORE_GLB_KEYS = ['palm-curved', 'palm-tall', 'pine', 'pine-round', 'pine-tall', 'oak', 'oak-autumn', 'market-stand', 'gazebo', 'camping-tent', 'fish-bucket', 'signpost', 'shiba', 'purple-bird', 'harbor-port'];
-    Promise.all(SHORE_GLB_KEYS.map((k) => glbPromises[k])).then(() => {
-      for (const id in shoreDefs) { try { shoreDefs[id].glbBuild(shoreDefs[id]); } catch (e) { console.warn('shore glb build failed: ' + id); } }
-      GLB.shoreReady = true;
-    });
 
     /* ================================================================ WORLD API */
     const cur = buildPal('sunset');
@@ -5309,6 +5534,9 @@
       resize, update, render, setPalette, setCamMode, blendCam, setUnderwater, capture, waveY,
       GLB, panoReady, whaleGroup, whaleTail, glbFishSets, glbBobberSets,
       setIslandActive, getIslandInfo, islandBurst,
+      prefetchShore: loadShoreModels,
+      whenShoreReady: () => shoreLoadPromise || Promise.resolve(false),
+      isShoreReady: () => GLB.shoreReady,
       getSeason: resolveSeason, getRegion: resolveRegion,
       getSpeciesInfo: () => ({ region: resolveRegion(), season: resolveSeason(), seasonKo: SEASON_KO[resolveSeason()], regionLabel: GLB.regionLabel, seasonTitle: GLB.seasonTitle, species: GLB.species, wildlife: GLB.wildlife }),
       getCamMode: () => camMode,
