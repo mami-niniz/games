@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <title>요트로 세계여행 · 3D</title>
+  <meta name="description" content="제주항에서 성산포, 추자도까지 — 360° 1인칭 3D 요트 항해, 낚시, 수영, 밤바다 힐링">
+  <meta name="theme-color" content="#0e3b46">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="page">
+  <div class="stage" id="stage" data-phase="title">
+    <canvas id="gl" aria-label="3D 바다와 요트"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="flash" id="flash" aria-hidden="true"></div>
+
+    <!-- ============ SLIM TOP BAR ============ -->
+    <header class="topbar" id="topbar">
+      <div class="routebar" id="routeBar">
+        <span class="route-from" id="routeFrom">제주항</span>
+        <span class="route-track"><i id="routeFill"></i><b id="routeDot"></b></span>
+        <span class="route-to" id="routeTo">성산포</span>
+      </div>
+      <div class="chips" id="chips">
+        <span class="chip" id="chipWater">💧 82%</span>
+        <span class="chip" id="chipFood">🐟 64%</span>
+        <span class="chip" id="chipStress">😌 34</span>
+        <span class="chip" id="chipSpeed">0.0 kt</span>
+        <span class="chip" id="chipDist">14.2 해리</span>
+      </div>
+    </header>
+
+    <!-- ============ RIGHT INSTRUMENTS ============ -->
+    <aside class="instruments" id="instruments">
+      <div class="compass" id="compass" aria-hidden="true">
+        <svg viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="47" class="cp-face"/>
+          <circle cx="50" cy="50" r="47" class="cp-rim"/>
+          <g id="cpCard">
+            <g id="cpTicks"></g>
+            <text x="50" y="27" class="cp-n" text-anchor="middle">N</text>
+            <text x="78" y="54" class="cp-card" text-anchor="middle">E</text>
+            <text x="50" y="80" class="cp-card" text-anchor="middle">S</text>
+            <text x="22" y="54" class="cp-card" text-anchor="middle">W</text>
+          </g>
+          <g id="cpNeedle">
+            <path d="M50 16 L58 52 L50 46 L42 52 Z" class="cp-needle"/>
+            <path d="M50 84 L55 50 L50 55 L45 50 Z" class="cp-needle-tail"/>
+          </g>
+          <circle cx="50" cy="50" r="5" class="cp-hub"/>
+        </svg>
+      </div>
+      <div class="compass-read"><b id="headingText">102°</b><span id="windText">바람 11kt</span></div>
+      <button class="minimap-btn" id="btnMinimap" type="button" aria-label="탑뷰 미니맵 — 탭해서 항해 지도 열기">
+        <canvas id="minimap" width="192" height="192"></canvas>
+        <span class="mm-n">N</span>
+      </button>
+    </aside>
+
+    <!-- ============ EVENT / BOND PROMPT ============ -->
+    <div class="eventbar" id="eventBar" hidden>
+      <span class="ev-text" id="evText"></span>
+      <button class="ev-btn" id="evBtn" type="button" hidden></button>
+    </div>
+
+    <button class="recenter" id="btnRecenter" type="button" hidden>🎯 시선 정면</button>
+
+    <!-- ============ SAILING CONTROLS ============ -->
+    <section class="hud hud-sail" id="hudSail" aria-label="항해 조작">
+      <div class="ctl-bl">
+        <div class="mini-grid">
+          <button class="mini" id="btnSound" type="button" aria-pressed="true"><span class="ic" id="soundIcon">🔊</span><span>소리</span></button>
+          <button class="mini" id="btnAnchor" type="button" aria-pressed="false"><span class="ic">⚓</span><span>닻</span></button>
+          <button class="mini" id="btnRev" type="button" aria-pressed="false"><span class="ic">◀</span><span>후진</span></button>
+          <button class="mini" id="btnFwd" type="button" aria-pressed="false"><span class="ic">▶</span><span>전진</span></button>
+        </div>
+        <div class="wheel-hit" id="wheel" role="slider" tabindex="0" aria-label="타륜 조타" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+          <div class="wheel-rot" id="wheelRot">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <defs>
+                <linearGradient id="chromeA" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#ffffff"/><stop offset=".16" stop-color="#b8c1cb"/><stop offset=".4" stop-color="#f7f9fb"/><stop offset=".6" stop-color="#7d8894"/><stop offset=".8" stop-color="#e6ebf0"/><stop offset="1" stop-color="#98a3af"/>
+                </linearGradient>
+                <linearGradient id="chromeB" x1="0" y1="1" x2="1" y2="0">
+                  <stop offset="0" stop-color="#8a95a1"/><stop offset=".5" stop-color="#fcfdfe"/><stop offset="1" stop-color="#69737e"/>
+                </linearGradient>
+                <radialGradient id="hubG" cx=".35" cy=".3" r=".85">
+                  <stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#c3cbd4"/><stop offset="1" stop-color="#77818d"/>
+                </radialGradient>
+                <radialGradient id="knobG" cx=".35" cy=".3" r=".85">
+                  <stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#d3dae2"/><stop offset="1" stop-color="#8b96a2"/>
+                </radialGradient>
+                <filter id="wheelShadow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feDropShadow dx="0" dy="2.4" stdDeviation="2.2" flood-color="#0b2a33" flood-opacity=".5"/>
+                </filter>
+              </defs>
+              <g filter="url(#wheelShadow)">
+                <circle cx="50" cy="50" r="40" fill="none" stroke="url(#chromeA)" stroke-width="8.2"/>
+                <circle cx="50" cy="50" r="36.2" fill="none" stroke="#5c6875" stroke-opacity=".4" stroke-width=".9"/>
+                <circle cx="50" cy="50" r="43.6" fill="none" stroke="#ffffff" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="52 190" stroke-linecap="round" transform="rotate(-140 50 50)"/>
+                <g stroke="url(#chromeB)" stroke-width="5" stroke-linecap="round" fill="none">
+                  <g transform="rotate(0 50 50)"><line x1="50" y1="50" x2="50" y2="11"/><circle cx="50" cy="10" r="4.4" fill="url(#knobG)" stroke="#7b8794" stroke-width=".9"/></g>
+                  <g transform="rotate(60 50 50)"><line x1="50" y1="50" x2="50" y2="11"/><circle cx="50" cy="10" r="4.4" fill="url(#knobG)" stroke="#7b8794" stroke-width=".9"/></g>
+                  <g transform="rotate(120 50 50)"><line x1="50" y1="50" x2="50" y2="11"/><circle cx="50" cy="10" r="4.4" fill="url(#knobG)" stroke="#7b8794" stroke-width=".9"/></g>
+                  <g transform="rotate(180 50 50)"><line x1="50" y1="50" x2="50" y2="11"/><circle cx="50" cy="10" r="4.4" fill="url(#knobG)" stroke="#7b8794" stroke-width=".9"/></g>
+                  <g transform="rotate(240 50 50)"><line x1="50" y1="50" x2="50" y2="11"/><circle cx="50" cy="10" r="4.4" fill="url(#knobG)" stroke="#7b8794" stroke-width=".9"/></g>
+                  <g transform="rotate(300 50 50)"><line x1="50" y1="50" x2="50" y2="11"/><circle cx="50" cy="10" r="4.4" fill="url(#knobG)" stroke="#7b8794" stroke-width=".9"/></g>
+                </g>
+                <circle cx="50" cy="50" r="11.5" fill="url(#hubG)" stroke="#6f7a86" stroke-width="1"/>
+                <circle cx="50" cy="50" r="5" fill="#dde3ea" stroke="#8b96a2" stroke-width=".8"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="ctl-br">
+        <div class="br-grid">
+          <button class="pill" id="btnSail" type="button" aria-pressed="true"><span class="ic">⛵</span><span id="sailLabel">돛 접기</span></button>
+          <button class="pill" id="btnTime" type="button"><span class="ic" id="timeIcon">🔥</span><span id="timeLabel">노을</span></button>
+          <button class="pill accent" id="btnFish" type="button"><span class="ic">🎣</span><span>낚시</span></button>
+          <button class="pill" id="btnSwim" type="button"><span class="ic">🏊</span><span>수영</span></button>
+          <button class="pill" id="btnCodex" type="button"><span class="ic">📖</span><span>도감</span></button>
+          <button class="pill" id="btnLife" type="button"><span class="ic">🧭</span><span>생활</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FISHING HUD ============ -->
+    <section class="hud hud-fishing" id="hudFishing" hidden aria-label="낚시">
+      <div class="fish-top">
+        <span class="chip">🎣 낚시 중</span>
+        <span class="fish-spot" id="fishSpot">산호초 낚시터 · 제주 앞바다</span>
+      </div>
+      <div class="fish-bottom">
+        <div class="fish-result panel" id="fishResult" hidden>
+          <div class="fr-icon" id="frIcon"></div>
+          <div class="fr-body">
+            <div class="fr-title" id="frTitle"></div>
+            <div class="fr-meta" id="frMeta"></div>
+            <div class="fr-gain" id="frGain"></div>
+          </div>
+        </div>
+        <div class="shark-warn" id="sharkWarn" hidden>
+          <span>🦈 상어가 맴돌고 있어요 — 놓아주면 조용히 물러나요</span>
+          <button class="ev-btn" id="btnShoo" type="button">🤚 놓아주기</button>
+        </div>
+        <div class="rhythm panel" id="rhythmPanel">
+          <div class="rhythm-head">
+            <span class="rhythm-title" id="rhythmTitle">… 입질을 기다리는 중</span>
+            <span class="rhythm-combo" id="rhythmCombo" aria-label="성공 0/3">● ○ ○</span>
+          </div>
+          <div class="rhythm-track is-idle" id="rhythmTrack" role="button" tabindex="0" aria-label="리듬 게이지 — 민트 구간에서 멈추기">
+            <div class="rhythm-zone" id="rhythmZone"></div>
+            <div class="rhythm-marker" id="rhythmMarker"></div>
+          </div>
+          <div class="rhythm-hint" id="rhythmHint">민트 구간에서 게이지를 탭 · 스페이스바 · 놓쳐도 잃는 건 없어요</div>
+        </div>
+        <div class="fish-actions">
+          <button class="pill" id="btnBackSail" type="button"><span class="ic">⛵</span><span>항해로 돌아가기</span></button>
+          <button class="pill accent" id="btnCast" type="button" hidden><span class="ic">🎣</span><span>다시 던지기</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SWIM HUD ============ -->
+    <section class="hud hud-swim" id="hudSwim" hidden aria-label="수영">
+      <div class="swim-top"><span class="chip" id="swimChip">🏊 수영 중 · 제주 앞바다</span></div>
+      <div class="swim-bottom">
+        <div class="oxygen panel">
+          <div class="ox-head"><span>🫧 숨</span><b id="oxVal">100%</b></div>
+          <div class="bar"><i id="oxBar"></i></div>
+        </div>
+        <div class="swim-actions">
+          <span class="swim-hint" id="swimHint">화면을 드래그해 둘러보기 · 천천히 앞으로 헤엄쳐요</span>
+          <button class="pill accent" id="btnBoard" type="button"><span class="ic">⛵</span><span>배로 올라가기</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- toasts & reef warning & hint -->
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+    <div class="reef" id="reefWarn" hidden>
+      <div class="reef-msg" id="reefMsg">⚠️ 앞에 암초!</div>
+    </div>
+    <div class="hint" id="hint">화면을 드래그해 360° 둘러보기</div>
+
+    <!-- ============ TITLE SHEET ============ -->
+    <div class="title-sheet" id="sheetTitle">
+      <div class="title-copy">
+        <div class="eyebrow">제주항 · 첫 출항 · 1인칭 3D 항해</div>
+        <h1>요트로 세계여행</h1>
+        <p class="lede">돛을 올리고, 360° 바다로 나가 볼까요</p>
+        <div class="route-line" aria-hidden="true"><span>제주항</span><i></i><span>성산포</span><i></i><span>추자도</span></div>
+        <div class="title-actions">
+          <button class="cta" id="btnStart" type="button">출항하기</button>
+          <button class="cta ghost" id="btnContinue" type="button" hidden>이어서 하기<small> · 이 기기에 저장</small></button>
+        </div>
+        <p class="save-note" id="saveNote">이 기기에 자동 저장 · 🐟 해양친구 12종 도감 · 🗺️ 정박 지도</p>
+        <details class="title-guide" id="titleGuide">
+          <summary>조작 방법 보기</summary>
+          <ol class="guide" id="guideList"></ol>
+        </details>
+      </div>
+    </div>
+
+    <!-- ============ ARRIVAL SHEET ============ -->
+    <div class="sheet center" id="sheetArrival" hidden>
+      <div class="card arrival-card">
+        <div class="stamp" id="stampBadge"><span id="stampName">성산포</span><small>정박 도장</small></div>
+        <div class="eyebrow" id="arriveEyebrow">잠시 정박</div>
+        <h2 class="sheet-h" id="arriveTitle">🏝️ 성산포 도착!</h2>
+        <p class="lede" id="arriveLede"></p>
+        <div class="chips-row" id="arriveChips"></div>
+        <div class="next-leg" id="nextLeg"></div>
+        <button class="cta" id="btnNextLeg" type="button">추자도로 출항</button>
+      </div>
+    </div>
+
+    <!-- ============ VICTORY SHEET ============ -->
+    <div class="sheet center" id="sheetVictory" hidden>
+      <div class="card arrival-card">
+        <div class="stamp" id="victoryStamp"><span>추자도</span><small>완주 도장</small></div>
+        <div class="eyebrow">1단계 완주</div>
+        <h2 class="sheet-h">🎉 추자도 도착!</h2>
+        <p class="lede">제주항 → 성산포 → 추자도, 42해리를 1인칭으로 항해했습니다.</p>
+        <div class="stats" id="victoryStats"></div>
+        <button class="cta" id="btnSailAgain" type="button">다시 항해하기</button>
+        <button class="cta ghost" id="btnVictoryMap" type="button">항해 지도 보기</button>
+      </div>
+    </div>
+
+    <!-- ============ COAST GUARD SHEET ============ -->
+    <div class="sheet center" id="sheetCoast" hidden>
+      <div class="card coast-card">
+        <div class="eyebrow">🚔 해양경찰 경비정</div>
+        <h2 class="sheet-h">잠시 검문이에요</h2>
+        <p class="lede" id="coastText">“안녕하세요, 해양경찰입니다. 항해 목적과 선박 정보를 확인할게요.”</p>
+        <div class="coast-choices" id="coastChoices">
+          <button class="cta" id="btnCgPass" type="button">통과하기</button>
+          <button class="cta ghost" id="btnCgWait" type="button">잠시 대기</button>
+        </div>
+        <button class="cta" id="btnCgClose" type="button" hidden>계속 항해하기</button>
+      </div>
+    </div>
+
+    <!-- ============ LIFE SHEET ============ -->
+    <div class="sheet bottom" id="sheetLife" hidden>
+      <div class="card life-card">
+        <div class="modal-head">
+          <div><div class="eyebrow">배 안의 하루</div><h2>🧭 생활</h2></div>
+          <button class="x" id="btnLifeClose" type="button" aria-label="생활 닫기">✕</button>
+        </div>
+        <div class="life-grid" id="lifeGrid">
+          <button class="life-tile" data-life="map" type="button"><b>🗺️ 항해 지도</b><small id="lifeMapSub">정박 1/3 · 도장</small></button>
+          <button class="life-tile" data-life="radio" type="button"><b>📻 무전기 예보</b><small id="lifeRadioSub">바람 11kt</small></button>
+          <button class="life-tile" data-life="cook" type="button"><b>🍲 요리</b><small id="lifeCookSub">물고기로 한 끼</small></button>
+          <button class="life-tile" data-life="photo" type="button"><b>📸 사진 남기기</b><small>지금 화면을 일지에</small></button>
+          <button class="life-tile" data-life="sleep" type="button"><b>😴 수면</b><small id="lifeSleepSub">휴식 · 시간대</small></button>
+          <button class="life-tile" data-life="journal" type="button"><b>📔 항해 일지</b><small id="lifeJournalSub">기록 0</small></button>
+        </div>
+        <div class="life-panel" id="lifePanel" hidden></div>
+      </div>
+    </div>
+
+    <!-- ============ BIG MODAL: CODEX / JOURNAL / MAP ============ -->
+    <div class="modal" id="bigModal" aria-hidden="true" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="bigTitle">
+        <div class="modal-head">
+          <div><div class="eyebrow" id="bigEyebrow">기록</div><h2 id="bigTitle">해양친구 도감</h2></div>
+          <button class="x" id="btnBigClose" type="button" aria-label="닫기">✕</button>
+        </div>
+        <div class="tabs" id="bigTabs" role="tablist">
+          <button class="tab" data-tab="codex" type="button" role="tab">📖 도감</button>
+          <button class="tab" data-tab="journal" type="button" role="tab">📔 일지</button>
+          <button class="tab" data-tab="map" type="button" role="tab">🗺️ 지도</button>
+        </div>
+        <div class="tab-panel" id="tabCodex">
+          <div class="codex-grid" id="codexGrid"></div>
+          <div class="special-wrap">
+            <div class="special-head">✨ 특별한 조우 <span id="specialCount">(0/3)</span></div>
+            <div class="special-grid" id="specialGrid"></div>
+          </div>
+          <p class="modal-foot">낚시·수영·교감으로 만난 친구는 이 기기에 자동 저장됩니다.</p>
+        </div>
+        <div class="tab-panel" id="tabJournal" hidden>
+          <ol class="journal-list" id="journalList"></ol>
+        </div>
+        <div class="tab-panel" id="tabMap" hidden>
+          <div class="map-wrap" id="mapSvg"></div>
+          <div class="map-stats" id="mapStats"></div>
+          <div class="stamp-list" id="stampList"></div>
+          <div class="milkrun-title">🌏 세계일주 Milk Run · 7구간 예고</div>
+          <div class="milkrun" id="milkRun"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /stage -->
+</div><!-- /page -->
+
+<script src="vendor/three.min.js"></script>
+<script src="world.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
