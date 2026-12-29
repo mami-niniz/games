@@ -599,7 +599,7 @@
       return (x, z) => {
         const d = Math.hypot(x - cx, z - cz);
         const t = clamp(1 - d / R, 0, 1);
-        return H * Math.pow(Math.sin(t * Math.PI / 2), 0.95);
+        return H * Math.pow(Math.sin(t * Math.PI / 2), 0.95) - 1.8;
       };
     }
 
@@ -727,14 +727,14 @@
     {
       const P = PORTS[0]; const cx = P.x, cz = P.z, R = P.R, H = P.H;
       const g = new T.Group(); islandGroup.add(g);
-      const land = makeLand(R, H, '#6f7f52', '#42603f', 1.3); land.position.set(cx, 0, cz); g.add(land);
-      const beach = new T.Mesh(new T.CylinderGeometry(R * 1.03, R * 1.05, 1.4, 40, 1, true), new T.MeshStandardMaterial({ color: 0xd8c49c, roughness: 1, side: T.DoubleSide }));
-      beach.position.set(cx, -0.2, cz); g.add(beach);
+      const land = makeLand(R, H, '#6f7f52', '#42603f', 1.3); land.position.set(cx, -1.8, cz); g.add(land);
+      const beach = new T.Mesh(new T.CylinderGeometry(R * 1.03, R * 1.05, 1.8, 40, 1, true), new T.MeshStandardMaterial({ color: 0xd8c49c, roughness: 1, side: T.DoubleSide }));
+      beach.position.set(cx, -0.8, cz); g.add(beach);
       const gh = landHeightFn(cx, cz, R, H); islandH.push(gh);
       // Hallasan silhouette rising behind the harbor
-      const halla = makeLand(150, 185, '#6d6d96', '#8e88b0', 4.4, true); halla.position.set(cx - 360, 0, cz); g.add(halla);
-      const oreum1 = makeLand(48, 34, '#6c7a52', '#4a6a46', 2.2); oreum1.position.set(cx - 55, 0, cz - 25); g.add(oreum1);
-      const oreum2 = makeLand(36, 24, '#6c7a52', '#48664a', 5.1); oreum2.position.set(cx - 80, 0, cz + 55); g.add(oreum2);
+      const halla = makeLand(150, 185, '#6d6d96', '#8e88b0', 4.4, true); halla.position.set(cx - 360, -4.5, cz); g.add(halla);
+      const oreum1 = makeLand(48, 34, '#6c7a52', '#4a6a46', 2.2); oreum1.position.set(cx - 55, -2.2, cz - 25); g.add(oreum1);
+      const oreum2 = makeLand(36, 24, '#6c7a52', '#48664a', 5.1); oreum2.position.set(cx - 80, -2.2, cz + 55); g.add(oreum2);
       // breakwater curving east toward harbor mouth
       buildRocks(g, 11, [[56, 66], [70, 48], [68, 30], [54, 16], [40, 9], [24, 5]], 90, 12, 3.2, 6.5, 0.3);
       buildRocks(g, 12, [[-30, 190], [-58, 150], [-40, 140]], 26, 10, 3, 5.5, 0.2);
@@ -753,7 +753,7 @@
     {
       const P = PORTS[1]; const cx = P.x, cz = P.z, R = P.R, H = P.H;
       const g = new T.Group(); islandGroup.add(g);
-      const land = makeLand(R, H, '#6a7e50', '#41603f', 2.7); land.position.set(cx, 0, cz); g.add(land);
+      const land = makeLand(R, H, '#6a7e50', '#41603f', 2.7); land.position.set(cx, -1.8, cz); g.add(land);
       const gh = landHeightFn(cx, cz, R, H); islandH.push(gh);
       // Seongsan Ilchulbong tuff cone (lathe with crater)
       const prof = [
@@ -775,8 +775,8 @@
         coneGeo.setAttribute('color', new T.BufferAttribute(colors, 3));
       }
       const ilchul = new T.Mesh(coneGeo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
-      ilchul.position.set(cx + 44, 0, cz - 22); ilchul.scale.set(0.84, 0.84, 0.84); g.add(ilchul);
-      const oreum = makeLand(46, 30, '#6e7d56', '#4d6d4a', 6.3); oreum.position.set(cx - 40, 0, cz - 55); g.add(oreum);
+      ilchul.position.set(cx + 44, -2.8, cz - 22); ilchul.scale.set(0.84, 0.84, 0.84); g.add(ilchul);
+      const oreum = makeLand(46, 30, '#6e7d56', '#4d6d4a', 6.3); oreum.position.set(cx - 40, -2.2, cz - 55); g.add(oreum);
       // harbor on the west side (approached from Jeju)
       buildRocks(g, 21, [[cx - 82, cz + 44], [cx - 96, cz + 26], [cx - 94, cz + 6], [cx - 84, cz - 10], [cx - 68, cz - 18]], 70, 11, 3.2, 6.2, 0.3);
       // village south-west shore
@@ -791,14 +791,14 @@
     {
       const P = PORTS[2]; const cx = P.x, cz = P.z, R = P.R, H = P.H;
       const g = new T.Group(); islandGroup.add(g);
-      const land = makeLand(R, H, '#6d7158', '#435d47', 3.3); land.position.set(cx, 0, cz); g.add(land);
+      const land = makeLand(R, H, '#6d7158', '#435d47', 3.3); land.position.set(cx, -1.8, cz); g.add(land);
       const gh = landHeightFn(cx, cz, R, H); islandH.push(gh);
       // steep rocky oreums
-      const cliff1 = makeLand(56, 74, '#726b60', '#55735a', 8.1); cliff1.position.set(cx - 22, 0, cz - 18); g.add(cliff1);
-      const cliff2 = makeLand(44, 54, '#6f6a62', '#51705a', 9.4); cliff2.position.set(cx + 34, 0, cz - 44); g.add(cliff2);
-      const cliff3 = makeLand(36, 40, '#767066', '#557458', 10.2); cliff3.position.set(cx - 62, 0, cz - 48); g.add(cliff3);
+      const cliff1 = makeLand(56, 74, '#726b60', '#55735a', 8.1); cliff1.position.set(cx - 22, -2.5, cz - 18); g.add(cliff1);
+      const cliff2 = makeLand(44, 54, '#6f6a62', '#51705a', 9.4); cliff2.position.set(cx + 34, -2.5, cz - 44); g.add(cliff2);
+      const cliff3 = makeLand(36, 40, '#767066', '#557458', 10.2); cliff3.position.set(cx - 62, -2.5, cz - 48); g.add(cliff3);
       // second islet
-      const islet = makeLand(52, 34, '#777063', '#4f6c4a', 12.5); islet.position.set(cx - 118, 0, cz + 58); g.add(islet);
+      const islet = makeLand(52, 34, '#777063', '#4f6c4a', 12.5); islet.position.set(cx - 118, -2.2, cz + 58); g.add(islet);
       buildRocks(g, 31, [[cx + 28, cz + 72], [cx + 46, cz + 64], [cx + 58, cz + 46], [cx + 50, cz + 30]], 56, 10, 3, 6, 0.3);
       buildVillage(g, 33, cx + 18, cz + 52, 26, 32, 28, gh);
       buildTrees(g, 34, cx - 6, cz - 10, 40, 66, 60, (x, z) => Math.max(gh(x, z), 3));
