@@ -45,7 +45,7 @@
   const RARITY_WEIGHT = { 1: 6, 2: 2.6, 3: 1.05 };
 
   const SPECIALS = [
-    { id: 'whale', emoji: '🐋', name: '대왕고래', note: '멈춘 배 옆에서 분수를 뿜었다' },
+    { id: 'whale', emoji: '🐋', name: '혹등고래', note: '멈춘 배 옆에서 분수를 뿜었다' },
     { id: 'seal', emoji: '🦭', name: '점박이물개', note: '물고기를 나눠 주니 함께 헤엄쳤다' },
     { id: 'jelly', emoji: '✨', name: '발광 해파리', note: '밤바다 수영 중 만난 은은한 빛' },
   ];
@@ -107,6 +107,7 @@
   const wheelEl = $('#wheel'), wheelRot = $('#wheelRot');
   const btnSail = $('#btnSail'), sailLabel = $('#sailLabel'), btnTime = $('#btnTime'), timeIcon = $('#timeIcon'), timeLabel = $('#timeLabel');
   const btnFish = $('#btnFish'), btnSwim = $('#btnSwim'), btnCodex = $('#btnCodex'), btnLife = $('#btnLife');
+  const btnMenu = $('#btnMenu'), menuIcon = $('#menuIcon'), menuLabel = $('#menuLabel'), sailDrawer = $('#sailDrawer'), courseHint = $('#courseHint');
   const toasts = $('#toasts'), reefWarn = $('#reefWarn'), reefMsg = $('#reefMsg'), hint = $('#hint');
   const sheetTitle = $('#sheetTitle'), btnStart = $('#btnStart'), btnContinue = $('#btnContinue'), saveNote = $('#saveNote'), guideList = $('#guideList');
   const sheetArrival = $('#sheetArrival'), stampBadge = $('#stampBadge'), stampName = $('#stampName'), arriveEyebrow = $('#arriveEyebrow'), arriveTitle = $('#arriveTitle'), arriveLede = $('#arriveLede'), arriveChips = $('#arriveChips'), nextLeg = $('#nextLeg'), btnNextLeg = $('#btnNextLeg');
@@ -640,28 +641,38 @@
   function drawMinimap() {
     const c = minimap; const Wc = c.width, Hc = c.height, cx = Wc / 2, cy = Hc / 2;
     const k = (Hc * 0.44) / 700;
+    const hR = S.heading * DEG, hc = Math.cos(hR), hs = Math.sin(hR);
+    // ---- Heading-up chart, unified with the compass rose --------------------------------------------
+    // World North is -Z (heading = degrees clockwise from -Z). The compass card rotates by -heading;
+    // the chart rotates by exactly the same -heading around the boat, so the bow always points UP and
+    // the N marker on the rim sits at the same relative angle as the N on the compass above.
+    const ux0 = (S.x - 396) * k, uy0 = (S.z + 330) * k;
+    const bx0 = cx + ux0, by0 = cy + uy0;
+    const pt = (x, z) => {
+      const ux = (x - 396) * k - ux0, uy = (z + 330) * k - uy0;
+      return [bx0 + ux * hc + uy * hs, by0 - ux * hs + uy * hc];
+    };
+    const tgt = currentTarget();
+    let aligned = false;
+    if (tgt) {
+      const bearing = (Math.atan2(tgt.x - S.x, -(tgt.z - S.z)) / DEG + 360) % 360;
+      const errDeg = angWrap((bearing - S.heading) * DEG) / DEG;
+      aligned = Math.abs(errDeg) <= 15;
+    }
     mm.clearRect(0, 0, Wc, Hc);
     mm.save();
     mm.beginPath(); mm.arc(cx, cy, Hc * 0.48, 0, Math.PI * 2); mm.clip();
     const g = mm.createRadialGradient(cx * 0.8, cy * 0.7, 4, cx, cy, Hc * 0.55);
     g.addColorStop(0, '#1a586a'); g.addColorStop(1, '#082734');
     mm.fillStyle = g; mm.fillRect(0, 0, Wc, Hc);
-    const pt = (x, z) => [cx + (x - 396) * k, cy + (z + 330) * k];
-    // islands
+    // islands (rotate with the chart)
     for (const p of PORTS) {
       const [px, py] = pt(p.x, p.z); const v = S.visited[p.id];
-      mm.beginPath(); mm.ellipse(px, py, p.R * k * 1.5, p.R * k * 1.05, 0, 0, Math.PI * 2);
+      mm.beginPath(); mm.ellipse(px, py, p.R * k * 1.5, p.R * k * 1.05, -hR, 0, Math.PI * 2);
       mm.fillStyle = v ? 'rgba(125,227,194,.34)' : 'rgba(125,227,194,.16)';
       mm.fill();
       mm.strokeStyle = v ? 'rgba(125,227,194,.85)' : 'rgba(125,227,194,.45)';
       mm.lineWidth = 1.5; mm.stroke();
-    }
-    // target guide
-    const tgt = currentTarget();
-    if (tgt) {
-      const [tx, ty] = pt(tgt.x, tgt.z); const [bx, by] = pt(S.x, S.z);
-      mm.beginPath(); mm.moveTo(bx, by); mm.lineTo(tx, ty);
-      mm.strokeStyle = 'rgba(255,255,255,.4)'; mm.lineWidth = 1.6; mm.setLineDash([4, 5]); mm.stroke(); mm.setLineDash([]);
     }
     // track
     if (S.track.length > 1) {
@@ -670,7 +681,20 @@
       mm.strokeStyle = '#ffb066'; mm.lineWidth = 3; mm.lineJoin = 'round'; mm.lineCap = 'round';
       mm.shadowColor = 'rgba(255,150,70,.9)'; mm.shadowBlur = 6; mm.stroke(); mm.shadowBlur = 0;
     }
-    // port pins
+    // target bearing: DASHED line from the bow to the next port — coral when off course, mint when aligned
+    if (tgt) {
+      const [tx, ty] = pt(tgt.x, tgt.z);
+      mm.beginPath(); mm.moveTo(bx0, by0); mm.lineTo(tx, ty);
+      if (aligned) {
+        mm.strokeStyle = '#7dffd8'; mm.lineWidth = 2.8; mm.setLineDash([7, 4]);
+        mm.shadowColor = 'rgba(71,214,190,.95)'; mm.shadowBlur = 9;
+      } else {
+        mm.strokeStyle = '#ff6b57'; mm.lineWidth = 2.5; mm.setLineDash([5, 5]);
+        mm.shadowColor = 'rgba(255,80,60,.55)'; mm.shadowBlur = 4;
+      }
+      mm.stroke(); mm.setLineDash([]); mm.shadowBlur = 0;
+    }
+    // port pins (labels stay upright)
     for (const p of PORTS) {
       const [px, py] = pt(p.x, p.z); const v = S.visited[p.id];
       if (v) {
@@ -690,16 +714,40 @@
         mm.strokeText(p.name, px, py + 16); mm.fillStyle = 'rgba(255,255,255,.72)'; mm.fillText(p.name, px, py + 16);
       }
     }
-    // boat
-    const [bx2, by2] = pt(S.x, S.z);
-    mm.save(); mm.translate(bx2, by2); mm.rotate(S.heading * DEG);
+    // ---- SOLID mint/white line: the boat's actual heading (bow direction = straight UP on this chart) ----
+    {
+      const len = Hc * 0.40;
+      const ey = by0 - len;
+      mm.beginPath(); mm.moveTo(bx0, by0); mm.lineTo(bx0, ey);
+      mm.strokeStyle = aligned ? '#b9fff0' : '#47d6be'; mm.lineWidth = 3.2; mm.lineCap = 'round';
+      mm.shadowColor = 'rgba(71,214,190,.9)'; mm.shadowBlur = aligned ? 10 : 6; mm.stroke(); mm.shadowBlur = 0;
+      mm.beginPath(); mm.moveTo(bx0, ey - 8); mm.lineTo(bx0 + 6, ey + 2.5); mm.lineTo(bx0, ey - 0.5); mm.lineTo(bx0 - 6, ey + 2.5); mm.closePath();
+      mm.fillStyle = '#ffffff'; mm.fill();
+      mm.strokeStyle = 'rgba(8,40,48,.55)'; mm.lineWidth = 1; mm.stroke();
+    }
+    // boat — always pointing straight up (heading-up chart)
+    mm.save(); mm.translate(bx0, by0);
     mm.beginPath(); mm.moveTo(0, -10); mm.lineTo(6.5, 8); mm.lineTo(0, 4.5); mm.lineTo(-6.5, 8); mm.closePath();
     mm.fillStyle = '#ffffff'; mm.fill(); mm.strokeStyle = '#173c45'; mm.lineWidth = 2; mm.stroke();
     mm.restore();
+    // rotating N marker on the rim — same direction as the compass rose N: (-sin h, -cos h)
+    {
+      const nx = cx - Math.sin(hR) * Hc * 0.385, ny = cy - Math.cos(hR) * Hc * 0.385;
+      mm.beginPath(); mm.arc(nx, ny, 10, 0, Math.PI * 2); mm.fillStyle = 'rgba(8,34,44,.82)'; mm.fill();
+      mm.strokeStyle = 'rgba(255,255,255,.62)'; mm.lineWidth = 1.4; mm.stroke();
+      mm.font = '800 12px system-ui, sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle';
+      mm.fillStyle = '#ffd9a8'; mm.fillText('N', nx, ny + 0.5);
+    }
+    // aligned: subtle mint ring on the rim
+    if (aligned) {
+      mm.beginPath(); mm.arc(cx, cy, Hc * 0.45, 0, Math.PI * 2);
+      mm.strokeStyle = 'rgba(125,255,216,.85)'; mm.lineWidth = 3.5;
+      mm.shadowColor = 'rgba(71,214,190,.9)'; mm.shadowBlur = 8; mm.stroke(); mm.shadowBlur = 0;
+    }
     mm.restore();
     // rim
     mm.beginPath(); mm.arc(cx, cy, Hc * 0.47, 0, Math.PI * 2);
-    mm.strokeStyle = 'rgba(255,255,255,.2)'; mm.lineWidth = 2; mm.stroke();
+    mm.strokeStyle = 'rgba(255,255,255,.24)'; mm.lineWidth = 2; mm.stroke();
   }
 
   /* ---------------------------------------------------------------- targets & legs */
@@ -712,6 +760,7 @@
   /* ---------------------------------------------------------------- HUD */
   function renderHud() {
     const tgt = currentTarget();
+    let aligned = false, errDeg = 0;
     if (tgt) {
       const prev = prevPortFor(tgt);
       const dist = Math.hypot(S.x - tgt.x, S.z - tgt.z);
@@ -721,12 +770,30 @@
       routeFill.style.width = (p * 100).toFixed(1) + '%';
       routeDot.style.left = (p * 100).toFixed(1) + '%';
       chipDist.textContent = (dist / NM_UNITS).toFixed(1) + ' 해리';
-      // compass
+      // compass — North = world -Z (heading = ° clockwise from -Z), the exact same convention as the heading-up minimap
       const bearing = (Math.atan2(tgt.x - S.x, -(tgt.z - S.z)) / DEG + 360) % 360;
       cpNeedle.setAttribute('transform', `rotate(${(bearing - S.heading).toFixed(1)} 50 50)`);
+      errDeg = angWrap((bearing - S.heading) * DEG) / DEG;   // + = target to starboard (turn right), - = turn left
+      aligned = Math.abs(errDeg) <= 15;
+      if (courseHint) {
+        courseHint.hidden = false;
+        if (aligned) {
+          courseHint.textContent = '목적지 정렬 ✓';
+          courseHint.className = 'course-hint aligned';
+        } else {
+          const mag = Math.round(Math.abs(errDeg));
+          const near = Math.abs(errDeg) <= 20;
+          courseHint.textContent = errDeg > 0 ? `우회전 ▶ ${mag}°` : `◀ 좌회전 ${mag}°`;
+          courseHint.className = 'course-hint ' + (near ? 'near' : 'off');
+        }
+      }
+      instruments.classList.toggle('aligned', aligned);
     } else {
       routeFrom.textContent = '추자도'; routeTo.textContent = '완주'; routeFill.style.width = '100%'; routeDot.style.left = '100%';
       chipDist.textContent = '완주 🎉';
+      cpNeedle.setAttribute('transform', 'rotate(0 50 50)');
+      if (courseHint) courseHint.hidden = true;
+      instruments.classList.remove('aligned');
     }
     cpCard.setAttribute('transform', `rotate(${(-S.heading).toFixed(1)} 50 50)`);
     headingText.textContent = Math.round(S.heading) + '°';
@@ -760,12 +827,25 @@
     drawMinimap();
   }
 
+  /* ---------------------------------------------------------------- sail menu drawer (collapsible HUD) */
+  let drawerOpen = false;
+  function setDrawer(open) {
+    drawerOpen = !!open;
+    sailDrawer.hidden = !drawerOpen;
+    btnMenu.setAttribute('aria-expanded', String(drawerOpen));
+    btnMenu.classList.toggle('on', drawerOpen);
+    if (menuIcon) menuIcon.textContent = drawerOpen ? '✕' : '☰';
+    if (menuLabel) menuLabel.textContent = drawerOpen ? '닫기' : '메뉴';
+  }
+  function closeDrawer() { if (drawerOpen) setDrawer(false); }
+
   /* ---------------------------------------------------------------- phases */
   function setPhase(phase) {
     S.phase = phase; stage.dataset.phase = phase;
     hudSail.hidden = phase !== 'sail' && phase !== 'arrival' && phase !== 'victory' && phase !== 'coast';
     hudFishing.hidden = phase !== 'fishing';
     hudSwim.hidden = phase !== 'swim';
+    if (phase !== 'sail') closeDrawer();
     syncPaused();
   }
   function syncPaused() {
@@ -979,7 +1059,12 @@
   }
 
   function startRandomEncounter() {
-    const pool = ['dolphin', 'dolphin', 'seal', 'whale', 'coast'];
+    // 원산지·계절별 야생동물 (REGION_SEASON_SPECIES와 같은 규칙): 봄·여름 제주는 남방큰돌고래가, 가을·겨울은 혹등고래 회유기가 많다
+    const season = (W.getSeason && W.getSeason()) || 'winter';
+    const coldSea = season === 'autumn' || season === 'winter';
+    const pool = coldSea
+      ? ['whale', 'whale', 'dolphin', 'seal', 'coast']
+      : ['dolphin', 'dolphin', 'dolphin', 'seal', 'whale', 'coast'];
     let pick = pool[randi(pool.length)];
     if (pick === RT.lastEncType) pick = pool[randi(pool.length)];
     RT.lastEncType = pick;
@@ -993,7 +1078,7 @@
       setEventBar(`${em} ${name}를 만났어요! 속도를 줄이고 함께 머물러 보세요`, null);
     } else if (pick === 'whale') {
       RT.enc = { type: 'whale', stage: 'meet', t: 0, watchT: 0, done: false, t0: RT.time };
-      logJournal('whale', '🐋 대왕고래가 수면으로 올라왔다');
+      logJournal('whale', '🐋 혹등고래가 수면으로 올라왔다');
       showToast('🐋 고래가 수면으로 올라와요! 배를 멈추고 바라보세요', 'good', 3600);
       SFX.whale();
     } else if (pick === 'coast') {
@@ -1062,13 +1147,13 @@
           E.done = true;
           registerSpecial('whale');
           S.stress = clamp(S.stress - 12, 0, 100);
-          logJournal('whale', '🐋 대왕고래의 분수를 바라보았다 — 😌 -12');
-          showToast('🐋 대왕고래와 눈을 마주했어요! 😌 -12', 'good', 3200); SFX.whale();
+          logJournal('whale', '🐋 혹등고래의 분수를 바라보았다 — 😌 -12');
+          showToast('🐋 혹등고래와 눈을 마주했어요! 😌 -12', 'good', 3200); SFX.whale();
           save(); renderHud();
         }
         if (!E.done) setEventBar('🐋 고래가 수면으로 올라와요 — 배를 멈추고(닻/속도↓) 바라보세요', null);
-        else setEventBar('🐋 대왕고래가 천천히 깊은 바다로 돌아가요', null);
-        if (E.t > 42) endEncounter(E.done ? '🐋 대왕고래가 깊은 바다로 사라졌어요' : '🐋 고래가 멀어졌어요 — 다음에 또 만나요');
+        else setEventBar('🐋 혹등고래가 천천히 깊은 바다로 돌아가요', null);
+        if (E.t > 42) endEncounter(E.done ? '🐋 혹등고래가 깊은 바다로 사라졌어요' : '🐋 고래가 멀어졌어요 — 다음에 또 만나요');
       }
     }
     // coast guard approach
@@ -1703,7 +1788,7 @@
   function bindKeys() {
     window.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
-        if (RT.modalOpen) closeBig(); else if (RT.lifeOpen) closeLife(); else if (RT.coastOpen && !btnCgClose.hidden) coastClose();
+        if (RT.modalOpen) closeBig(); else if (RT.lifeOpen) closeLife(); else if (RT.coastOpen && !btnCgClose.hidden) coastClose(); else if (drawerOpen) setDrawer(false);
         return;
       }
       const k = e.key.toLowerCase();
@@ -1733,12 +1818,20 @@
     btnAnchor.addEventListener('click', toggleAnchor);
     btnFwd.addEventListener('click', toggleFwd);
     btnRev.addEventListener('click', toggleRev);
-    btnSail.addEventListener('click', toggleSail);
-    btnTime.addEventListener('click', () => { initAudio(); SFX.click(); S.dayIdx = (S.dayIdx + 1) % 3; onTimeChange(); });
+    btnMenu.addEventListener('click', () => { initAudio(); SFX.click(); setDrawer(!drawerOpen); });
+    btnSail.addEventListener('click', () => { toggleSail(); closeDrawer(); });
+    btnTime.addEventListener('click', () => { initAudio(); SFX.click(); S.dayIdx = (S.dayIdx + 1) % 3; onTimeChange(); closeDrawer(); });
     btnFish.addEventListener('click', enterFishing);
-    btnSwim.addEventListener('click', enterSwim);
-    btnCodex.addEventListener('click', () => openBig('codex'));
-    btnLife.addEventListener('click', openLife);
+    btnSwim.addEventListener('click', () => { closeDrawer(); enterSwim(); });
+    btnCodex.addEventListener('click', () => { closeDrawer(); openBig('codex'); });
+    btnLife.addEventListener('click', () => { closeDrawer(); openLife(); });
+    // tapping the sea / helm (anything outside the drawer & its toggle) tucks the menu away
+    stage.addEventListener('pointerdown', e => {
+      if (!drawerOpen) return;
+      const t = e.target;
+      if (t && t.closest && (t.closest('#sailDrawer') || t.closest('#btnMenu'))) return;
+      setDrawer(false);
+    }, true);
     btnMinimap.addEventListener('click', () => { if (S.phase === 'sail') openBig('map'); });
     btnRecenter.addEventListener('click', () => { RT.recenter = true; SFX.tick(); });
 
@@ -1866,6 +1959,7 @@
       x: +S.x.toFixed(2), z: +S.z.toFixed(2), heading: +S.heading.toFixed(2), speed: +S.speed.toFixed(2), throttle: S.throttle, anchor: S.anchor, sailOpen: S.sailOpen, rudder: +S.rudder.toFixed(3),
       water: +S.water.toFixed(1), food: +S.food.toFixed(1), stress: +S.stress.toFixed(1), fishStock: S.fishStock,
       dayPhase: DAY_PHASES[S.dayIdx], nightW: +W.cur.night.toFixed(3),
+      season: W.getSeason ? W.getSeason() : null, region: W.getRegion ? W.getRegion() : null,
       target: tgt ? tgt.id : null, targetDist: tgt ? +Math.hypot(S.x - tgt.x, S.z - tgt.z).toFixed(1) : 0, nm: tgt ? +(Math.hypot(S.x - tgt.x, S.z - tgt.z) / NM_UNITS).toFixed(2) : 0,
       visited: JSON.parse(JSON.stringify(S.visited)), visitOrder: S.visitOrder,
       trackLen: S.track.length, trackHead: S.track.length ? S.track[S.track.length - 1] : null,
@@ -1898,6 +1992,8 @@
       openBig, closeBig, setTab(tab) { setBigTab(tab); }, openLife, closeLife, showLife: showLifePanel,
       fish: enterFishing, leaveFishing: leaveFishing, fishHit, fishCast: startCast, shooShark: () => shooShark(false),
       swim: enterSwim, board: () => exitSwim(false),
+      swimTo(x, z) { SWIM.cx = x; SWIM.cz = z; },
+      setOx(v) { SWIM.ox = clamp(v, 0, 100); },
       cook: doCook, sleep: doSleep, photo: takePhoto,
       forceEvent(type) {
         RT.enc = null; RT.coast = null; hideEventBar();

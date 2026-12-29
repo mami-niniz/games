@@ -105,6 +105,232 @@
     return new T.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
   }
 
+  /* ---------------------------------------------------------------- asset cache-busting + CC0 GLB helpers */
+  // Cache-busting query so phone Chrome always fetches the fresh build on a single refresh.
+  const ASSET_V = '20261229-2';
+  const assetUrl = (p) => p + '?v=' + ASSET_V;
+
+  // linear THREE.Color -> soft matte Ghibli pastel (slightly desaturated, lifted, warm-tinted)
+  function glbPastel(lin, o) {
+    o = o || {};
+    const c = new T.Color().copy(lin);
+    c.convertLinearToSRGB();
+    c.offsetHSL(o.hue || 0, -(o.desat == null ? 0.10 : o.desat), (o.lift == null ? 0.16 : o.lift));
+    if (o.mix != null) {
+      const m = new T.Color(o.mix); m.convertLinearToSRGB();
+      c.lerp(m, o.mixAmt == null ? 0.18 : o.mixAmt);
+    }
+    const hsl = {}; c.getHSL(hsl);
+    if (o.minL != null && hsl.l < o.minL) c.offsetHSL(0, 0, o.minL - hsl.l);
+    if (o.maxL != null && hsl.l > o.maxL) c.offsetHSL(0, 0, o.maxL - hsl.l);
+    c.r = clamp(c.r, 0, 1); c.g = clamp(c.g, 0, 1); c.b = clamp(c.b, 0, 1);
+    c.convertSRGBToLinear();
+    return c;
+  }
+
+  // Merge every mesh under a loaded GLTF into one non-indexed BufferGeometry with baked vertex colours.
+  // colorFor(mesh, material) -> THREE.Color (linear). matrix optionally applied to the vertices.
+  function glbMergeColored(root, colorFor, matrix) {
+    root.updateMatrixWorld(true);
+    const parts = [];
+    root.traverse((o) => {
+      if (!o.isMesh || !o.geometry) return;
+      const g0 = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      g0.applyMatrix4(o.matrixWorld);
+      if (matrix) g0.applyMatrix4(matrix);
+      const pos = g0.attributes.position, nrm = g0.attributes.normal;
+      const n = pos.count;
+      const colArr = new Float32Array(n * 3);
+      const c = colorFor(o, o.material) || new T.Color(1, 1, 1);
+      for (let i = 0; i < n; i++) { colArr[i * 3] = c.r; colArr[i * 3 + 1] = c.g; colArr[i * 3 + 2] = c.b; }
+      g0.setAttribute('color', new T.BufferAttribute(colArr, 3));
+      if (!nrm) g0.computeVertexNormals();
+      for (const k of Object.keys(g0.attributes)) { if (k !== 'position' && k !== 'normal' && k !== 'color') g0.deleteAttribute(k); }
+      parts.push(g0);
+    });
+    if (!parts.length) return null;
+    const out = new T.BufferGeometry();
+    let total = 0; for (const g of parts) total += g.attributes.position.count;
+    for (const nm of ['position', 'normal', 'color']) {
+      const size = parts[0].attributes[nm].itemSize;
+      const arr = new Float32Array(total * size); let off = 0;
+      for (const g of parts) { arr.set(g.attributes[nm].array, off); off += g.attributes[nm].array.length; }
+      out.setAttribute(nm, new T.BufferAttribute(arr, size));
+    }
+    return out;
+  }
+
+  // Normalise a geometry: centre x/z, put its lowest point on y=0, scale so its largest dimension = 1.
+  function glbNormalize(geo) {
+    geo.computeBoundingBox();
+    const b = geo.boundingBox, size = new T.Vector3(); b.getSize(size);
+    const cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
+    const s = 1 / Math.max(size.x, size.y, size.z, 0.0001);
+    geo.translate(-cx, -b.min.y, -cz);
+    geo.scale(s, s, s);
+    geo.computeBoundingBox();
+    const sz = new T.Vector3(); geo.boundingBox.getSize(sz);
+    return { geometry: geo, height: sz.y, width: sz.x, depth: sz.z };
+  }
+
+  const _glbEuler = new T.Euler(), _glbQuat = new T.Quaternion(), _glbPos = new T.Vector3(), _glbScale = new T.Vector3(), _glbMat = new T.Matrix4();
+  function glbComposeMatrix(x, y, z, rx, ry, rz, sx, sy, sz) {
+    _glbEuler.set(rx || 0, ry || 0, rz || 0, 'YXZ');
+    _glbQuat.setFromEuler(_glbEuler);
+    _glbPos.set(x, y, z); _glbScale.set(sx, sy == null ? sx : sy, sz == null ? sx : sz);
+    return _glbMat.compose(_glbPos, _glbQuat, _glbScale);
+  }
+
+  /* ---------------------------------------------------------------- REGION × SEASON species table
+     Biogeographic spawning for the world tour. Each region lists the CC0 models & native species that
+     belong in its waters, split by season. Stage 1 ('jeju' — 제주 · 성산포 · 추자도) spawns from this table.
+     • Season defaults to the real current month: new Date().getMonth() -> seasonFromMonth().
+     • Console testing helpers:  YW_SET_SEASON('spring'|'summer'|'autumn'|'winter'),  YW_SET_REGION('okinawa').
+     • Schools entry: [modelKey, count, orbitR, y0, speed, phase, dir, bodyLenMeters, extras]
+       extras: { flatRoll, near0, near1, wig, wigAmt, rollAmt }  (see addGlbSchool / updateFishSchools) */
+  const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+  const SEASON_KO = { spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' };
+  function seasonFromMonth(m) {
+    if (m >= 2 && m <= 4) return 'spring';     // 3–5월
+    if (m >= 5 && m <= 7) return 'summer';     // 6–8월
+    if (m >= 8 && m <= 10) return 'autumn';    // 9–11월
+    return 'winter';                           // 12–2월
+  }
+  function autoSeason() { return seasonFromMonth(new Date().getMonth()); }
+  let seasonOverride = null, regionOverride = null, applySpeciesHook = null;
+  function resolveSeason() { return seasonOverride || autoSeason(); }
+  function resolveRegion() { return regionOverride || 'jeju'; }
+  function allSeasons(def) { return { spring: def, summer: def, autumn: def, winter: def }; }
+  const SUNFISH_ENTRY = ['ocean-sunfish', 1, 33.0, -3.5, 0.035, 0.8, 1, 1.65, { near0: 8.0, near1: 12.0, wig: 0.85, wigAmt: 0.26, rollAmt: 0.16 }];
+  const TURBOT_ENTRY = ['turbot', 4, 8.6, -6.35, 0.055, 1.1, 1, 0.82, { flatRoll: 1.40, near0: 2.4, near1: 5.0, wig: 1.6, wigAmt: 0.10, rollAmt: 0.05 }];
+
+  const REGION_SEASON_SPECIES = {
+    jeju: {
+      label: '제주 · 성산포 · 추자도', climate: '온대~난대 혼합 바다 (제주 난류 · 쿠로시오 지류)',
+      seasons: {
+        spring: {
+          title: '봄 — 다금바리·자리돔·참돔·돌돔 무리, 개복치, 바다거북, 남방큰돌고래',
+          species: ['다금바리(자바리)', '자리돔·참돔·돌돔 무리', '개복치', '바다거북', '남방큰돌고래'],
+          wildlife: ['turtle', 'dolphin'],
+          schools: [
+            ['coral-grouper', 5, 12.5, -2.8, 0.14, 0.4, 1, 0.95, {}],
+            ['cardinalfish', 10, 17.5, -3.5, 0.17, 2.3, -1, 0.44, {}],
+            ['cardinalfish', 7, 24.5, -2.4, 0.08, 5.2, 1, 0.40, {}],
+            SUNFISH_ENTRY,
+          ],
+          bobber: [['cardinalfish', 3, 0.42], ['coral-grouper', 1, 0.85]],
+        },
+        summer: {
+          title: '여름 — 다금바리·자리돔 무리, 개복치, 바다거북, 남방큰돌고래',
+          species: ['다금바리(자바리)', '자리돔·참돔·돌돔 무리', '개복치', '바다거북', '남방큰돌고래'],
+          wildlife: ['turtle', 'dolphin'],
+          schools: [
+            ['coral-grouper', 5, 12.5, -2.8, 0.14, 0.4, 1, 0.95, {}],
+            ['cardinalfish', 11, 17.5, -3.5, 0.17, 2.3, -1, 0.44, {}],
+            ['cardinalfish', 8, 24.5, -2.4, 0.08, 5.2, 1, 0.40, {}],
+            ['ocean-sunfish', 2, 33.0, -3.5, 0.035, 0.8, 1, 1.65, { near0: 8.0, near1: 12.0, wig: 0.85, wigAmt: 0.26, rollAmt: 0.16 }],
+          ],
+          bobber: [['cardinalfish', 3, 0.42], ['coral-grouper', 1, 0.85]],
+        },
+        autumn: {
+          title: '가을 — 방어·고등어 떼, 광어, 다금바리, 혹등고래',
+          species: ['방어·고등어 무리', '광어(넙치)', '다금바리(자바리)', '혹등고래', '바다거북'],
+          wildlife: ['turtle', 'whale'],
+          schools: [
+            ['coral-grouper', 4, 12.5, -2.8, 0.14, 0.4, 1, 0.95, {}],
+            ['cardinalfish', 12, 17.0, -3.4, 0.19, 2.3, -1, 0.50, {}],
+            ['cardinalfish', 8, 25.0, -2.2, 0.09, 5.2, 1, 0.46, {}],
+            TURBOT_ENTRY,
+            SUNFISH_ENTRY,
+          ],
+          bobber: [['cardinalfish', 3, 0.48], ['coral-grouper', 1, 0.85], ['turbot', 1, 0.62]],
+        },
+        winter: {
+          title: '겨울 — 방어·고등어 떼, 광어, 다금바리, 혹등고래',
+          species: ['방어·고등어 무리', '광어(넙치)', '다금바리(자바리)', '혹등고래'],
+          wildlife: ['whale', 'turtle'],
+          schools: [
+            ['coral-grouper', 4, 12.5, -2.8, 0.14, 0.4, 1, 0.95, {}],
+            ['cardinalfish', 12, 17.0, -3.4, 0.19, 2.3, -1, 0.50, {}],
+            ['cardinalfish', 9, 25.0, -2.2, 0.09, 5.2, 1, 0.46, {}],
+            ['turbot', 5, 8.6, -6.35, 0.055, 1.1, 1, 0.82, { flatRoll: 1.40, near0: 2.4, near1: 5.0, wig: 1.6, wigAmt: 0.10, rollAmt: 0.05 }],
+          ],
+          bobber: [['cardinalfish', 3, 0.48], ['coral-grouper', 1, 0.85], ['turbot', 1, 0.62]],
+        },
+      },
+    },
+    /* ---- future world-tour legs: data only, never spawned in Stage 1 ---- */
+    okinawa: {
+      label: '오키나와 · 동중국해 산호초', climate: '아열대 산호초',
+      seasons: allSeasons({
+        title: '오키나와 — 노랑양쏨(yellow tang)·만다린피시',
+        species: ['노랑양쏨(yellow tang)', '만다린피시', '다금바리'],
+        wildlife: ['turtle'],
+        schools: [
+          ['yellow-tang', 8, 11.5, -3.2, 0.14, 0.4, 1, 0.60, {}],
+          ['mandarinfish', 6, 7.4, -2.6, 0.19, 4.1, 1, 0.42, {}],
+          ['coral-grouper', 4, 13.0, -2.4, 0.16, 1.2, -1, 0.95, {}],
+        ],
+        bobber: [['yellow-tang', 2, 0.60], ['mandarinfish', 1, 0.44]],
+      }),
+    },
+    southeast_asia: {
+      label: '남중국해 · 동남아 산호초', climate: '열대 산호초',
+      seasons: allSeasons({
+        title: '동남아 — 만다린피시·다금바리 산호초',
+        species: ['만다린피시', '다금바리'],
+        wildlife: ['turtle'],
+        schools: [
+          ['mandarinfish', 6, 8.0, -2.8, 0.18, 0.9, 1, 0.42, {}],
+          ['coral-grouper', 5, 12.0, -2.6, 0.15, 2.4, -1, 0.95, {}],
+          ['cardinalfish', 8, 18.5, -3.8, 0.12, 4.4, 1, 0.48, {}],
+        ],
+        bobber: [['mandarinfish', 2, 0.44], ['coral-grouper', 1, 0.85]],
+      }),
+    },
+    south_pacific: {
+      label: '남태평양 폴리네시아 · 산호 환초', climate: '열대 환초',
+      seasons: allSeasons({
+        title: '남태평양 — 노랑양쏨, 개복치, 만타가오리(placeholder)',
+        species: ['노랑양쏨(yellow tang)', '개복치', '만타가오리(placeholder — 추후 모델)'],
+        wildlife: ['turtle', 'manta'],
+        schools: [
+          ['yellow-tang', 8, 11.5, -3.2, 0.14, 0.4, 1, 0.60, {}],
+          ['ocean-sunfish', 2, 30.0, -3.5, 0.035, 0.8, 1, 1.65, { near0: 8.0, near1: 12.0, wig: 0.85, wigAmt: 0.26, rollAmt: 0.16 }],
+          ['cardinalfish', 6, 18.0, -3.6, 0.12, 3.1, -1, 0.46, {}],
+        ],
+        bobber: [['yellow-tang', 2, 0.60], ['cardinalfish', 2, 0.46]],
+      }),
+    },
+    caribbean: {
+      label: '카리브해 · 대서양 산호초', climate: '열대 산호초',
+      seasons: allSeasons({
+        title: '카리브해 — 로얄 그라마, 뿔복(cowfish)',
+        species: ['로얄 그라마(royal gramma)', '뿔복(cowfish)'],
+        wildlife: ['turtle'],
+        schools: [
+          ['royal-gramma', 8, 10.5, -3.0, 0.15, 0.3, 1, 0.42, {}],
+          ['cowfish', 4, 14.5, -3.4, 0.11, 2.1, -1, 0.55, {}],
+          ['coral-grouper', 3, 12.0, -2.6, 0.15, 4.2, 1, 0.95, {}],
+        ],
+        bobber: [['royal-gramma', 3, 0.44], ['cowfish', 1, 0.55]],
+      }),
+    },
+  };
+
+  window.YW_SET_SEASON = function (s) {
+    if (s == null) seasonOverride = null;
+    else if (SEASONS.indexOf(s) >= 0) seasonOverride = s;
+    if (applySpeciesHook) applySpeciesHook();
+    return resolveSeason();
+  };
+  window.YW_SET_REGION = function (r) {
+    if (r == null) regionOverride = null;
+    else if (REGION_SEASON_SPECIES[r]) regionOverride = r;
+    if (applySpeciesHook) applySpeciesHook();
+    return resolveRegion();
+  };
+
   /* ---------------------------------------------------------------- texture helpers */
   function makeGlowTexture() {
     const s = 64; const c = document.createElement('canvas'); c.width = c.height = s;
@@ -200,6 +426,11 @@
     uniform float uTime, uStars, uSunGlow, uSunSize, uCloudAmt, uMoonAmt, uHorizonWarm;
     uniform vec3 uUwFog, uUwDeep, uUwShallow;
     uniform float uUnder;
+    uniform sampler2D uPanoSunset, uPanoNight, uPanoUnder;
+    uniform float uPanoSunsetAmt, uPanoNightAmt, uPanoUnderAmt;
+    uniform float uPanoNightMix, uPanoDayMix, uUnderNightMix;
+    uniform vec3 uPanoWarmTint, uPanoDayTint, uUnderTint;
+    uniform float uPanoShiftSunset, uPanoShiftNight, uPanoShiftUnder;
     float hash21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
     float noise2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
       float a=hash21(i), b=hash21(i+vec2(1.,0.)), c=hash21(i+vec2(0.,1.)), d=hash21(i+vec2(1.,1.));
@@ -219,14 +450,32 @@
       if (h < 0.0) col = mix(uHorizon, uBottom, clamp(-h * 3.0, 0.0, 1.0));
 
       float sd = max(dot(dir, normalize(uSunDir)), 0.0);
-      col += uSunColor * (pow(sd, 8.0) * 0.30 + pow(sd, 64.0) * 0.55 + pow(sd, 480.0) * 1.1) * uSunGlow;
-      float disc = smoothstep(cos(uSunSize), cos(uSunSize * 0.72), sd);
-      col = mix(col, uSunColor * 2.4, disc * uSunGlow);
-
       float md = max(dot(dir, normalize(uMoonDir)), 0.0);
-      col += uMoonColor * (pow(md, 26.0) * 0.10 + pow(md, 220.0) * 0.38) * uMoonAmt;
+
+      // ---- Studio Ghibli watercolor 360° sky panoramas (equirect on the BackSide dome) ----
+      float eqU = atan(dir.z, dir.x) * 0.15915494 + 0.5;
+      float eqV = asin(clamp(dir.y, -1.0, 1.0)) * 0.31830989 + 0.5;
+      float panoSky = max(uPanoSunsetAmt, uPanoNightAmt);
+      if (panoSky > 0.001) {
+        vec3 pSun = pow(texture2D(uPanoSunset, vec2(fract(eqU + uPanoShiftSunset), eqV)).rgb, vec3(2.2));
+        vec3 pNight = pow(texture2D(uPanoNight, vec2(fract(eqU + uPanoShiftNight), eqV)).rgb, vec3(2.2));
+        vec3 sunPano = mix(pSun * uPanoWarmTint, pSun * uPanoDayTint, uPanoDayMix);
+        vec3 panoCol = mix(sunPano, pNight, uPanoNightMix);
+        // soft horizon feather so the painted horizon melts into the ocean fog band
+        float hb = exp(-abs(h) * 34.0);
+        panoCol = mix(panoCol, mix(uHorizon, uWarm, 0.4), hb * 0.30);
+        col = mix(col, panoCol, panoSky * (1.0 - uUnder * 0.0));
+      }
+
+      // sun glow kept on top of the painting (soft additive) ; sun disc only when no pano
+      col += uSunColor * (pow(sd, 8.0) * 0.30 + pow(sd, 64.0) * 0.55 + pow(sd, 480.0) * 1.1) * uSunGlow * mix(1.0, 0.55, panoSky);
+      float disc = smoothstep(cos(uSunSize), cos(uSunSize * 0.72), sd);
+      col = mix(col, uSunColor * 2.4, disc * uSunGlow * (1.0 - panoSky * 0.92));
+
+      // moon disc fades when the night panorama already paints the crescent
+      col += uMoonColor * (pow(md, 26.0) * 0.10 + pow(md, 220.0) * 0.38) * uMoonAmt * (1.0 - panoSky * 0.9);
       float mdisc = smoothstep(cos(0.030), cos(0.022), md);
-      col = mix(col, uMoonColor * 1.7, mdisc * uMoonAmt);
+      col = mix(col, uMoonColor * 1.7, mdisc * uMoonAmt * (1.0 - panoSky * 0.95));
 
       if (uStars > 0.001 && h > 0.015) {
         vec2 sp = vec2(atan(dir.z, dir.x) * 57.3, asin(clamp(dir.y, -1.0, 1.0)) * 57.3) * 2.0;
@@ -236,7 +485,7 @@
         float d = length(f - off);
         float star = smoothstep(0.085, 0.0, d) * step(0.80, rnd);
         float tw = 0.6 + 0.4 * sin(uTime * 2.4 + rnd * 40.0);
-        col += vec3(0.86, 0.92, 1.0) * star * tw * uStars * (0.5 + rnd);
+        col += vec3(0.86, 0.92, 1.0) * star * tw * uStars * mix(1.0, 0.5, panoSky) * (0.5 + rnd);
       }
 
       if (h > 0.004) {
@@ -248,7 +497,7 @@
         cov *= smoothstep(0.0, 0.09, h);
         vec3 ccol = mix(uCloudDark, uCloudLit, clamp(pow(sd, 2.2) * 0.8 + n * 0.35 - 0.08, 0.0, 1.0));
         ccol += uWarm * pow(az, 3.0) * 0.22 * (1.0 - smoothstep(0.08, 0.5, h));
-        col = mix(col, ccol, cov * 0.86);
+        col = mix(col, ccol, cov * 0.86 * (1.0 - panoSky));
       }
       vec3 uwOut = col;
       if (uUnder > 0.001) {
@@ -260,6 +509,18 @@
         float azU = max(dot(normalize(vec3(dir.x, 0.001, dir.z)), sunFlatU), 0.0);
         ucol += uUwShallow * pow(azU, 4.0) * 0.12 * (0.4 + 0.6 * uSunGlow) * smoothstep(0.02, 0.3, uy);
         ucol += uSunColor * pow(max(dot(dir, normalize(uSunDir)), 0.0), 20.0) * 0.10 * uSunGlow * smoothstep(0.02, 0.25, uy);
+        if (uPanoUnderAmt > 0.001) {
+          // 360° Ghibli watercolor coral lagoon behind the 3D reef
+          vec2 uuv = vec2(fract(eqU + uPanoShiftUnder + sin(uTime * 0.06) * 0.0025), eqV);
+          vec3 pu = pow(texture2D(uPanoUnder, uuv).rgb, vec3(2.2));
+          pu *= uUnderTint;
+          // let the lagoon melt softly into the water-column fog near eye level (seamless with the ocean surface edge)
+          float hfog = exp(-abs(uy + 0.02) * 7.0);
+          pu = mix(pu, uUwFog, clamp(hfog * 0.62, 0.0, 0.92));
+          ucol = mix(ucol, pu, uPanoUnderAmt * 0.94);
+          // gentle sun shafts from above over the painting
+          ucol += uUwShallow * pow(azU, 4.0) * 0.07 * (0.4 + 0.6 * uSunGlow) * smoothstep(0.02, 0.3, uy) * (1.0 - uUnderNightMix * 0.75);
+        }
         uwOut = ucol;
       }
       gl_FragColor = vec4(col, 1.0);
@@ -499,6 +760,32 @@
     const glowTex = makeGlowTexture();
     const cloudTex = makeCloudTexture();
 
+    /* ---------- CC0 GLB model loading (async, graceful fallback to procedural meshes) ---------- */
+    const GLB = {
+      models: {}, pending: 0, loaded: 0, failed: [],
+      fishReady: false, treeReady: false, boatReady: false,
+      kinds: {}, treeGeos: {}, treeMat: null, boatGeo: null, boatMat: null, boats: [], treeCount: 0, fishCount: 0,
+    };
+    const gltfLoader = new T.GLTFLoader();
+    const GLB_FILES = {
+      'yellow-tang': 'yellow-tang.glb', 'royal-gramma': 'royal-gramma.glb', 'mandarinfish': 'mandarinfish.glb',
+      'cardinalfish': 'cardinalfish.glb', 'coral-grouper': 'coral-grouper.glb', 'humphead-wrasse': 'humphead-wrasse.glb',
+      'ocean-sunfish': 'ocean-sunfish.glb', 'turbot': 'turbot.glb', 'cowfish': 'cowfish.glb',
+      'palm-curved': 'low-poly-curved-palm-tree.glb', 'palm-tall': 'low-poly-tall-palm-tree.glb',
+      'oak': 'low-poly-game-oak-tree.glb', 'pine': 'low-poly-game-pine-tree.glb', 'pine-round': 'low-poly-round-pine-tree.glb',
+      'rowboat': 'pirate-rowboat.glb',
+    };
+    const glbPromises = {};
+    for (const key in GLB_FILES) {
+      GLB.pending++;
+      glbPromises[key] = gltfLoader.loadAsync(assetUrl('assets/models/' + GLB_FILES[key])).then((gltf) => {
+        GLB.models[key] = gltf; GLB.loaded++; return gltf;
+      }).catch(() => {
+        GLB.failed.push(key); console.warn('CC0 model load failed: ' + GLB_FILES[key]);
+        return null;
+      });
+    }
+
     /* ---------- sky dome ---------- */
     const skyUni = {
       uCamPos: { value: new T.Vector3() },
@@ -510,11 +797,35 @@
       uTime: { value: 0 }, uStars: { value: 0 }, uSunGlow: { value: 1 }, uSunSize: { value: 0.03 },
       uCloudAmt: { value: 0.5 }, uMoonAmt: { value: 0 }, uHorizonWarm: { value: 1 },
       uUnder: { value: 0 }, uUwFog: { value: new T.Color(0x4d9da6) }, uUwDeep: { value: new T.Color(0x2e7c8c) }, uUwShallow: { value: new T.Color(0x9fded6) },
+      uPanoSunset: { value: null }, uPanoNight: { value: null }, uPanoUnder: { value: null },
+      uPanoSunsetAmt: { value: 0 }, uPanoNightAmt: { value: 0 }, uPanoUnderAmt: { value: 0 },
+      uPanoNightMix: { value: 0 }, uPanoDayMix: { value: 0 }, uUnderNightMix: { value: 0 },
+      uPanoWarmTint: { value: new T.Color(1.12, 1.03, 0.92) },
+      uPanoDayTint: { value: new T.Color(0.86, 1.02, 1.24) },
+      uUnderTint: { value: new T.Color(1.0, 1.0, 1.0) },
+      uPanoShiftSunset: { value: -0.075 }, uPanoShiftNight: { value: 0.065 }, uPanoShiftUnder: { value: 0.0 },
     };
     const skyMat = new T.ShaderMaterial({ uniforms: skyUni, vertexShader: SKY_VS, fragmentShader: SKY_FS, side: T.BackSide, depthWrite: false, fog: false });
     const skyDome = new T.Mesh(new T.SphereGeometry(2200, 48, 24), skyMat);
     skyDome.renderOrder = -10; skyDome.frustumCulled = false;
     scene.add(skyDome);
+
+    /* ---------- Ghibli watercolor 360° panoramas (cache-busted, local only) ---------- */
+    const blankTex = new T.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, T.RGBAFormat);
+    blankTex.needsUpdate = true;
+    skyUni.uPanoSunset.value = blankTex; skyUni.uPanoNight.value = blankTex; skyUni.uPanoUnder.value = blankTex;
+    const panoReady = { sunset: false, night: false, under: false };
+    const panoTexLoader = new T.TextureLoader();
+    function loadPano(url, onReady) {
+      const tex = panoTexLoader.load(assetUrl(url), (t) => { onReady(); }, undefined, () => { console.warn('pano load failed: ' + url); });
+      tex.wrapS = T.RepeatWrapping; tex.wrapT = T.ClampToEdgeWrapping;
+      tex.minFilter = T.LinearMipmapLinearFilter; tex.magFilter = T.LinearFilter;
+      tex.generateMipmaps = true; tex.anisotropy = 4; tex.encoding = T.LinearEncoding;
+      return tex;
+    }
+    skyUni.uPanoSunset.value = loadPano('assets/pano/pano-sky-sunset.jpg', () => { panoReady.sunset = true; });
+    skyUni.uPanoNight.value = loadPano('assets/pano/pano-sky-night.jpg', () => { panoReady.night = true; });
+    skyUni.uPanoUnder.value = loadPano('assets/pano/pano-underwater.jpg', () => { panoReady.under = true; });
 
     /* ---------- clouds (sprites) ---------- */
     const cloudGroup = new T.Group(); scene.add(cloudGroup);
@@ -606,6 +917,11 @@
 
     /* ================================================================ ISLANDS */
     const islandGroup = new T.Group(); scene.add(islandGroup);
+    const treeSlots = [];     // every procedural tree spot -> replaced by CC0 GLB trees when loaded
+    const treeProc = [];      // procedural blob-tree handles to hide after GLB swap
+    const rowboatSpots = [    // moored CC0 rowboats near Jeju / Seongsanpo piers: [x, z, rotY]
+      [96, 41, -0.5], [87, 71, 0.8], [676, 149, -0.9],
+    ];
     const windowMats = [];
     const beaconSprites = [];
     const beamMats = [];
@@ -698,7 +1014,7 @@
       return { bodies, roofs, pts };
     }
 
-    function buildTrees(parent, seed, cx, cz, count, rx, rz, groundH) {
+    function buildTrees(parent, seed, cx, cz, count, rx, rz, groundH, islandIdx) {
       let s = seed; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
       const geo = new T.IcosahedronGeometry(1, 1);
       const mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
@@ -714,15 +1030,20 @@
         dummy.position.set(x, y0 + sc * 0.8, z); dummy.rotation.set(0, rnd() * 6, 0); dummy.scale.set(sc, sc * 1.05, sc); dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
         mesh.setColorAt(i, new T.Color(cols[Math.floor(rnd() * cols.length)]));
-        if (rnd() < 0.6) oranges.push(x + (rnd() - 0.5) * sc, y0 + sc * 1.1 + rnd() * sc * 0.4, z + sc * 0.5);
+        const orangeHere = rnd() < 0.6;
+        if (orangeHere) oranges.push(x + (rnd() - 0.5) * sc, y0 + sc * 1.1 + rnd() * sc * 0.4, z + sc * 0.5);
+        treeSlots.push({ x, y0, z, sc, island: islandIdx || 0, rot: rnd() * Math.PI * 2, pick: rnd(), pick2: rnd() });
       }
       mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       parent.add(mesh);
+      let orangePts = null;
       if (oranges.length) {
         const og = new T.BufferGeometry(); og.setAttribute('position', new T.Float32BufferAttribute(oranges, 3));
         const om = new T.PointsMaterial({ color: 0xff8c2e, size: 1.6, sizeAttenuation: true, transparent: true, opacity: 0.95, fog: true });
-        parent.add(new T.Points(og, om));
+        orangePts = new T.Points(og, om); parent.add(orangePts);
       }
+      treeProc.push({ mesh, oranges: orangePts });
+      return mesh;
     }
 
     function makeLighthouse(x, z, towerH, colorHex, parent) {
@@ -803,7 +1124,7 @@
       makeLighthouse(84, 56, 12, 0xe2503c, g);
       // village on east slope facing the sea
       buildVillage(g, 31, 6, 62, 42, 48, 38, gh);
-      buildTrees(g, 41, cx - 20, cz + 6, 34, R * 0.7, R * 0.7, gh);
+      buildTrees(g, 41, cx - 20, cz + 6, 34, R * 0.7, R * 0.7, gh, 0);
     }
 
     /* ---------- SEONGSANPO ---------- */
@@ -838,7 +1159,7 @@
       buildRocks(g, 21, [[cx - 82, cz + 44], [cx - 96, cz + 26], [cx - 94, cz + 6], [cx - 84, cz - 10], [cx - 68, cz - 18]], 70, 11, 3.2, 6.2, 0.3);
       // village south-west shore
       buildVillage(g, 23, cx - 36, cz + 46, 32, 40, 34, gh);
-      buildTrees(g, 24, cx + 18, cz - 30, 26, 50, 46, (x, z) => Math.max(gh(x, z), 4));
+      buildTrees(g, 24, cx + 18, cz - 30, 26, 50, 46, (x, z) => Math.max(gh(x, z), 4), 1);
       makeLighthouse(cx - 86, cz + 8, 22, 0xf6f2e9, g);
       makeLighthouse(cx - 58, cz + 76, 11, 0xe2503c, g);
       // second islet gap
@@ -858,7 +1179,7 @@
       const islet = makeLand(52, 34, '#777063', '#4f6c4a', 12.5); islet.position.set(cx - 118, -2.2, cz + 58); g.add(islet);
       buildRocks(g, 31, [[cx + 28, cz + 72], [cx + 46, cz + 64], [cx + 58, cz + 46], [cx + 50, cz + 30]], 56, 10, 3, 6, 0.3);
       buildVillage(g, 33, cx + 18, cz + 52, 26, 32, 28, gh);
-      buildTrees(g, 34, cx - 6, cz - 10, 40, 66, 60, (x, z) => Math.max(gh(x, z), 3));
+      buildTrees(g, 34, cx - 6, cz - 10, 40, 66, 60, (x, z) => Math.max(gh(x, z), 3), 2);
       makeLighthouse(cx + 42, cz + 66, 17, 0xf6f2e9, g);
       makeLighthouse(cx + 4, cz + 88, 9, 0xe2503c, g);
     }
@@ -1256,23 +1577,195 @@
       }
     }
 
-    // --- whale ---
-    const whaleGroup = new T.Group(); whaleGroup.visible = false; scene.add(whaleGroup);
-    let whaleBody, whaleTail, whaleShadow, whaleSpoutY = 2.8;
+    // --- whale (sleek lofted humpback, Ghibli pastel watercolor palette) ---
+    const whaleGroup = new T.Group(); whaleGroup.visible = false; whaleGroup.rotation.order = 'YXZ'; scene.add(whaleGroup);
+    let whaleBody, whaleTail, whaleShadow, whaleSpoutY = 1.75;
     {
-      const mat = new T.MeshStandardMaterial({ color: 0x384a5e, roughness: 0.55 });
-      const mat2 = new T.MeshStandardMaterial({ color: 0x9aa8b8, roughness: 0.6 });
-      whaleBody = new T.Mesh(new T.SphereGeometry(1, 20, 14), mat); whaleBody.scale.set(1.5, 2.2, 4.2); whaleGroup.add(whaleBody);
-      const bel = new T.Mesh(new T.SphereGeometry(1, 16, 12), mat2); bel.scale.set(1.2, 1.2, 3.6); bel.position.y = -0.7; whaleGroup.add(bel);
-      const f1 = new T.Mesh(new T.ConeGeometry(0.7, 2.4, 6), mat); f1.rotation.z = 1.15; f1.position.set(1.5, -0.5, -0.9); f1.scale.z = 0.3; whaleGroup.add(f1);
-      const f2 = new T.Mesh(new T.ConeGeometry(0.7, 2.4, 6), mat); f2.rotation.z = -1.15; f2.position.set(-1.5, -0.5, -0.9); f2.scale.z = 0.3; whaleGroup.add(f2);
-      whaleTail = new T.Group(); whaleTail.position.set(0, 0, 3.6);
-      const stalk = new T.Mesh(new T.ConeGeometry(0.55, 1.4, 6), mat); stalk.rotation.x = -Math.PI / 2; whaleTail.add(stalk);
-      const fl1 = new T.Mesh(new T.SphereGeometry(1, 8, 6), mat); fl1.scale.set(0.95, 0.12, 0.6); fl1.position.set(0.85, 0, 1.1); fl1.rotation.z = 0.15; whaleTail.add(fl1);
-      const fl2 = new T.Mesh(new T.SphereGeometry(1, 8, 6), mat); fl2.scale.set(0.95, 0.12, 0.6); fl2.position.set(-0.85, 0, 1.1); fl2.rotation.z = -0.15; whaleTail.add(fl2);
+      const W_TOP = new T.Color('#42607f'), W_SIDE = new T.Color('#6f8ca4'), W_BELLY = new T.Color('#e6ecee'), W_CREAM = new T.Color('#f4ecd8');
+      const whaleMat = new T.MeshStandardMaterial({
+        vertexColors: true, roughness: 0.78, metalness: 0.0,
+        emissive: new T.Color('#557591'), emissiveIntensity: 0.30,
+      });
+      const whaleFinMat = new T.MeshStandardMaterial({
+        vertexColors: true, roughness: 0.8, metalness: 0.0, side: T.DoubleSide,
+        emissive: new T.Color('#6f8ea4'), emissiveIntensity: 0.30,
+      });
+
+      // ---- lofted body: nose toward -Z, peduncle toward +Z ----
+      const PROF = [
+        // [z, rx, ry, yc]
+        [-6.55, 0.03, 0.04, -0.30],
+        [-6.35, 0.42, 0.34, -0.24],
+        [-5.85, 0.78, 0.62, -0.16],
+        [-5.15, 1.02, 0.88, -0.08],
+        [-4.20, 1.20, 1.08, -0.02],
+        [-3.00, 1.31, 1.24, 0.02],
+        [-1.60, 1.32, 1.32, 0.03],
+        [-0.20, 1.20, 1.30, 0.02],
+        [1.00, 0.98, 1.14, 0.02],
+        [1.90, 0.70, 0.88, 0.03],
+        [2.70, 0.42, 0.58, 0.04],
+        [3.30, 0.24, 0.36, 0.05],
+        [3.80, 0.14, 0.22, 0.06],
+      ];
+      const crs = (p0, p1, p2, p3, t) => {
+        const t2 = t * t, t3 = t2 * t;
+        return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+      };
+      {
+        const RN = 46, RAD = 32;
+        const pos = new Float32Array(RN * RAD * 3), col = new Float32Array(RN * RAD * 3);
+        const idx = [];
+        const cc = new T.Color();
+        for (let j = 0; j < RN; j++) {
+          const u = j / (RN - 1) * (PROF.length - 1);
+          const i0 = Math.min(PROF.length - 2, Math.floor(u)), tt = u - i0;
+          const P0 = PROF[Math.max(0, i0 - 1)], P1 = PROF[i0], P2 = PROF[i0 + 1], P3 = PROF[Math.min(PROF.length - 1, i0 + 2)];
+          const z = crs(P0[0], P1[0], P2[0], P3[0], tt);
+          const rx = Math.max(0.015, crs(P0[1], P1[1], P2[1], P3[1], tt));
+          const ry = Math.max(0.015, crs(P0[2], P1[2], P2[2], P3[2], tt));
+          const yc = crs(P0[3], P1[3], P2[3], P3[3], tt);
+          // flatter rostrum toward the nose
+          const headFlat = lerp(0.72, 1.0, smooth(-6.3, -4.1, z));
+          const headWide = lerp(1.16, 1.0, smooth(-6.3, -4.3, z));
+          for (let k = 0; k < RAD; k++) {
+            const ph = (k / RAD) * Math.PI * 2;
+            const sp = Math.sin(ph), cp = Math.cos(ph);
+            const rx2 = rx * headWide;
+            const ry2 = ry * (cp > 0 ? headFlat : 1.0);
+            const x = rx2 * sp;
+            const y = yc + ry2 * cp;
+            const o = (j * RAD + k) * 3;
+            pos[o] = x; pos[o + 1] = y; pos[o + 2] = z;
+            // ---- watercolor vertex gradient: slate back -> misty side -> cream pleated belly ----
+            const tY = cp;
+            cc.copy(W_SIDE);
+            if (tY > 0) cc.lerp(W_TOP, smooth(0.04, 0.72, tY));
+            else cc.lerp(W_BELLY, smooth(0.06, 0.62, -tY));
+            if (tY < -0.5) cc.lerp(W_CREAM, smooth(-0.5, -0.95, tY) * 0.55);
+            // throat pleats: lengthwise grooves from chin to navel
+            const pleatK = smooth(-0.22, -0.58, tY) * smooth(-5.95, -5.1, z) * (1 - smooth(-0.9, 0.4, z));
+            if (pleatK > 0.001) {
+              const pleat = 0.5 + 0.5 * Math.sin(ph * 27.0);
+              cc.multiplyScalar(1 - 0.15 * pleat * pleatK);
+              cc.lerp(W_CREAM, 0.10 * (1 - pleat) * pleatK);
+            }
+            if (tY > 0.25) { const mott = 0.94 + 0.06 * Math.sin(z * 1.6 + ph * 3.0); cc.multiplyScalar(mott); }
+            col[o] = cc.r; col[o + 1] = cc.g; col[o + 2] = cc.b;
+          }
+        }
+        for (let j = 0; j < RN - 1; j++) for (let k = 0; k < RAD; k++) {
+          const k2 = (k + 1) % RAD;
+          const a = j * RAD + k, b = j * RAD + k2, c = (j + 1) * RAD + k, d = (j + 1) * RAD + k2;
+          idx.push(a, c, b, b, c, d);
+        }
+        const bg = new T.BufferGeometry();
+        bg.setAttribute('position', new T.BufferAttribute(pos, 3));
+        bg.setAttribute('color', new T.BufferAttribute(col, 3));
+        bg.setIndex(idx); bg.computeVertexNormals();
+        // weld-like smoothing across the closed seam: average the two seam normals
+        {
+          const nrm = bg.attributes.normal;
+          for (let j = 0; j < RN; j++) {
+            const a = j * RAD, b = j * RAD + RAD - 1;
+            const nx = nrm.getX(a) + nrm.getX(b), ny = nrm.getY(a) + nrm.getY(b), nz = nrm.getZ(a) + nrm.getZ(b);
+            const l = Math.hypot(nx, ny, nz) || 1;
+            nrm.setXYZ(a, nx / l, ny / l, nz / l); nrm.setXYZ(b, nx / l, ny / l, nz / l);
+          }
+        }
+        whaleBody = new T.Mesh(bg, whaleMat); whaleBody.frustumCulled = false; whaleGroup.add(whaleBody);
+      }
+
+      // ---- small hooked dorsal fin on a gentle ridge ----
+      {
+        const s = new T.Shape();
+        s.moveTo(-0.52, 0.0);
+        s.quadraticCurveTo(-0.18, 0.14, 0.18, 0.56);
+        s.quadraticCurveTo(0.45, 0.40, 0.66, 0.0);
+        s.closePath();
+        const g = new T.ExtrudeGeometry(s, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 1, steps: 1, curveSegments: 8 });
+        g.translate(0, 0, -0.07);
+        g.rotateY(-Math.PI / 2);          // shape x -> world z, thickness -> world x
+        g.computeVertexNormals();
+        const p = g.attributes.position, n = p.count, ca = new Float32Array(n * 3), tc = new T.Color();
+        for (let i = 0; i < n; i++) {
+          tc.copy(W_SIDE).lerp(W_TOP, smooth(0.05, 0.50, p.getY(i)));
+          ca[i * 3] = tc.r; ca[i * 3 + 1] = tc.g; ca[i * 3 + 2] = tc.b;
+        }
+        g.setAttribute('color', new T.BufferAttribute(ca, 3));
+        const fin = new T.Mesh(g, whaleMat); fin.position.set(0, 1.02, 0.72); whaleGroup.add(fin);
+      }
+
+      // ---- long sweeping pectoral fins (humpback flippers) ----
+      function buildPectoral(side) {
+        const NS = 16, NV = 6;
+        const pos = [], col = [], idx = [];
+        const cA = new T.Color('#a9c0d1'), cB = new T.Color('#e9eef0'), cc = new T.Color();
+        const cdir = new T.Vector3(side * 0.20, -0.20, 1.0).normalize();
+        for (let i = 0; i <= NS; i++) {
+          const s = i / NS;
+          const px = side * (1.05 + 2.75 * Math.sin(s * Math.PI * 0.62) / Math.sin(Math.PI * 0.62));
+          const py = -0.50 - 1.05 * Math.sin(s * Math.PI * 0.78) + 0.55 * s * s + 0.10 * s;
+          const pz = -3.60 + 3.30 * s - 1.40 * s * s;
+          // knobby tubercles on the leading edge
+          const halfW = (0.52 * Math.pow(Math.sin(Math.PI * (0.10 + 0.85 * s)), 0.65) + 0.03) * (1 + 0.07 * Math.sin(s * 36));
+          for (let k = 0; k <= NV; k++) {
+            const v = k / NV - 0.5;
+            const x = px + cdir.x * halfW * 2 * v;
+            const y = py + cdir.y * halfW * 2 * v + Math.sin(v * Math.PI) * 0.07;
+            const z = pz + cdir.z * halfW * 2 * v;
+            pos.push(x, y, z);
+            cc.copy(cA).lerp(cB, clamp(smooth(0.12, 0.95, s) * 0.8 + Math.abs(v) * 0.25, 0, 1));
+            col.push(cc.r, cc.g, cc.b);
+          }
+        }
+        for (let i = 0; i < NS; i++) for (let k = 0; k < NV; k++) {
+          const a = i * (NV + 1) + k, b = a + 1, c = a + (NV + 1), d = c + 1;
+          idx.push(a, c, b, b, c, d);
+        }
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+        g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+        g.setIndex(idx); g.computeVertexNormals();
+        const m = new T.Mesh(g, whaleFinMat); m.frustumCulled = false; return m;
+      }
+      whaleGroup.add(buildPectoral(1)); whaleGroup.add(buildPectoral(-1));
+
+      // ---- wide curved fluke on a pivoting peduncle ----
+      whaleTail = new T.Group(); whaleTail.position.set(0, 0.06, 2.85);
+      {
+        const s = new T.Shape();
+        s.moveTo(0, 0.42);
+        s.bezierCurveTo(0.70, 0.48, 1.60, 0.86, 2.35, 1.58);
+        s.bezierCurveTo(1.86, 1.98, 1.05, 1.96, 0.22, 1.55);
+        s.quadraticCurveTo(0.05, 1.40, 0.0, 1.20);
+        s.quadraticCurveTo(-0.05, 1.40, -0.22, 1.55);
+        s.bezierCurveTo(-1.05, 1.96, -1.86, 1.98, -2.35, 1.58);
+        s.bezierCurveTo(-1.60, 0.86, -0.70, 0.48, 0.0, 0.42);
+        s.closePath();
+        const g = new T.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.05, bevelSegments: 2, steps: 1, curveSegments: 10 });
+        g.rotateX(Math.PI / 2);   // shape y -> world z, thickness -> y
+        g.translate(0, 0.08, 0);
+        g.computeVertexNormals();
+        const p = g.attributes.position, nr = g.attributes.normal, n = p.count, ca = new Float32Array(n * 3);
+        const upC = new T.Color('#6d8aa2'), dnC = new T.Color('#dbe6ea'), sdC = new T.Color('#9db6c8'), tc = new T.Color();
+        for (let i = 0; i < n; i++) {
+          const ny = nr.getY(i);
+          tc.copy(sdC);
+          if (ny > 0.2) tc.lerp(upC, smooth(0.2, 0.8, ny)); else if (ny < -0.2) tc.lerp(dnC, smooth(-0.2, -0.8, ny));
+          ca[i * 3] = tc.r; ca[i * 3 + 1] = tc.g; ca[i * 3 + 2] = tc.b;
+        }
+        g.setAttribute('color', new T.BufferAttribute(ca, 3));
+        const fl = new T.Mesh(g, whaleMat); fl.frustumCulled = false; whaleTail.add(fl);
+      }
       whaleGroup.add(whaleTail);
+
+      // ---- soft eyes ----
+      const eyeMat = new T.MeshStandardMaterial({ color: 0x2f3f4c, roughness: 0.5, emissive: 0x22303c, emissiveIntensity: 0.3 });
+      [-1, 1].forEach((sg) => { const e = new T.Mesh(new T.SphereGeometry(0.10, 10, 8), eyeMat); e.position.set(sg * 1.10, -0.02, -4.85); whaleGroup.add(e); });
+
       whaleShadow = new T.Mesh(new T.CircleGeometry(7, 24), new T.MeshBasicMaterial({ color: 0x061c26, transparent: true, opacity: 0.35, depthWrite: false }));
-      whaleShadow.rotation.x = -Math.PI / 2; whaleShadow.position.y = 0.06; scene.add(whaleShadow); whaleShadow.visible = false;
+      whaleShadow.rotation.x = -Math.PI / 2; whaleShadow.position.y = 0.06; whaleShadow.scale.set(0.86, 1.55, 1); scene.add(whaleShadow); whaleShadow.visible = false;
       whaleGroup.userData = { spoutT: 0 };
       scene.add(whaleGroup);
     }
@@ -1307,6 +1800,7 @@
     const reefGroup = new T.Group(); reefGroup.visible = false; scene.add(reefGroup);
     let turtle, turtleParts, jellyGroups = [], jellyMats = [], kelpTimeU = { value: 0 }, sandUni = null,
       bubblesPts, bubbleData, planktonPts, planktonMat, shafts = [], fishShapes = null, fishSchools = [],
+      glbFishSets = [], glbBobberSets = [], glbBobberGroup = null, glbFishActive = false,
       updateFishSchools = function () {};
     {
       /* ================= procedural reef geometry toolkit ================= */
@@ -2258,6 +2752,7 @@
         const cr = Math.cos(ry), sr = Math.sin(ry);
         const camP = camera.position;
         for (const sc2 of fishSchools) {
+          if (glbFishActive) break;
           const a0 = time * sc2.speed * sc2.dir + sc2.phase;
           const n = sc2.fish.length;
           for (let i = 0; i < n; i++) {
@@ -2278,8 +2773,268 @@
             fg.visible = kk > 0.02;
           }
         }
+        // ---- CC0 GLB fish schools (instanced; fully replace the procedural fish) ----
+        if (glbFishActive) {
+          for (const gs of glbFishSets) {
+            const mesh = gs.mesh;
+            mesh.visible = true;
+            const a0 = time * gs.speed * gs.dir + gs.phase;
+            const inst = gs.inst;
+            for (let i = 0; i < inst.length; i++) {
+              const u = inst[i];
+              const a = a0 * u.spJ + u.angOff;
+              const x = Math.cos(a) * u.R, z = Math.sin(a) * u.R * 0.84;
+              const yy = gs.y0 + u.yOff + Math.sin(time * u.wobF + u.wob) * 0.45;
+              const vx = -Math.sin(a) * gs.dir, vz = Math.cos(a) * 0.84 * gs.dir;
+              // head-first along the orbit tangent (local -Z is the nose), plus gentle side-to-side sway
+              const ry2 = Math.atan2(-vx, -vz) + Math.sin(time * (gs.wig || 2.6) + u.wob) * (gs.wigAmt || 0.16);
+              const pitch = Math.sin(time * 0.9 + u.wob) * 0.05;
+              const baseRoll = gs.flatRoll || 0;
+              const roll = baseRoll + Math.sin(time * (gs.wig || 2.6) * 0.8 + u.wob + 0.7) * (gs.rollAmt || 0.12);
+              const wx = rpx + x * cr + z * sr, wz = rpz - x * sr + z * cr;
+              _fsTmp.set(wx - camP.x, yy - camP.y, wz - camP.z);
+              const dist = _fsTmp.length();
+              const far = smooth(gs.near0 || 3.0, gs.near1 || 6.0, dist);
+              _glbMat.compose(_glbPos.set(x, yy, z), _glbQuat.setFromEuler(_glbEuler.set(pitch, ry2, roll, 'YXZ')), _glbScale.setScalar(u.baseScale * far));
+              mesh.setMatrixAt(i, _glbMat);
+            }
+            mesh.instanceMatrix.needsUpdate = true;
+          }
+          // fishing view: CC0 fish circling under the bobber (local coords of the scaled bobber group)
+          if (glbBobberGroup && glbBobberGroup.visible) {
+            for (const gs of glbBobberSets) {
+              const inst = gs.inst;
+              for (let i = 0; i < inst.length; i++) {
+                const u = inst[i];
+                const a = time * u.sp + u.ph;
+                const px = Math.cos(a) * u.r, pz = Math.sin(a) * u.r;
+                const py = Math.sin(time * 0.8 + i) * 0.15;
+                const ry2 = Math.atan2(Math.sin(a), -Math.cos(a)) + Math.sin(time * 6 + i) * 0.12;
+                const roll = Math.sin(time * 2.2 + u.ph) * 0.12;
+                _glbMat.compose(_glbPos.set(px, py, pz), _glbQuat.setFromEuler(_glbEuler.set(0, ry2, roll, 'YXZ')), _glbScale.setScalar(u.baseScale));
+                gs.mesh.setMatrixAt(i, _glbMat);
+              }
+              gs.mesh.instanceMatrix.needsUpdate = true;
+            }
+          }
+        }
       };
     }
+
+    /* ================================================================ CC0 GLB INTEGRATION (trees · fish · rowboats) */
+    // Everything here is async and optional: until a model finishes loading (or if it fails) the procedural
+    // versions stay visible. When the CC0 versions arrive they take over seamlessly in the same Ghibli pastel look.
+    const glbRng = (() => { let s = 20261229; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
+    const rnd2 = () => glbRng();
+
+    /* ---------- moored rowboats near Jeju / Seongsanpo piers ---------- */
+    function setupRowboats() {
+      if (GLB.boatReady) return;
+      const g = GLB.models['rowboat']; if (!g) return;
+      let srcMat = null;
+      g.scene.updateMatrixWorld(true);
+      const parts = [];
+      g.scene.traverse((o) => {
+        if (!o.isMesh || !o.geometry) return;
+        if (!srcMat && o.material) srcMat = o.material;
+        const gg = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        gg.applyMatrix4(o.matrixWorld);
+        parts.push(gg);
+      });
+      if (!parts.length) return;
+      let total = 0; parts.forEach((p) => { total += p.attributes.position.count; });
+      const merged = new T.BufferGeometry();
+      for (const nm of ['position', 'normal', 'uv']) {
+        if (!parts[0].attributes[nm]) continue;
+        const size = parts[0].attributes[nm].itemSize;
+        const arr = new Float32Array(total * size); let off = 0;
+        for (const p of parts) { arr.set(p.attributes[nm].array, off); off += p.attributes[nm].array.length; }
+        merged.setAttribute(nm, new T.BufferAttribute(arr, size));
+      }
+      merged.computeBoundingBox();
+      const bb = merged.boundingBox, sz = new T.Vector3(); bb.getSize(sz);
+      const s = 1 / sz.z;                       // hull length along z -> 1
+      const cxm = (bb.min.x + bb.max.x) / 2;
+      merged.translate(-cxm, -bb.min.y, 0);
+      merged.scale(s, s, s);
+      const tex = srcMat && srcMat.map ? srcMat.map : null;
+      if (tex) { tex.encoding = T.sRGBEncoding; tex.anisotropy = 4; }
+      const boatMat = new T.MeshStandardMaterial({
+        map: tex, color: new T.Color('#f4e7d2'), roughness: 0.88, metalness: 0,
+        emissive: new T.Color('#5a4632'), emissiveIntensity: 0.16,
+      });
+      GLB.boatGeo = merged; GLB.boatMat = boatMat;
+      rowboatSpots.forEach(([x, z, rot], i) => {
+        const L = 4.2 + (i % 2) * 0.55;
+        const m = new T.Mesh(merged, boatMat);
+        m.rotation.order = 'YXZ';
+        m.scale.setScalar(L);
+        m.rotation.y = rot;
+        m.position.set(x, 0, z);
+        scene.add(m);
+        GLB.boats.push({ mesh: m, x, z, rot, phase: i * 1.9 + 0.4, L });
+      });
+      GLB.boatReady = true; GLB.boatCount = GLB.boats.length;
+    }
+    glbPromises['rowboat'].then((g) => { if (g) setupRowboats(); });
+
+    /* ---------- trees: replace the procedural blobs with pastel CC0 palms / oaks / pines ---------- */
+    const TREE_KEYS = ['palm-curved', 'palm-tall', 'oak', 'pine', 'pine-round'];
+    Promise.all(TREE_KEYS.map((k) => glbPromises[k])).then(() => {
+      const leafPastel = new T.Color('#7cab74');
+      const leafDark = new T.Color('#4c8068');
+      const leafPalm = new T.Color('#7fb078');
+      const barkWarm = new T.Color('#b98a5e');
+      const barkDark = new T.Color('#8c6b4c');
+      function prepareTree(key, gltf) {
+        const colorFor = (mesh, mat) => {
+          const nm = (mat && mat.name) || '';
+          if (/wood/i.test(nm)) return /dark/i.test(nm) ? barkDark : barkWarm;
+          if (/palm/i.test(key)) return leafPalm;
+          return /dark/i.test(nm) ? leafDark : leafPastel;
+        };
+        const geo = glbMergeColored(gltf.scene, colorFor, null);
+        if (!geo) return;
+        GLB.treeGeos[key] = glbNormalize(geo).geometry;   // height (the largest side) -> 1, base on y=0
+      }
+      TREE_KEYS.forEach((k) => { const g = GLB.models[k]; if (g) prepareTree(k, g); });
+      const avail = Object.keys(GLB.treeGeos);
+      if (!avail.length) return;
+      GLB.treeMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, emissive: new T.Color('#3f5c4c'), emissiveIntensity: 0.15 });
+      const buckets = {};
+      for (const s of treeSlots) {
+        let key;
+        if (s.y0 < 4.2) key = s.pick < 0.52 ? 'palm-curved' : 'palm-tall';
+        else if (s.pick < 0.40) key = 'oak'; else if (s.pick < 0.78) key = 'pine-round'; else key = 'pine';
+        if (!GLB.treeGeos[key]) key = avail[Math.floor(s.pick2 * avail.length) % avail.length];
+        (buckets[key] || (buckets[key] = [])).push(s);
+      }
+      let totalTrees = 0;
+      for (const key in buckets) {
+        const arr = buckets[key], geo = GLB.treeGeos[key];
+        const im = new T.InstancedMesh(geo, GLB.treeMat, arr.length);
+        im.frustumCulled = false;
+        arr.forEach((s, i) => {
+          let h = 7.0 + (s.sc - 2.2) * 2.1;                 // ~7.0 – 12.2 m
+          if (key === 'palm-tall') h *= 1.10; else if (key === 'oak') h *= 0.92; else if (key === 'pine-round') h *= 0.95;
+          const w = h * (0.92 + s.r2 * 0.22);
+          im.setMatrixAt(i, glbComposeMatrix(s.x, s.y0 - 0.28, s.z, 0, s.rot, 0, w, h, w));
+          totalTrees++;
+        });
+        im.instanceMatrix.needsUpdate = true;
+        islandGroup.add(im);
+      }
+      treeProc.forEach((o) => { o.mesh.visible = false; if (o.oranges) o.oranges.visible = false; });
+      GLB.treeReady = true; GLB.treeCount = totalTrees;
+    });
+
+    /* ---------- fish: region × season CC0 species (see REGION_SEASON_SPECIES above), pastel Ghibli watercolor ---------- */
+    const FISH_KEYS = ['yellow-tang', 'royal-gramma', 'mandarinfish', 'cardinalfish', 'coral-grouper', 'humphead-wrasse', 'ocean-sunfish', 'turbot', 'cowfish'];
+    let glbFishModelsLoaded = false;
+    function prepareGlbFish(key, gltf) {
+      if (GLB.kinds[key]) return;
+      const rot = new T.Matrix4().makeRotationY(Math.PI);   // CC0 fish face +Z; rotate so nose is local -Z
+      const reg = resolveRegion(), seas = resolveSeason();
+      const coldSchool = reg === 'jeju' && (seas === 'autumn' || seas === 'winter');
+      const colorFor = (mesh, mat) => {
+        const nm = (mat && mat.name) || '';
+        if (/eye/i.test(nm)) return glbPastel(mat.color, { desat: 0.0, lift: 0.0, mix: '#33444f', mixAmt: 0.60, minL: 0.15, maxL: 0.28 });
+        if (reg === 'jeju' && key === 'cardinalfish') {
+          if (coldSchool) {
+            // 가을·겨울 제주 방어·고등어/전갱이 떼: 차분한 청회색 은빛
+            const c = glbPastel(mat.color, { desat: 0.62, lift: 0.17, mix: '#b9cbd8', mixAmt: 0.62, minL: 0.34, maxL: 0.72 });
+            return c.lerp(new T.Color('#8ea6b9'), 0.30);
+          }
+          // 봄·여름 제주 자리돔·참돔·돌돔 무리: 은청색 + 따뜻한 호박빛
+          const c = glbPastel(mat.color, { desat: 0.55, lift: 0.22, mix: '#cddfe8', mixAmt: 0.58, minL: 0.42, maxL: 0.82 });
+          return c.lerp(new T.Color('#f2cd96'), 0.22);
+        }
+        if (reg === 'jeju' && key === 'coral-grouper') {
+          // 다금바리: 진한 주홍을 부드러운 수채화 산호빛으로 (물속 청록빛에서도 붉은기가 살도록 채도 유지)
+          return glbPastel(mat.color, { desat: -0.04, lift: 0.14, mix: '#ffc7a4', mixAmt: 0.20, minL: 0.42 });
+        }
+        if (reg === 'jeju' && key === 'turbot') {
+          // 광어: 모래 바닥에 녹아드는 부드러운 모래빛 갈색
+          return glbPastel(mat.color, { desat: 0.22, lift: 0.20, mix: '#e8d3a8', mixAmt: 0.34, minL: 0.40 });
+        }
+        return glbPastel(mat.color, { desat: 0.17, lift: 0.19, mix: '#fff0d8', mixAmt: 0.15, minL: 0.36 });
+      };
+      let geo = glbMergeColored(gltf.scene, colorFor, rot);
+      if (!geo) return;
+      geo = glbNormalize(geo).geometry;                     // centred, body length -> 1
+      const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.84, metalness: 0, emissive: new T.Color('#6d7b78'), emissiveIntensity: 0.22 });
+      GLB.kinds[key] = { geometry: geo, material: mat };
+    }
+    function addGlbSchool(def) {
+      const [kind, count, R, y0, speed, phase, dir, baseLen, ex] = def;
+      const k = GLB.kinds[kind]; if (!k) return;
+      const mesh = new T.InstancedMesh(k.geometry, k.material, count);
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      mesh.frustumCulled = false; mesh.visible = false;
+      const inst = [];
+      for (let i = 0; i < count; i++) {
+        inst.push({
+          R: R + (rnd2() - 0.5) * 2.8, angOff: (rnd2() - 0.5) * 1.0, yOff: (rnd2() - 0.5) * (ex.flatRoll ? 0.3 : 1.1),
+          spJ: 0.9 + rnd2() * 0.22, wob: rnd2() * 6.28, wobF: 0.7 + rnd2() * 0.7,
+          baseScale: baseLen * (0.82 + rnd2() * 0.45),
+        });
+      }
+      reefGroup.add(mesh);
+      glbFishSets.push({ kind, mesh, inst, R, y0, speed, phase, dir, near0: ex.near0, near1: ex.near1, wig: ex.wig, wigAmt: ex.wigAmt, rollAmt: ex.rollAmt, flatRoll: ex.flatRoll || 0 });
+    }
+    function addGlbBobber(kind, count, baseLen) {
+      const k = GLB.kinds[kind]; if (!k) return;
+      if (!glbBobberGroup) {
+        glbBobberGroup = new T.Group();
+        glbBobberGroup.position.set(4.4, -1.15, -1.4); glbBobberGroup.scale.setScalar(0.68); glbBobberGroup.visible = false;
+        reefGroup.add(glbBobberGroup);
+      }
+      const mesh = new T.InstancedMesh(k.geometry, k.material, count);
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); mesh.frustumCulled = false;
+      const baseI = glbBobberSets.reduce((a, s) => a + s.inst.length, 0);
+      const inst = [];
+      for (let i = 0; i < count; i++) {
+        const idx = baseI + i;
+        inst.push({ r: 1.3 + idx * 0.4, sp: 0.5 + idx * 0.08, ph: idx * 1.3, baseScale: baseLen });
+      }
+      glbBobberGroup.add(mesh);
+      glbBobberSets.push({ kind, mesh, inst });
+    }
+    // (Re)build the swimming schools + bobber fish from REGION_SEASON_SPECIES[region].seasons[season].
+    // Called once the models are ready and again whenever YW_SET_SEASON / YW_SET_REGION is used.
+    function applySpecies() {
+      const regionId = resolveRegion(), season = resolveSeason();
+      const region = REGION_SEASON_SPECIES[regionId] || REGION_SEASON_SPECIES.jeju;
+      const seas = region.seasons[season] || region.seasons.winter;
+      GLB.region = regionId; GLB.season = season; GLB.seasonKo = SEASON_KO[season];
+      GLB.regionLabel = region.label; GLB.climate = region.climate;
+      GLB.seasonTitle = seas.title || ''; GLB.species = (seas.species || []).slice(); GLB.wildlife = (seas.wildlife || []).slice();
+      // clear previously spawned instanced sets
+      for (const gs of glbFishSets) reefGroup.remove(gs.mesh);
+      glbFishSets.length = 0;
+      if (glbBobberGroup) { while (glbBobberGroup.children.length) glbBobberGroup.remove(glbBobberGroup.children[0]); }
+      glbBobberSets.length = 0;
+      if (!glbFishModelsLoaded) return;
+      // colours are season-tinted, so rebuild the merged geometries for the active season (free the old GPU buffers first)
+      for (const k in GLB.kinds) { const kk = GLB.kinds[k]; if (kk.geometry) kk.geometry.dispose(); if (kk.material) kk.material.dispose(); }
+      GLB.kinds = {};
+      FISH_KEYS.forEach((k) => { const g = GLB.models[k]; if (g) prepareGlbFish(k, g); });
+      seas.schools.forEach((d) => addGlbSchool(d));
+      seas.bobber.forEach((d) => addGlbBobber(d[0], d[1], d[2]));
+      // hide every procedural fish mesh (swimming schools + bobber silhouettes) so none of the old bodies remain
+      fishSchools.forEach((sc2) => { sc2.grp.visible = false; });
+      if (fishShapes) { fishShapes.visible = false; fishShapes.children.forEach((c) => { c.visible = false; }); }
+      glbFishActive = true;
+      GLB.fishReady = true;
+      GLB.fishCount = glbFishSets.reduce((a, s) => a + s.inst.length, 0);
+      GLB.bobberCount = glbBobberSets.reduce((a, s) => a + s.inst.length, 0);
+      GLB.schoolKinds = Array.from(new Set(glbFishSets.map((s) => s.kind)));
+    }
+    applySpeciesHook = applySpecies;
+    Promise.all(FISH_KEYS.map((k) => glbPromises[k])).then(() => {
+      glbFishModelsLoaded = true;
+      applySpecies();
+    });
 
     /* ================================================================ CREATURE STATE */
     const CRE = {
@@ -2369,12 +3124,15 @@
         if (surfT < 9) surf = Math.sin(Math.min(1, surfT / 3.5) * Math.PI / 2) * Math.sin(Math.min(1, (9 - surfT) / 2.5) * Math.PI / 2);
         else surf = 0;
         CRE.whaleSurf = surf;
-        const y = -4.2 + surf * 5.4;
+        const y = -3.55 + surf * 5.4 + Math.sin(time * 0.5) * 0.16;
         whaleGroup.position.set(x, y, z);
-        whaleGroup.rotation.y = Math.atan2(-R.x, -R.z) * 0 - hrad + Math.PI * 0.5 + 0.35 + Math.sin(time * 0.1) * 0.1;
-        whaleTail.rotation.x = Math.sin(time * 0.7) * 0.25;
+        whaleGroup.rotation.y = -hrad + Math.PI * 0.5 + 0.35 + Math.sin(time * 0.1) * 0.1;
+        whaleGroup.rotation.x = Math.sin(time * 0.62) * 0.055;
+        whaleGroup.rotation.z = Math.sin(time * 0.48 + 0.6) * 0.06;
+        whaleTail.rotation.x = Math.sin(time * 0.85) * 0.32 + 0.05;
+        whaleTail.rotation.y = Math.sin(time * 0.85 + 1.2) * 0.07;
         whaleShadow.position.set(x, 0.06, z);
-        whaleShadow.material.opacity = 0.32 * (1 - surf * 0.4);
+        whaleShadow.material.opacity = 0.30 * (1 - surf * 0.4) * (1 - cur.night * 0.75);
         CRE.whalePos.set(x, y, z);
         // spout when surfacing high
         if (surf > 0.72) {
@@ -2382,7 +3140,7 @@
           if (CRE.whaleSpoutAcc > 0.05) {
             CRE.whaleSpoutAcc = 0;
             for (let k = 0; k < 3; k++) {
-              spawnParticle(x + (Math.random() - 0.5) * 0.5, y + 2.6, z + (Math.random() - 0.5) * 0.5,
+              spawnParticle(x + (Math.random() - 0.5) * 0.5, y + 1.75, z + (Math.random() - 0.5) * 0.5,
                 (Math.random() - 0.5) * 1.6, 5.5 + Math.random() * 2.5, (Math.random() - 0.5) * 1.6, 1.5 + Math.random() * 0.6, 1.2, 3.4, 2);
             }
           }
@@ -2633,6 +3391,14 @@
       skyUni.uCloudLit.value.copy(cur.cloudLit); skyUni.uCloudDark.value.copy(cur.cloudDark);
       skyUni.uStars.value = cur.stars; skyUni.uSunGlow.value = cur.sunGlow; skyUni.uSunSize.value = cur.sunSize;
       skyUni.uCloudAmt.value = cur.cloudAmt; skyUni.uMoonAmt.value = cur.moonAmt; skyUni.uHorizonWarm.value = cur.horizonWarm;
+      skyUni.uPanoSunsetAmt.value = panoReady.sunset ? 1 : 0;
+      skyUni.uPanoNightAmt.value = panoReady.night ? 1 : 0;
+      skyUni.uPanoUnderAmt.value = panoReady.under ? 1 : 0;
+      const panoNightW = clamp(cur.night, 0, 1);
+      skyUni.uPanoNightMix.value = panoNightW;
+      skyUni.uPanoDayMix.value = clamp((cur.sunEl - 14) / 28, 0, 1) * (1 - panoNightW);
+      skyUni.uUnderNightMix.value = panoNightW;
+      skyUni.uUnderTint.value.setRGB(lerp(0.94, 0.13, panoNightW), lerp(1.0, 0.28, panoNightW), lerp(1.0, 0.46, panoNightW));
       skyDome.position.set(camera.position.x, 0, camera.position.z);
       cloudGroup.position.set(camera.position.x, 0, camera.position.z);
       cloudGroup.rotation.y += dt * 0.002;
@@ -2718,6 +3484,14 @@
         b.g.rotation.x = Math.cos(time * 0.7 + b.phase) * 0.07;
       });
 
+      /* moored CC0 rowboats bob gently on the swell */
+      for (let i = 0; i < GLB.boats.length; i++) {
+        const rb = GLB.boats[i];
+        const wy = waveY(rb.x, rb.z, time);
+        rb.mesh.position.y = wy - 0.15 + Math.sin(time * 1.25 + rb.phase) * 0.05;
+        rb.mesh.rotation.set(Math.cos(time * 0.8 + rb.phase) * 0.045, rb.rot + Math.sin(time * 0.35 + rb.phase) * 0.07, Math.sin(time * 1.05 + rb.phase) * 0.06, 'YXZ');
+      }
+
       /* underwater garden follow */
       if (st.reefAt) {
         reefGroup.position.set(st.reefAt.x, 0, st.reefAt.z);
@@ -2727,7 +3501,8 @@
       if (reefGroup.visible) {
         if (fishShapes) {
           const fishingNow = st.phase === 'fishing';
-          fishShapes.visible = fishingNow;
+          fishShapes.visible = fishingNow && !glbFishActive;
+          if (glbBobberGroup) glbBobberGroup.visible = fishingNow && glbFishActive;
           if (fishShapes.visible) {
             fishShapes.position.set(4.4, -1.15, -1.4); fishShapes.scale.setScalar(0.68);
             fishShapes.children.forEach((fg, i) => {
@@ -2837,6 +3612,9 @@
     return {
       renderer, scene, camera, boatPos, boatQuat, cur,
       resize, update, render, setPalette, setCamMode, blendCam, setUnderwater, capture, waveY,
+      GLB, panoReady, whaleGroup, whaleTail, glbFishSets, glbBobberSets,
+      getSeason: resolveSeason, getRegion: resolveRegion,
+      getSpeciesInfo: () => ({ region: resolveRegion(), season: resolveSeason(), seasonKo: SEASON_KO[resolveSeason()], regionLabel: GLB.regionLabel, seasonTitle: GLB.seasonTitle, species: GLB.species, wildlife: GLB.wildlife }),
       getCamMode: () => camMode,
       CRE,
       cameraFwd(out) {
@@ -2848,5 +3626,8 @@
   window.YW = {
     create: createWorld,
     PORTS, REEFS, WAVES, PAL, dirFromAzEl,
+    REGION_SEASON_SPECIES, SEASONS, SEASON_KO, seasonFromMonth, autoSeason,
+    getSeason: resolveSeason, getRegion: resolveRegion,
+    setSeason: window.YW_SET_SEASON, setRegion: window.YW_SET_REGION,
   };
 })();
