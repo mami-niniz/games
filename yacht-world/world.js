@@ -3067,16 +3067,37 @@
             lat = d.side * (6.5 + Math.sin(time * 0.35 + d.phase) * 2.6) + Math.sin(time * 0.5 + i) * 0.5;
             fwdOff = d.fwd + Math.sin(time * 0.3 + d.phase) * 3.2;
           }
-          const x = bpos.x + R.x * lat + F.x * fwdOff;
-          const z = bpos.z + R.z * lat + F.z * fwdOff;
-          d.g.visible = true;
           if (jumpP >= 0) {
+            // Forward parabolic leap: surge ahead through the arc, nose-up on exit, level at peak, nose-down on entry
+            const surge = (jumpP - 0.5) * 9.5;
+            const fwdJ = fwdOff + surge;
+            const x = bpos.x + R.x * lat + F.x * fwdJ;
+            const z = bpos.z + R.z * lat + F.z * fwdJ;
             const y0 = waveY(x, z, time);
             const arc = Math.sin(jumpP * Math.PI);
-            d.g.position.set(x, y0 - 0.5 + arc * 2.6 + 0.2, z);
-            d.g.rotation.set(-Math.cos(jumpP * Math.PI) * 0.95, -hrad + (d.side > 0 ? 0 : Math.PI) + (accompany ? 0 : d.side * 0.3), d.side * 0.35);
+            const y = y0 - 0.75 + arc * 3.1;
+            d.g.visible = true;
+            d.g.position.set(x, y, z);
+            d.g.rotation.order = 'YXZ';
+            // Nose is local -Z: +rotation.x lifts nose up (cos > 0 during ascent), -rotation.x dives nose down (cos < 0 on descent)
+            const pitch = Math.cos(jumpP * Math.PI) * 0.92;
+            const yaw = -hrad + (accompany ? -d.side * 0.08 : -d.side * 0.22);
+            const bank = -d.side * 0.18 * arc;
+            d.g.rotation.set(pitch, yaw, bank);
+            // Burst splash droplets on exit and dive-in
+            if ((jumpP > 0.05 && jumpP < 0.16) || (jumpP > 0.85 && jumpP < 0.96)) {
+              if (Math.random() < dt * 26) {
+                spawnParticle(x + (Math.random() - 0.5) * 0.7, y0 + 0.15, z + (Math.random() - 0.5) * 0.7,
+                  (Math.random() - 0.5) * 2.2, 2.2 + Math.random() * 2.4, (Math.random() - 0.5) * 2.2,
+                  0.65 + Math.random() * 0.35, 0.45, 1.35, 1);
+              }
+            }
           } else {
+            const x = bpos.x + R.x * lat + F.x * fwdOff;
+            const z = bpos.z + R.z * lat + F.z * fwdOff;
+            d.g.visible = true;
             d.g.position.set(x, -1.4, z);
+            d.g.rotation.order = 'YXZ';
             d.g.rotation.set(0, -hrad, 0);
           }
         });
@@ -3134,14 +3155,28 @@
         whaleShadow.position.set(x, 0.06, z);
         whaleShadow.material.opacity = 0.30 * (1 - surf * 0.4) * (1 - cur.night * 0.75);
         CRE.whalePos.set(x, y, z);
-        // spout when surfacing high
-        if (surf > 0.72) {
+        // spout when surfacing — extra tall & luminous misty plume at night
+        const isNightW = cur.night > 0.35;
+        const spoutThresh = isNightW ? 0.38 : 0.62;
+        if (surf > spoutThresh) {
           CRE.whaleSpoutAcc += dt;
-          if (CRE.whaleSpoutAcc > 0.05) {
+          if (CRE.whaleSpoutAcc > (isNightW ? 0.04 : 0.05)) {
             CRE.whaleSpoutAcc = 0;
-            for (let k = 0; k < 3; k++) {
-              spawnParticle(x + (Math.random() - 0.5) * 0.5, y + 1.75, z + (Math.random() - 0.5) * 0.5,
-                (Math.random() - 0.5) * 1.6, 5.5 + Math.random() * 2.5, (Math.random() - 0.5) * 1.6, 1.5 + Math.random() * 0.6, 1.2, 3.4, 2);
+            const nP = isNightW ? 5 : 3;
+            const bhY = y + (whaleSpoutY || 1.75);
+            for (let k = 0; k < nP; k++) {
+              spawnParticle(
+                x + (Math.random() - 0.5) * 0.55,
+                bhY,
+                z + (Math.random() - 0.5) * 0.55,
+                (Math.random() - 0.5) * (isNightW ? 2.1 : 1.6),
+                (isNightW ? 7.2 : 5.8) + Math.random() * 3.0,
+                (Math.random() - 0.5) * (isNightW ? 2.1 : 1.6),
+                (isNightW ? 1.9 : 1.5) + Math.random() * 0.7,
+                isNightW ? 1.5 : 1.2,
+                isNightW ? 4.5 : 3.4,
+                2
+              );
             }
           }
         }
