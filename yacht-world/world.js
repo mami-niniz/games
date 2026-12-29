@@ -1580,15 +1580,35 @@
     // --- whale (sleek lofted humpback, Ghibli pastel watercolor palette) ---
     const whaleGroup = new T.Group(); whaleGroup.visible = false; whaleGroup.rotation.order = 'YXZ'; scene.add(whaleGroup);
     let whaleBody, whaleTail, whaleShadow, whaleSpoutY = 1.75;
+    let whaleMat, whaleFinMat, whaleRimMat, whaleRimBody = null, whaleGlowLight = null;
+    const whaleBellySprites = [], whaleHaloSprites = [];
+    const WHALE_BODY_EMIS = new T.Color('#557591'), WHALE_FIN_EMIS = new T.Color('#6f8ea4');
     {
       const W_TOP = new T.Color('#42607f'), W_SIDE = new T.Color('#6f8ca4'), W_BELLY = new T.Color('#e6ecee'), W_CREAM = new T.Color('#f4ecd8');
-      const whaleMat = new T.MeshStandardMaterial({
+      whaleMat = new T.MeshStandardMaterial({
         vertexColors: true, roughness: 0.78, metalness: 0.0,
         emissive: new T.Color('#557591'), emissiveIntensity: 0.30,
       });
-      const whaleFinMat = new T.MeshStandardMaterial({
+      whaleFinMat = new T.MeshStandardMaterial({
         vertexColors: true, roughness: 0.8, metalness: 0.0, side: T.DoubleSide,
         emissive: new T.Color('#6f8ea4'), emissiveIntensity: 0.30,
+      });
+      // bioluminescent fresnel rim shell (Life-of-Pi breach aura) — invisible until the glow animates it
+      whaleRimMat = new T.ShaderMaterial({
+        transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false,
+        uniforms: { uColA: { value: new T.Color('#3ff6ff') }, uColB: { value: new T.Color('#b07bff') }, uInt: { value: 0 } },
+        vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vP;
+          void main(){ vP = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: `uniform vec3 uColA; uniform vec3 uColB; uniform float uInt; varying vec3 vN; varying vec3 vV; varying vec3 vP;
+          void main(){
+            float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.3);
+            float belly = smoothstep(0.35, -0.85, vP.y);
+            vec3 c = mix(uColA, uColB, clamp(belly * 0.8 + 0.35 * sin(vP.z * 1.3 + vV.x * 4.0), 0.0, 1.0));
+            float a = (rim * 1.05 + belly * 0.40) * uInt;
+            gl_FragColor = vec4(c * a, 1.0);
+            #include <tonemapping_fragment>
+            #include <encodings_fragment>
+          }`,
       });
 
       // ---- lofted body: nose toward -Z, peduncle toward +Z ----
@@ -1674,6 +1694,7 @@
           }
         }
         whaleBody = new T.Mesh(bg, whaleMat); whaleBody.frustumCulled = false; whaleGroup.add(whaleBody);
+        whaleRimBody = new T.Mesh(bg, whaleRimMat); whaleRimBody.scale.setScalar(1.05); whaleRimBody.frustumCulled = false; whaleRimBody.renderOrder = 24; whaleGroup.add(whaleRimBody);
       }
 
       // ---- small hooked dorsal fin on a gentle ridge ----
@@ -1757,6 +1778,7 @@
         }
         g.setAttribute('color', new T.BufferAttribute(ca, 3));
         const fl = new T.Mesh(g, whaleMat); fl.frustumCulled = false; whaleTail.add(fl);
+        const rimTail = new T.Mesh(g, whaleRimMat); rimTail.scale.setScalar(1.06); rimTail.frustumCulled = false; rimTail.renderOrder = 24; whaleTail.add(rimTail);
       }
       whaleGroup.add(whaleTail);
 
@@ -1766,8 +1788,500 @@
 
       whaleShadow = new T.Mesh(new T.CircleGeometry(7, 24), new T.MeshBasicMaterial({ color: 0x061c26, transparent: true, opacity: 0.35, depthWrite: false }));
       whaleShadow.rotation.x = -Math.PI / 2; whaleShadow.position.y = 0.06; whaleShadow.scale.set(0.86, 1.55, 1); scene.add(whaleShadow); whaleShadow.visible = false;
+      // ---- breach aura dressing: soft belly bioluminescence sprites + cyan point light (opacity 0 until the breach) ----
+      {
+        const mkGlow = (hex, sc) => {
+          const m = new T.SpriteMaterial({ map: glowTex, color: new T.Color(hex), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false });
+          const s = new T.Sprite(m); s.scale.set(sc, sc, 1); s.renderOrder = 23; whaleGroup.add(s); return s;
+        };
+        [[-4.2, 2.9, '#54f4ff'], [-2.6, 3.6, '#5df0ff'], [-1.0, 3.8, '#7fe6ff'], [0.5, 3.4, '#7d9bff'], [1.9, 2.6, '#a07dff']].forEach(([z, sc, col]) => {
+          const s = mkGlow(col, sc); s.position.set(0, -1.05, z); whaleBellySprites.push(s);
+        });
+        const h1 = mkGlow('#3fe8ff', 15); h1.position.set(0, 0.2, -0.8); whaleHaloSprites.push(h1);
+        const h2 = mkGlow('#b07bff', 11); h2.position.set(0, 0.6, -2.2); whaleHaloSprites.push(h2);
+        whaleGlowLight = new T.PointLight(0x55f5ff, 0, 52, 1.6);
+        whaleGlowLight.position.set(0, -0.4, -1.4); whaleGroup.add(whaleGlowLight);
+      }
       whaleGroup.userData = { spoutT: 0 };
       scene.add(whaleGroup);
+    }
+
+    /* ================================================================ LIFE-OF-PI HOMAGE — bioluminescent whale breach
+       Original procedural cinematic (~7.5s): glowing sea halo → heroic leap wreathed in cyan/turquoise/violet light
+       → starlight spray shower → splashdown with expanding glowing shockwave rings. Zero copyrighted assets. */
+    const BREACH = {
+      active: false, t: 0, dur: 7.5, gentle: false, state: 'idle',
+      peak: 9.8, travel: 12.4, focusH: 5.2,
+      localX: 0, localZ: 0, spotX: 0, spotZ: 0, dirX: 1, dirZ: 0,
+      focus: new T.Vector3(),
+      accSpray: 0, splashDone: false,
+      buildRingT: [0.16, 0.58, 0.98], buildDone: [false, false, false],
+      trailRings: [0.12, 0.26],
+    };
+    const BP_COLS = {
+      white: new T.Color('#e4fdff').multiplyScalar(0.9),
+      cyan: new T.Color('#3cecff').multiplyScalar(0.95),
+      cyanPale: new T.Color('#52f2ff').multiplyScalar(0.9),
+      aqua: new T.Color('#22f5c8').multiplyScalar(0.95),
+      violet: new T.Color('#9b6bff').multiplyScalar(1.0),
+      azure: new T.Color('#459fff').multiplyScalar(0.95),
+    };
+    const RING_COLS = {
+      cyan: new T.Color('#62f2ff'), aqua: new T.Color('#28e0d0'), azure: new T.Color('#4ea8ff'),
+      violet: new T.Color('#9a7bff'), white: new T.Color('#c6f8ff'), pale: new T.Color('#8ff4ff'),
+    };
+    const BP_STAR_COLS = [BP_COLS.white, BP_COLS.cyan, BP_COLS.white, BP_COLS.violet, BP_COLS.aqua];
+    const BP_DROP_COLS = [BP_COLS.cyan, BP_COLS.aqua, BP_COLS.white, BP_COLS.azure, BP_COLS.cyan, BP_COLS.violet];
+    const pickSprayColor = (star) => { const arr = star ? BP_STAR_COLS : BP_DROP_COLS; return arr[Math.floor(Math.random() * arr.length)]; };
+
+    const breachGroup = new T.Group(); scene.add(breachGroup);
+
+    // ---------- additive radial water-glow disc (buoyant halo beneath the surface / splash glow) ----------
+    function makeHaloDisc(colHex, order) {
+      const u = { uColor: { value: new T.Color(colHex) }, uInt: { value: 0 }, uTime: { value: 0 }, uRipple: { value: 1 } };
+      const m = new T.ShaderMaterial({
+        uniforms: u, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false,
+        vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `uniform vec3 uColor; uniform float uInt; uniform float uTime; uniform float uRipple; varying vec2 vUv;
+          void main(){
+            vec2 p = vUv * 2.0 - 1.0; float d = length(p);
+            float fall = smoothstep(1.0, 0.0, d);
+            float rings = 0.58 + 0.42 * sin(d * 15.0 - uTime * 6.0);
+            float a = pow(fall, 1.55) * mix(1.0, 0.42 + 0.58 * rings * smoothstep(0.08, 0.55, d), uRipple);
+            gl_FragColor = vec4(uColor * a * uInt, 1.0);
+            #include <tonemapping_fragment>
+            #include <encodings_fragment>
+          }`,
+      });
+      const mesh = new T.Mesh(new T.PlaneGeometry(1, 1), m);
+      mesh.rotation.x = -Math.PI / 2; mesh.renderOrder = order || 21; mesh.frustumCulled = false; mesh.visible = false;
+      breachGroup.add(mesh);
+      return { mesh, u };
+    }
+    const exitHalo = makeHaloDisc('#46f3ff', 21);
+    const splashHalo = makeHaloDisc('#5cf6ff', 21);
+
+    // ---------- soft billboard glows ----------
+    function mkFxSprite(colHex, order) {
+      const m = new T.SpriteMaterial({ map: glowTex, color: new T.Color(colHex), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false });
+      const s = new T.Sprite(m); s.renderOrder = order || 22; s.visible = false; breachGroup.add(s); return s;
+    }
+    const exitGlowSprite = mkFxSprite('#3fe4ff');
+    const splashMistA = mkFxSprite('#bdf9ff');
+    const splashMistB = mkFxSprite('#7ff2ff');
+    const splashMistC = mkFxSprite('#c9b3ff');
+
+    // ---------- expanding glowing torus shockwave rings ----------
+    const RING_N = 10;
+    const rings = [];
+    {
+      const ringGeo = new T.TorusGeometry(1, 0.04, 8, 84);
+      for (let i = 0; i < RING_N; i++) {
+        const mat = new T.ShaderMaterial({
+          transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false,
+          uniforms: { uColor: { value: new T.Color('#6ff8ff') }, uOpacity: { value: 1 } },
+          vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+          fragmentShader: `uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv;
+            void main(){ float v = abs(vUv.y - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - v), 1.7); gl_FragColor = vec4(uColor * (0.8 + 0.25 * a), a * uOpacity);
+            #include <tonemapping_fragment>
+            #include <encodings_fragment>
+            }`,
+        });
+        const mesh = new T.Mesh(ringGeo, mat); mesh.rotation.x = -Math.PI / 2; mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 22;
+        breachGroup.add(mesh);
+        rings.push({ mesh, mat, active: false, age: 0, life: 2, r0: 1, r1: 16, a0: 0.8, ease: 2.2, x: 0, z: 0, yOff: 0.55, thickZ: 6, colA: new T.Color('#8fffff'), colB: new T.Color('#2fe7d0') });
+      }
+    }
+    let ringCursor = 0;
+    function spawnRing(x, z, r0, r1, life, a0, colA, colB, ease, thickZ, yOff) {
+      const r = rings[ringCursor]; ringCursor = (ringCursor + 1) % RING_N;
+      r.active = true; r.age = 0; r.life = life; r.r0 = r0; r.r1 = r1; r.a0 = a0; r.ease = ease || 2.2;
+      r.x = x; r.z = z; r.thickZ = thickZ || 6; r.yOff = yOff == null ? 0.55 : yOff;
+      r.colA.copy(colA || RING_COLS.pale); r.colB.copy(colB || RING_COLS.aqua);
+      r.mesh.visible = true;
+      return r;
+    }
+    function updateRings(dt, time) {
+      for (let i = 0; i < RING_N; i++) {
+        const r = rings[i]; if (!r.active) continue;
+        r.age += dt;
+        const u = r.age / r.life;
+        if (u >= 1) { r.active = false; r.mesh.visible = false; continue; }
+        const e = 1 - Math.pow(1 - u, r.ease);
+        const rad = lerp(r.r0, r.r1, e);
+        r.mesh.position.set(r.x, waveY(r.x, r.z, time) + r.yOff, r.z);
+        r.mesh.scale.set(rad, rad, r.thickZ);
+        r.mat.uniforms.uOpacity.value = r.a0 * smooth(0, 0.07, u) * Math.pow(1 - u, 1.35);
+        r.mat.uniforms.uColor.value.copy(r.colA).lerp(r.colB, clamp(u * 1.25, 0, 1));
+      }
+    }
+
+    // ---------- dedicated starlight spray particle pool (soft droplets + 4-point sparkles) ----------
+    const BP_N = 560;
+    const bp = [];
+    for (let i = 0; i < BP_N; i++) bp.push({ alive: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 0, max: 1, s0: 1, s1: 1, a0: 1, r: 1, g: 1, b: 1, kind: 0, ph: 0, grav: 0, drag: 0 });
+    let bpCursor = 0, bpAlivePrev = 0;
+    const bpGeo = new T.BufferGeometry();
+    const bpPos = new Float32Array(BP_N * 3), bpSize = new Float32Array(BP_N), bpAlpha = new Float32Array(BP_N), bpCol = new Float32Array(BP_N * 3), bpKind = new Float32Array(BP_N), bpPh = new Float32Array(BP_N);
+    bpGeo.setAttribute('position', new T.BufferAttribute(bpPos, 3));
+    bpGeo.setAttribute('aSize', new T.BufferAttribute(bpSize, 1));
+    bpGeo.setAttribute('aAlpha', new T.BufferAttribute(bpAlpha, 1));
+    bpGeo.setAttribute('aCol', new T.BufferAttribute(bpCol, 3));
+    bpGeo.setAttribute('aKind', new T.BufferAttribute(bpKind, 1));
+    bpGeo.setAttribute('aPh', new T.BufferAttribute(bpPh, 1));
+    const bpMat = new T.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false,
+      uniforms: { uTime: { value: 0 } },
+      vertexShader: `attribute float aSize; attribute float aAlpha; attribute float aKind; attribute float aPh; attribute vec3 aCol;
+        varying float vA; varying float vK; varying float vPh; varying vec3 vC;
+        void main(){
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = min(150.0, aSize * (430.0 / max(1.0, -mv.z)));
+          gl_Position = projectionMatrix * mv;
+          vA = aAlpha; vK = aKind; vPh = aPh; vC = aCol;
+        }`,
+      fragmentShader: `uniform float uTime; varying float vA; varying float vK; varying float vPh; varying vec3 vC;
+        void main(){
+          vec2 p = gl_PointCoord - 0.5;
+          float r = length(p);
+          if (r > 0.5) discard;
+          float a;
+          if (vK < 0.5) {
+            a = smoothstep(0.5, 0.03, r);
+          } else {
+            float c1 = max(0.0, 1.0 - abs(p.x) * 13.0) * max(0.0, 1.0 - abs(p.y) * 2.4);
+            float c2 = max(0.0, 1.0 - abs(p.y) * 13.0) * max(0.0, 1.0 - abs(p.x) * 2.4);
+            float core = smoothstep(0.24, 0.0, r);
+            a = clamp(c1 + c2 + core, 0.0, 1.0);
+          }
+          float tw = 0.62 + 0.38 * sin(uTime * 19.0 + vPh);
+          gl_FragColor = vec4(vC * (0.85 + 0.35 * tw), a * vA * tw);
+          #include <tonemapping_fragment>
+          #include <encodings_fragment>
+        }`,
+    });
+    const bpPoints = new T.Points(bpGeo, bpMat); bpPoints.frustumCulled = false; bpPoints.renderOrder = 23; breachGroup.add(bpPoints);
+    function spawnBP(x, y, z, vx, vy, vz, life, s0, s1, a0, col, kind, grav, drag) {
+      const p = bp[bpCursor]; bpCursor = (bpCursor + 1) % BP_N;
+      p.alive = true; p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz;
+      p.age = 0; p.max = life; p.s0 = s0; p.s1 = s1; p.a0 = a0;
+      p.r = col.r; p.g = col.g; p.b = col.b; p.kind = kind; p.ph = Math.random() * 6.283;
+      p.grav = grav || 0; p.drag = drag || 0;
+    }
+    function updateBP(dt, time) {
+      let alive = 0;
+      for (let i = 0; i < BP_N; i++) {
+        const p = bp[i];
+        if (!p.alive) { bpAlpha[i] = 0; continue; }
+        p.age += dt;
+        if (p.age >= p.max) { p.alive = false; bpAlpha[i] = 0; continue; }
+        if (p.drag > 0) { const dk = Math.exp(-p.drag * dt); p.vx *= dk; p.vy *= dk; p.vz *= dk; }
+        p.vy += p.grav * dt;
+        p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+        if (p.grav < 0 && p.y < 0.08) { p.alive = false; bpAlpha[i] = 0; continue; }
+        alive++;
+        const k = p.age / p.max;
+        bpPos[i * 3] = p.x; bpPos[i * 3 + 1] = p.y; bpPos[i * 3 + 2] = p.z;
+        bpSize[i] = lerp(p.s0, p.s1, k);
+        bpAlpha[i] = p.a0 * smooth(0, 0.05, k) * Math.pow(1 - k, 1.2);
+        bpCol[i * 3] = p.r; bpCol[i * 3 + 1] = p.g; bpCol[i * 3 + 2] = p.b;
+        bpKind[i] = p.kind; bpPh[i] = p.ph;
+      }
+      if (alive > 0 || bpAlivePrev > 0) {
+        bpMat.uniforms.uTime.value = time;
+        bpGeo.attributes.position.needsUpdate = true;
+        bpGeo.attributes.aSize.needsUpdate = true;
+        bpGeo.attributes.aAlpha.needsUpdate = true;
+        bpGeo.attributes.aCol.needsUpdate = true;
+        bpGeo.attributes.aKind.needsUpdate = true;
+        bpGeo.attributes.aPh.needsUpdate = true;
+      }
+      bpAlivePrev = alive;
+    }
+
+    // ---------- breach helpers & state machine ----------
+    const _bF = new T.Vector3(), _bR = new T.Vector3(), _bEye = new T.Vector3();
+    const _bV1 = new T.Vector3(), _bV2 = new T.Vector3();
+    const _bioCol = new T.Color(), _bioCol2 = new T.Color(), _bioViolet = new T.Color('#9a6bff');
+    const _aimD = new T.Vector3(), _aimE = new T.Vector3(), _aimQi = new T.Quaternion();
+    let _bioWas = 0;
+
+    function breachEnvelope(t) {
+      let b = smooth(0.08, 1.30, t) * 0.5 + smooth(1.05, 2.30, t) * 0.5;
+      b *= 1 - smooth(3.35, 4.5, t) * 0.42;
+      b *= 1 - smooth(5.4, 6.9, t);
+      return clamp(b, 0, 1);
+    }
+
+    function startBreach(opts) {
+      opts = opts || {};
+      if (BREACH.active) return false;
+      const gentle = !!opts.gentle;
+      const F = _bF.set(0, 0, -1).applyQuaternion(boatQuat); F.y = 0; if (F.lengthSq() < 1e-4) F.set(0, 0, -1); F.normalize();
+      const R = _bR.set(1, 0, 0).applyQuaternion(boatQuat); R.y = 0; if (R.lengthSq() < 1e-4) R.set(1, 0, 0); R.normalize();
+      const bearing = 36 * DEG, dist = gentle ? 23.5 : 21.0;
+      const ox = F.x * Math.cos(bearing) * dist + R.x * Math.sin(bearing) * dist;
+      const oz = F.z * Math.cos(bearing) * dist + R.z * Math.sin(bearing) * dist;
+      BREACH.localX = ox; BREACH.localZ = oz;
+      BREACH.spotX = boatPos.x + ox; BREACH.spotZ = boatPos.z + oz;
+      // frame the leap side-on: the whale crosses the line of sight (camera-right)
+      _bEye.set(0.78, DECK_Y + 1.45, 3.35).applyQuaternion(boatQuat).add(boatPos);
+      const vx = BREACH.spotX - _bEye.x, vz = BREACH.spotZ - _bEye.z;
+      const vl = Math.hypot(vx, vz) || 1;
+      BREACH.dirX = -vz / vl; BREACH.dirZ = vx / vl;
+      BREACH.gentle = gentle;
+      BREACH.peak = gentle ? 5.8 : 9.8;
+      BREACH.travel = gentle ? 10.6 : 12.4;
+      BREACH.focusH = gentle ? 3.1 : 5.2;
+      BREACH.t = 0; BREACH.active = true; BREACH.state = 'buildup';
+      BREACH.accSpray = 0; BREACH.splashDone = false;
+      BREACH.buildDone[0] = BREACH.buildDone[1] = BREACH.buildDone[2] = false;
+      BREACH.trailRings[0] = 0.12; BREACH.trailRings[1] = 0.26;
+      exitHalo.mesh.visible = false; exitHalo.u.uInt.value = 0;
+      splashHalo.mesh.visible = false; splashHalo.u.uInt.value = 0;
+      exitGlowSprite.visible = false; splashMistA.visible = false; splashMistB.visible = false; splashMistC.visible = false;
+      whaleGroup.visible = false; whaleShadow.visible = false;
+      return true;
+    }
+
+    function endBreach() {
+      BREACH.active = false; BREACH.t = BREACH.dur; BREACH.state = 'idle';
+      whaleGroup.visible = false;
+      exitHalo.mesh.visible = false; splashHalo.mesh.visible = false;
+      exitGlowSprite.visible = false; splashMistA.visible = false; splashMistB.visible = false; splashMistC.visible = false;
+      exitHalo.u.uInt.value = 0; splashHalo.u.uInt.value = 0;
+    }
+
+    function emitWhaleSpray(wvx, wvy, wvz) {
+      const r = Math.random();
+      let lx, ly, lz;
+      if (r < 0.68) {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        lz = -5.4 + Math.random() * 8.4;
+        const bodyR = 1.22 * Math.max(0.18, 1 - Math.pow(Math.abs(lz + 1.4) / 5.4, 2));
+        lx = side * bodyR * (0.85 + Math.random() * 0.25);
+        ly = -0.45 + Math.random() * 1.0;
+      } else if (r < 0.84) {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        lx = side * (2.9 + Math.random() * 0.45); ly = -1.15 + Math.random() * 0.3; lz = -2.45 + Math.random() * 0.9;
+      } else {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        lx = side * (0.5 + Math.random() * 1.5); ly = 0.05; lz = 4.4 + Math.random() * 0.9;
+      }
+      _bV1.set(lx, ly, lz); whaleGroup.localToWorld(_bV1);
+      if (_bV1.y < 0.28) return;   // only spray the airborne parts
+      const outward = lz > 3.5 ? 0.75 : (lz < -4.5 ? -0.55 : 0);
+      _bV2.set(lx * (Math.abs(lx) > 0.05 ? 1 : 0.3), ly - 0.1, outward).normalize().applyQuaternion(whaleGroup.quaternion);
+      const sp = 2.4 + Math.random() * 3.6;
+      const vx = wvx * 0.55 + _bV2.x * sp + (Math.random() - 0.5) * 1.2;
+      const vy = wvy * 0.5 + 1.6 + Math.random() * 3.8 + _bV2.y * 1.5;
+      const vz = wvz * 0.55 + _bV2.z * sp + (Math.random() - 0.5) * 1.2;
+      const star = Math.random() < 0.34;
+      const col = pickSprayColor(star);
+      if (star) spawnBP(_bV1.x, _bV1.y, _bV1.z, vx, vy, vz, 1.0 + Math.random() * 1.3, 0.55 + Math.random() * 0.6, 0.15, 0.95, col, 1, -3.4, 0.25);
+      else spawnBP(_bV1.x, _bV1.y, _bV1.z, vx, vy, vz, 1.15 + Math.random() * 1.1, 0.26 + Math.random() * 0.34, 0.08, 0.85, col, 0, -7.2, 0.18);
+    }
+
+    function updateBreach(dt, time, st) {
+      updateBP(dt, time);
+      updateRings(dt, time);
+
+      const bio = BREACH.active ? breachEnvelope(BREACH.t) * (BREACH.gentle ? 0.78 : 1) : 0;
+      const nightK = 0.4 + 0.6 * clamp(cur.night, 0, 1);
+
+      // ----- whale bioluminescence: emissive tint, fresnel rim shell, belly sprites, point light -----
+      if (bio > 0.001 || _bioWas > 0.001) {
+        const hue = (0.50 + 0.05 * Math.sin(time * 1.7) + 0.17 * Math.pow(0.5 + 0.5 * Math.sin(time * 0.8 + 0.5), 2)) % 1;
+        _bioCol.setHSL(hue, 0.95, 0.46);
+        _bioCol2.setHSL((hue + 0.10) % 1, 0.95, 0.52);
+        whaleMat.emissive.copy(WHALE_BODY_EMIS).lerp(_bioCol, Math.min(1, bio * 1.35));
+        whaleMat.emissiveIntensity = 0.30 + bio * 0.13;
+        whaleFinMat.emissive.copy(WHALE_FIN_EMIS).lerp(_bioCol2, Math.min(1, bio * 1.35));
+        whaleFinMat.emissiveIntensity = 0.30 + bio * 0.52;
+        whaleRimMat.uniforms.uColA.value.copy(_bioCol);
+        whaleRimMat.uniforms.uColB.value.copy(_bioViolet).lerp(_bioCol2, 0.35 + 0.35 * Math.sin(time * 1.1));
+        whaleRimMat.uniforms.uInt.value = bio * 1.15;
+        for (let i = 0; i < whaleBellySprites.length; i++) {
+          const s = whaleBellySprites[i];
+          s.material.color.copy(i === whaleBellySprites.length - 1 ? _bioViolet : _bioCol).lerp(_bioCol2, 0.3 * Math.sin(time * 2.2 + i));
+          s.material.opacity = bio * (0.14 + 0.06 * Math.sin(time * 4.4 + i * 1.3)) * nightK;
+        }
+        for (let i = 0; i < whaleHaloSprites.length; i++) {
+          whaleHaloSprites[i].material.color.copy(i ? _bioViolet : _bioCol);
+          whaleHaloSprites[i].material.opacity = bio * (i ? 0.05 : 0.075) * nightK;
+        }
+        whaleGlowLight.color.copy(_bioCol);
+        whaleGlowLight.intensity = bio * 0.9 * nightK;
+        _bioWas = bio;
+      } else {
+        whaleMat.emissive.copy(WHALE_BODY_EMIS); whaleMat.emissiveIntensity = 0.30;
+        whaleFinMat.emissive.copy(WHALE_FIN_EMIS); whaleFinMat.emissiveIntensity = 0.30;
+        whaleRimMat.uniforms.uInt.value = 0;
+        whaleBellySprites.forEach((s) => { s.material.opacity = 0; });
+        whaleHaloSprites.forEach((s) => { s.material.opacity = 0; });
+        whaleGlowLight.intensity = 0;
+      }
+
+      exitHalo.u.uTime.value = time; splashHalo.u.uTime.value = time;
+      if (!BREACH.active) { _bioWas = 0; return; }
+
+      BREACH.t += dt;
+      const t = BREACH.t;
+      if (t >= BREACH.dur) { endBreach(); return; }
+
+      // the breach spot drifts with the yacht so the framing stays rock solid
+      BREACH.spotX = boatPos.x + BREACH.localX; BREACH.spotZ = boatPos.z + BREACH.localZ;
+      const spotX = BREACH.spotX, spotZ = BREACH.spotZ, dx = BREACH.dirX, dz = BREACH.dirZ;
+      const travel = BREACH.travel, peak = BREACH.peak;
+      const exitX = spotX - dx * travel * 0.5, exitZ = spotZ - dz * travel * 0.5;
+      const diveX = spotX + dx * travel * 0.5, diveZ = spotZ + dz * travel * 0.5;
+      const tB = 1.4, tA = 2.65, tD = 3.9, half = 1.25;
+      const u12 = (t - tA) / (tD - tB);
+      const s = (t - tA) / half;
+      const yExit = waveY(exitX, exitZ, time);
+
+      // camera focus: follows the arc from the exit side to the splash so both ends stay in frame
+      const fo = lerp(-travel * 0.06, travel * 0.20, smooth(2.9, 4.15, t));
+      const fh = lerp(BREACH.focusH, BREACH.focusH * 0.42, smooth(2.9, 4.15, t));
+      BREACH.focus.set(spotX + dx * fo, fh + yExit, spotZ + dz * fo);
+      BREACH.state = t < 1.4 ? 'buildup' : (t < 3.9 ? 'leap' : (t < 6.8 ? 'splash' : 'settle'));
+
+      // ---------- 0.0–1.4s build: bioluminescent halo + rising ripple rings at the exit point ----------
+      const buildIn = smooth(0.04, 1.25, t);
+      const exitInt = buildIn * (1 - smooth(1.55, 2.55, t)) * (BREACH.gentle ? 0.8 : 1) * nightK;
+      exitHalo.mesh.visible = exitInt > 0.01;
+      if (exitHalo.mesh.visible) {
+        exitHalo.mesh.position.set(exitX, yExit + 0.32, exitZ);
+        const sc = lerp(7, 24, smooth(0, 1.1, t)) * (BREACH.gentle ? 0.85 : 1);
+        exitHalo.mesh.scale.set(sc, sc, 1);
+        exitHalo.u.uInt.value = exitInt * 0.72;
+        exitHalo.u.uColor.value.setHSL(0.49 + 0.025 * Math.sin(time * 2.0), 0.95, 0.40);
+        exitHalo.u.uRipple.value = 1;
+      }
+      exitGlowSprite.visible = exitInt > 0.01;
+      if (exitGlowSprite.visible) {
+        exitGlowSprite.position.set(exitX, yExit + 1.1 + 1.3 * buildIn, exitZ);
+        const gs = lerp(5, 17, buildIn);
+        exitGlowSprite.scale.set(gs, gs * 0.72, 1);
+        exitGlowSprite.material.color.setHSL(0.49 + 0.03 * Math.sin(time * 1.8), 0.95, 0.42);
+        exitGlowSprite.material.opacity = exitInt * (0.22 + 0.06 * Math.sin(time * 5.5));
+      }
+      for (let i = 0; i < BREACH.buildRingT.length; i++) {
+        if (!BREACH.buildDone[i] && t >= BREACH.buildRingT[i]) {
+          BREACH.buildDone[i] = true;
+          spawnRing(exitX, exitZ, 1.2, 7.5 + i * 1.6, 1.5 + i * 0.15, 0.78 * nightK, RING_COLS.pale, RING_COLS.aqua, 2.0, 6, 0.42);
+        }
+      }
+
+      // ---------- whale trajectory (1.4s exit → 2.65s apex → 3.9s dive) ----------
+      const tShow = tA - half * Math.sqrt(1 + 5.6 / peak);
+      const tHide = tA + half * 1.26;
+      const whaleOn = t >= tShow && t <= tHide;
+      const vh = travel / (tD - tB);
+      const vy = -peak * 2 * s / half;
+      const pitch = Math.atan2(vy, vh);
+      const wx = spotX + dx * travel * u12;
+      const wz = spotZ + dz * travel * u12;
+      const wy = yExit + peak * (1 - s * s);
+      if (whaleOn) {
+        const roll = (BREACH.gentle ? 0.24 : 0.46) * Math.sin(Math.PI * clamp((t - tB) / (tD - tB), 0, 1));
+        const yaw = Math.atan2(-dx, -dz) + 0.06 * Math.sin((t - tB) * 2.4);
+        whaleGroup.visible = true;
+        whaleGroup.position.set(wx, wy, wz);
+        whaleGroup.rotation.set(pitch, yaw, roll, 'YXZ');
+        whaleTail.rotation.x = Math.sin(time * 4.4) * 0.30 - 0.12 + 0.35 * clamp(vy / 15, -0.6, 0.7);
+        whaleTail.rotation.y = Math.sin(time * 3.1) * 0.06;
+        CRE.whalePos.set(wx, wy, wz);
+        whaleShadow.visible = false;
+      } else {
+        whaleGroup.visible = false;
+      }
+
+      // ---------- 2.0–4.4s starlight spray shower off flanks / pectorals / fluke ----------
+      if (t > 1.32 && t < 4.38 && whaleOn) {
+        BREACH.accSpray += dt * (BREACH.gentle ? 48 : 86) * smooth(1.32, 2.0, t) * (1 - 0.55 * smooth(3.8, 4.38, t));
+        if (BREACH.accSpray > 0.01) whaleGroup.updateMatrixWorld(true);
+        while (BREACH.accSpray >= 1) {
+          BREACH.accSpray -= 1;
+          emitWhaleSpray(dx * vh, vy, dz * vh);
+        }
+      }
+
+      // ---------- 3.9–6.8s splashdown: luminous mist burst + glowing shockwave rings ----------
+      const splashT = t - 3.9;
+      if (!BREACH.splashDone && t >= 3.88) {
+        BREACH.splashDone = true;
+        const sw = waveY(diveX, diveZ, time);
+        for (let i = 0; i < 60; i++) {
+          const a = Math.random() * 6.283, rr = Math.random();
+          const sp = 2.2 + rr * 5.6;
+          const up = 2.0 + Math.random() * 6.5;
+          const col = pickSprayColor(Math.random() < 0.3);
+          spawnBP(diveX + Math.cos(a) * rr * 2.2, sw + 0.35 + Math.random() * 0.8, diveZ + Math.sin(a) * rr * 2.2,
+            Math.cos(a) * sp + dx * 1.8, up, Math.sin(a) * sp + dz * 1.8,
+            1.0 + Math.random() * 1.5, 0.26 + Math.random() * 0.42, 0.08, 0.72, col, Math.random() < 0.38 ? 1 : 0, -6.4, 0.22);
+        }
+        for (let i = 0; i < 14; i++) {
+          const a = Math.random() * 6.283, rr = Math.random();
+          spawnBP(diveX + Math.cos(a) * rr * 3.2, sw + 0.9 + Math.random() * 1.6, diveZ + Math.sin(a) * rr * 3.2,
+            Math.cos(a) * (0.8 + rr * 2.0), 1.4 + Math.random() * 2.6, Math.sin(a) * (0.8 + rr * 2.0),
+            1.8 + Math.random() * 1.2, 2.0 + Math.random() * 2.2, 4.0 + Math.random() * 2.6, 0.2, pickSprayColor(false), 0, 0.35, 0.9);
+        }
+        spawnRing(diveX, diveZ, 1.2, 21 * (BREACH.gentle ? 0.72 : 1), 2.9, 0.95 * nightK, RING_COLS.pale, RING_COLS.aqua, 3.2, 9, 0.62);
+      }
+      if (BREACH.splashDone) {
+        for (let i = 0; i < BREACH.trailRings.length; i++) {
+          if (BREACH.trailRings[i] > 0 && t >= 3.88 + BREACH.trailRings[i]) {
+            BREACH.trailRings[i] = 0;
+            spawnRing(diveX, diveZ, 0.9, (15.5 - i * 4.2) * (BREACH.gentle ? 0.72 : 1), 2.7 - i * 0.25, (0.8 - i * 0.12) * nightK, RING_COLS.white, i ? RING_COLS.cyan : RING_COLS.azure, 3.0, 8, 0.56 - i * 0.05);
+          }
+        }
+      }
+      const splashInt = smooth(-0.04, 0.22, splashT) * (1 - smooth(0.5, 2.8, splashT));
+      splashHalo.mesh.visible = splashInt > 0.01;
+      if (splashHalo.mesh.visible) {
+        splashHalo.mesh.position.set(diveX, waveY(diveX, diveZ, time) + 0.34, diveZ);
+        const sc = lerp(5, 26, smooth(0, 1.6, splashT)) * (BREACH.gentle ? 0.75 : 1);
+        splashHalo.mesh.scale.set(sc, sc, 1);
+        splashHalo.u.uInt.value = splashInt * 0.5 * nightK;
+        splashHalo.u.uColor.value.setHSL(0.49, 0.95, 0.40);
+        splashHalo.u.uRipple.value = 0.6;
+      }
+      const mistA = smooth(-0.02, 0.3, splashT) * (1 - smooth(0.5, 2.6, splashT));
+      const mistB = smooth(0.08, 0.55, splashT) * (1 - smooth(0.9, 3.2, splashT));
+      const sw2 = waveY(diveX, diveZ, time);
+      splashMistA.visible = mistA > 0.01; splashMistB.visible = mistB > 0.01; splashMistC.visible = mistB > 0.01;
+      if (splashMistA.visible) {
+        splashMistA.position.set(diveX, sw2 + 2.4 + 2.6 * smooth(0, 1.2, splashT), diveZ);
+        const gs = lerp(7, 20, smooth(0, 1.5, splashT));
+        splashMistA.scale.set(gs, gs * 0.72, 1);
+        splashMistA.material.opacity = mistA * 0.16 * nightK;
+        splashMistA.material.color.setHSL(0.49, 0.95, 0.5);
+      }
+      if (splashMistB.visible) {
+        splashMistB.position.set(diveX - dx * 2.5, sw2 + 1.6 + 1.8 * smooth(0, 1.4, splashT), diveZ - dz * 2.5);
+        const gs = lerp(5, 17, smooth(0, 1.8, splashT));
+        splashMistB.scale.set(gs, gs * 0.66, 1);
+        splashMistB.material.opacity = mistB * 0.12 * nightK;
+        splashMistB.material.color.setHSL(0.48, 0.95, 0.5);
+        splashMistC.position.set(diveX + dx * 2.8, sw2 + 2.0 + 2.2 * smooth(0, 1.4, splashT), diveZ + dz * 2.8);
+        const gs2 = lerp(4, 14, smooth(0, 1.8, splashT));
+        splashMistC.scale.set(gs2, gs2 * 0.7, 1);
+        splashMistC.material.opacity = mistB * 0.1 * nightK;
+        splashMistC.material.color.setHSL(0.73, 0.85, 0.56);
+      }
+    }
+
+    // camera aim (boat-local yaw/pitch) that frames the whole leap cleanly
+    function breachAim() {
+      if (!BREACH.active) return null;
+      _aimE.set(0.78, DECK_Y + 1.45, 3.35).applyQuaternion(boatQuat).add(boatPos);
+      _aimD.copy(BREACH.focus).sub(_aimE).applyQuaternion(_aimQi.copy(boatQuat).invert());
+      const len = _aimD.length() || 1;
+      return { yaw: Math.atan2(-_aimD.x, -_aimD.z), pitch: Math.asin(clamp(_aimD.y / len, -1, 1)) };
+    }
+    function breachInfo() {
+      return { active: BREACH.active, t: +BREACH.t.toFixed(2), state: BREACH.state, gentle: BREACH.gentle, peak: BREACH.peak };
     }
 
     // --- shark (fishing interference) ---
@@ -3294,9 +3808,10 @@
         });
       }
       // whale
+      const breachOn = BREACH.active;
       const showW = enc && enc.type === 'whale';
-      whaleGroup.visible = !!showW; whaleShadow.visible = !!showW;
-      if (showW) {
+      if (!breachOn) { whaleGroup.visible = !!showW; whaleShadow.visible = !!showW; }
+      if (showW && !breachOn) {
         const hrad = st.boat.headingRad;
         const F = _f.set(Math.sin(hrad), 0, -Math.cos(hrad));
         const R = _r.set(Math.cos(hrad), 0, Math.sin(hrad));
@@ -3460,6 +3975,7 @@
     const cur = buildPal('sunset');
     let tgt = buildPal('sunset');
     let palName = 'sunset';
+    let palBoost = 1;
     const boatPos = new T.Vector3();
     const boatQuat = new T.Quaternion();
     let pitchS = 0, rollS = 0, heaveS = 0;
@@ -3472,9 +3988,9 @@
       camBlend.fromPos.copy(camera.position); camBlend.fromQuat.copy(camera.quaternion); camBlend.fromFov = camera.fov;
     }
 
-    function setPalette(name, instant) {
+    function setPalette(name, instant, boost) {
       if (!PAL[name]) return;
-      tgt = buildPal(name); palName = name;
+      tgt = buildPal(name); palName = name; palBoost = boost || 1;
       if (instant) { const n = buildPal(name); for (const k in cur) { if (cur[k] && cur[k].copy) cur[k].copy(n[k]); else cur[k] = n[k]; } }
     }
     function setCamMode(mode, dur) {
@@ -3522,7 +4038,13 @@
       const time = st.time;
 
       /* palette tween */
-      lerpPal(cur, tgt, 1 - Math.exp(-dt * 1.8));
+      lerpPal(cur, tgt, 1 - Math.exp(-dt * 1.8 * palBoost));
+      if (palBoost > 1) {
+        let pd = 0;
+        for (const k of NUM_KEYS) pd = Math.max(pd, Math.abs(cur[k] - tgt[k]));
+        for (const k of COLOR_KEYS) pd = Math.max(pd, Math.abs(cur[k].r - tgt[k].r), Math.abs(cur[k].g - tgt[k].g), Math.abs(cur[k].b - tgt[k].b));
+        if (pd < 0.004) palBoost = 1;
+      }
 
       /* sun / moon dirs */
       const sunDir = dirFromAzEl(cur.sunAz, cur.sunEl);
@@ -3733,6 +4255,7 @@
 
       /* flight & creatures */
       updateCreatures(dt, time, st, boatPos, boatQuat);
+      updateBreach(dt, time, st);
       {
         const bioAlpha = smooth(0.32, 0.78, cur.night);
         nightBioGroup.visible = bioAlpha > 0.02;
@@ -3823,6 +4346,7 @@
       getSpeciesInfo: () => ({ region: resolveRegion(), season: resolveSeason(), seasonKo: SEASON_KO[resolveSeason()], regionLabel: GLB.regionLabel, seasonTitle: GLB.seasonTitle, species: GLB.species, wildlife: GLB.wildlife }),
       getCamMode: () => camMode,
       CRE,
+      startBreach, breachAim, breachInfo, isBreachActive: () => BREACH.active,
       cameraFwd(out) {
         return (out || new T.Vector3()).set(0, 0, -1).applyQuaternion(camera.quaternion);
       },

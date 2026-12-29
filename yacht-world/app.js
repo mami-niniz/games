@@ -113,7 +113,7 @@
   const sheetArrival = $('#sheetArrival'), stampBadge = $('#stampBadge'), stampName = $('#stampName'), arriveEyebrow = $('#arriveEyebrow'), arriveTitle = $('#arriveTitle'), arriveLede = $('#arriveLede'), arriveChips = $('#arriveChips'), nextLeg = $('#nextLeg'), btnNextLeg = $('#btnNextLeg');
   const sheetVictory = $('#sheetVictory'), victoryStamp = $('#victoryStamp'), victoryStats = $('#victoryStats'), btnSailAgain = $('#btnSailAgain'), btnVictoryMap = $('#btnVictoryMap');
   const sheetCoast = $('#sheetCoast'), coastText = $('#coastText'), coastChoices = $('#coastChoices'), btnCgPass = $('#btnCgPass'), btnCgWait = $('#btnCgWait'), btnCgClose = $('#btnCgClose');
-  const sheetLife = $('#sheetLife'), btnLifeClose = $('#btnLifeClose'), lifeGrid = $('#lifeGrid'), lifePanel = $('#lifePanel');
+  const sheetLife = $('#sheetLife'), btnLifeClose = $('#btnLifeClose'), lifeGrid = $('#lifeGrid'), lifePanel = $('#lifePanel'), btnPiWhale = $('#btnPiWhale');
   const lifeMapSub = $('#lifeMapSub'), lifeRadioSub = $('#lifeRadioSub'), lifeCookSub = $('#lifeCookSub'), lifeSleepSub = $('#lifeSleepSub'), lifeJournalSub = $('#lifeJournalSub');
   const bigModal = $('#bigModal'), btnBigClose = $('#btnBigClose'), bigEyebrow = $('#bigEyebrow'), bigTitle = $('#bigTitle'), bigTabs = $('#bigTabs');
   const tabCodex = $('#tabCodex'), tabJournal = $('#tabJournal'), tabMap = $('#tabMap');
@@ -153,6 +153,8 @@
     hintTimer: 0, saveTimer: 0, hudAcc: 0, mapAcc: 0, trackAcc: 0,
     warnWater: false, warnFood: false, anchorHint: false, lastBoundToast: -9,
     nightGaze: 0, nightGazedToast: false, nightLogged: false, photoShown: null,
+    piCine: { active: false, t: 0, soft: false },
+    freeze: false,
     fps: 0, _fpsAcc: 0, _fpsN: 0,
   };
 
@@ -293,6 +295,13 @@
     shutter() { noise({ d: 0.06, g: 0.12, freq: 3000, type: 'highpass' }); noise({ t: 0.08, d: 0.08, g: 0.1, freq: 1800 }); },
     sizzle() { noise({ d: 0.7, g: 0.09, freq: 3600, type: 'highpass' }); },
     sleep() { [392, 329.63, 261.63].forEach((f, i) => tone({ f, t: i * 0.2, d: 0.5, type: 'sine', g: 0.07 })); },
+    breach() {
+      tone({ f: 98, f2: 52, d: 2.6, type: 'sine', g: 0.2 });
+      tone({ f: 146.8, f2: 73.4, t: 0.7, d: 2.2, type: 'sine', g: 0.12 });
+      [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone({ f, t: 1.5 + i * 0.17, d: 0.55, type: 'sine', g: 0.045 }));
+      noise({ t: 3.85, d: 1.1, g: 0.18, freq: 1400, type: 'bandpass', q: 0.5 });
+      tone({ f: 70, f2: 34, t: 3.9, d: 1.6, type: 'sine', g: 0.22 });
+    },
   };
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ignore */ } }
   function updateAmbientAudio() {
@@ -853,9 +862,9 @@
   }
 
   /* ---------------------------------------------------------------- time of day */
-  function onTimeChange(silent) {
+  function onTimeChange(silent, boost) {
     const p = DAY_PHASES[S.dayIdx];
-    W.setPalette(p);
+    W.setPalette(p, false, boost);
     if (p === 'night' && !RT.nightLogged) {
       RT.nightLogged = true;
       logJournal('night', '🌌 밤바다 — 별빛과 등대 불빛, 야광 물결을 만났다');
@@ -1153,6 +1162,18 @@
         }
         if (!E.done) setEventBar('🐋 고래가 수면으로 올라와요 — 배를 멈추고(닻/속도↓) 바라보세요', null);
         else setEventBar('🐋 혹등고래가 천천히 깊은 바다로 돌아가요', null);
+        // night whale encounters periodically perform a gentle bioluminescent breach
+        if (W.cur.night > 0.4 && !RT.piCine.active && !(W.isBreachActive && W.isBreachActive())) {
+          if (E.nextBreach == null) E.nextBreach = E.t + 7.5;
+          if (E.t >= E.nextBreach) {
+            E.nextBreach = E.t + 17;
+            if (W.startBreach({ gentle: true })) {
+              RT.piCine.active = true; RT.piCine.t = 0; RT.piCine.soft = true;
+              SFX.whale();
+              showToast('🌌 밤바다 — 발광하는 혹등고래가 솟구쳐요', '', 2600);
+            }
+          }
+        }
         if (E.t > 42) endEncounter(E.done ? '🐋 혹등고래가 깊은 바다로 사라졌어요' : '🐋 고래가 멀어졌어요 — 다음에 또 만나요');
       }
     }
@@ -1526,6 +1547,29 @@
     if (RT.lifeOpen) showLifePanel('photo', url);
   }
 
+  /* ---------------------------------------------------------------- Life-of-Pi homage: 빛의 고래 */
+  function triggerPiWhale(opts) {
+    opts = opts || {};
+    if (!RT.ready) return false;
+    if (S.phase !== 'sail') return false;
+    if (RT.piCine.active || (W.isBreachActive && W.isBreachActive())) return false;
+    closeLife(); closeDrawer();
+    initAudio();
+    RT.recenter = false; RT.lastTap = 0;
+    if (S.dayIdx !== 1) {
+      // smoothly deepen dusk into a starry night — the palette tween blends it (a touch faster so the glow rises in darkness)
+      S.dayIdx = 1; onTimeChange(true, 4.2);
+    }
+    RT.eventNextAt = Math.max(RT.eventNextAt, RT.simTime + 32);
+    if (!W.startBreach({ gentle: !!opts.gentle })) return false;
+    RT.piCine.active = true; RT.piCine.t = 0; RT.piCine.soft = !!opts.gentle;
+    logJournal('night', '🌌 빛의 고래 — 밤바다에 발광하는 혹등고래가 솟구쳤다');
+    showToast('🌌 빛의 고래가 밤바다로 솟구쳐요!', '', 2400);
+    SFX.breach();
+    save(); renderHud();
+    return true;
+  }
+
   /* ---------------------------------------------------------------- big modal */
   function openBig(tab) {
     RT.modalOpen = true; bigModal.hidden = false; bigModal.setAttribute('aria-hidden', 'false');
@@ -1581,6 +1625,21 @@
       S.lookYaw += (0 - S.lookYaw) * k; S.lookPitch += (0 - S.lookPitch) * k;
       if (Math.abs(S.lookYaw) < 0.003 && Math.abs(S.lookPitch) < 0.003) { S.lookYaw = 0; S.lookPitch = 0; RT.recenter = false; }
     }
+    // Life-of-Pi whale breach: tilt the gaze gently toward the bow-right horizon so the whole leap is framed
+    if (RT.piCine.active) {
+      if (W.isBreachActive && W.isBreachActive()) {
+        RT.piCine.t += dt;
+        const aim = W.breachAim ? W.breachAim() : null;
+        if (aim) {
+          const rate = RT.piCine.soft ? 1.8 : 4.6;
+          const k = 1 - Math.exp(-dt * rate);
+          S.lookYaw = angWrap(S.lookYaw + angWrap(aim.yaw - S.lookYaw) * k);
+          S.lookPitch += (clamp(aim.pitch, -0.55, 0.9) - S.lookPitch) * k;
+        }
+      } else {
+        RT.piCine.active = false;
+      }
+    }
     if (RT.impactCd > 0) RT.impactCd -= dt;
     if (RT.reefWarnT > 0) { RT.reefWarnT -= dt; if (RT.reefWarnT <= 0) reefWarn.hidden = true; }
     if (RT.shake > 0) RT.shake = Math.max(0, RT.shake - dt * 2.2);
@@ -1628,8 +1687,14 @@
     const weak = (S.water <= 0.5 || S.food <= 0.5) ? 0.72 : 1;
     let targetSpeed = S.anchor ? 0 : (S.throttle < 0 ? S.throttle * 4.2 : (sailPower + enginePower)) * weak;
     const resp = S.anchor ? 2.4 : (S.throttle < 0 ? 1.6 : (targetSpeed * S.speed < 0 ? 1.2 : 0.6));
-    S.speed += (targetSpeed - S.speed) * Math.min(1, dt * resp);
-    if (Math.abs(S.speed) < 0.02 && Math.abs(targetSpeed) < 0.01) S.speed = 0;
+    if (RT.piCine.active) {
+      // the yacht eases to a hush while the glowing whale leaps beside it
+      S.speed += (0 - S.speed) * Math.min(1, dt * 2.2);
+      if (Math.abs(S.speed) < 0.04) S.speed = 0;
+    } else {
+      S.speed += (targetSpeed - S.speed) * Math.min(1, dt * resp);
+      if (Math.abs(S.speed) < 0.02 && Math.abs(targetSpeed) < 0.01) S.speed = 0;
+    }
     // heading (stress makes steering slightly sluggish)
     if (!S.anchor) {
       const sluggish = 1 - 0.22 * (S.stress / 100);
@@ -1700,7 +1765,7 @@
     }
     // events
     updateGust(dt);
-    if (!RT.quiet && !RT.enc && !RT.coast && RT.simTime > RT.eventNextAt) startRandomEncounter();
+    if (!RT.quiet && !RT.enc && !RT.coast && !RT.piCine.active && RT.simTime > RT.eventNextAt) startRandomEncounter();
     updateEncounters(dt);
     // night-sea gazing
     if (DAY_PHASES[S.dayIdx] === 'night' && W.cur.night > 0.7 && Math.abs(S.speed) < 7.5) {
@@ -1855,6 +1920,7 @@
     lifeGrid.addEventListener('click', e => {
       const t = e.target.closest('.life-tile'); if (!t) return;
       const k = t.dataset.life; initAudio();
+      if (k === 'piwhale') { SFX.click(); triggerPiWhale(); return; }
       if (k === 'map') { SFX.click(); closeLife(); openBig('map'); }
       else if (k === 'journal') { SFX.click(); closeLife(); openBig('journal'); }
       else if (k === 'photo') { SFX.click(); takePhoto(); }
@@ -1879,6 +1945,7 @@
     if (!lastTs) lastTs = ts;
     let dt = (ts - lastTs) / 1000; lastTs = ts;
     if (dt > 0.25) dt = 0.25; if (dt < 0) dt = 0;
+    if (RT.freeze) dt = 0;
     RT.time += dt;
     RT._fpsAcc += dt; RT._fpsN++;
     if (RT._fpsAcc > 0.5) { RT.fps = Math.round(RT._fpsN / RT._fpsAcc); RT._fpsAcc = 0; RT._fpsN = 0; }
@@ -1969,6 +2036,7 @@
       swim: { t: +SWIM.t.toFixed(2), cx: +SWIM.cx.toFixed(2), cy: +SWIM.cy.toFixed(2), cz: +SWIM.cz.toFixed(2), yaw: +SWIM.yaw.toFixed(3), ox: +SWIM.ox.toFixed(1), turtleMet: SWIM.turtleMet },
       cam: { x: +W.camera.position.x.toFixed(2), y: +W.camera.position.y.toFixed(2), z: +W.camera.position.z.toFixed(2) },
       modal: RT.modalOpen, bigTab: RT.bigTab, lifeOpen: RT.lifeOpen, paused: RT.paused,
+      piCine: RT.piCine.active, breach: W.breachInfo ? W.breachInfo() : null,
       enc: RT.enc ? { type: RT.enc.type, stage: RT.enc.stage, t: +RT.enc.t.toFixed(1) } : null,
       gust: RT.gust ? { kind: RT.gust.kind, t: +RT.gust.t.toFixed(1) } : null,
       wind: +RT.windSpeed.toFixed(1), simTime: +RT.simTime.toFixed(1),
@@ -1986,6 +2054,9 @@
       teleport(x, z, heading) { S.x = x; S.z = z; if (heading != null) S.heading = wrap360(heading); S.speed = 0; S.throttle = 0; RT.wake = []; W.blendCam(0.01); },
       setDay(idx, instant) { setDayIdx(idx, instant); },
       anchor: toggleAnchor, fwd: toggleFwd, rev: toggleRev, sail: toggleSail,
+      piWhale: triggerPiWhale,
+      piInfo: () => W.breachInfo(),
+      freeze(v) { RT.freeze = !!v; },
       setRudder(v) { S.rudder = clamp(v, -1, 1); },
       setLook(yaw, pitch) { S.lookYaw = yaw; S.lookPitch = pitch != null ? pitch : 0; },
       recenter() { RT.recenter = true; },
@@ -2012,6 +2083,9 @@
       palette: () => W.cur,
     },
   };
+
+  window.YW_BREACH = (opts) => triggerPiWhale(opts);
+  window.YW_BREACH_INFO = () => (W.breachInfo ? W.breachInfo() : null);
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
