@@ -118,7 +118,7 @@
 
   /* ---------------------------------------------------------------- asset cache-busting + CC0 GLB helpers */
   // Cache-busting query so phone Chrome always fetches the fresh build on a single refresh.
-  const ASSET_V = '20261229-9';
+  const ASSET_V = '20261229-10';
   const assetUrl = (p) => p + '?v=' + ASSET_V;
 
   // linear THREE.Color -> soft matte Ghibli pastel (slightly desaturated, lifted, warm-tinted)

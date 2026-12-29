@@ -33,8 +33,11 @@
     seongsan: { pal: 'dawn', cine: '🌅 성산일출봉 새벽을 바라보며…', cineShort: '🌅 일출 벤치 새벽', healName: '일출 명상', healToast: '🌅 성산일출봉을 바라보며 힐링 😌 -30' },
     chuja: { pal: 'sunset', cine: '🔥 모닥불 타닥타닥 · 별밤이 내려와요…', cineShort: '🔥 모닥불 별밤', healName: '모닥불 힐링', healToast: '🔥 모닥불과 별밤 속 힐링 😌 -30' },
   };
-  const GEAR_POWER = { '-1': -1, '0': 0, '1': 0.5, '2': 1, '3': 1.6 };
-  const GEAR_NAME = { '-1': '◀ 후진', '0': '■ 정지', '1': '① 저속', '2': '② 보통', '3': '③ 쾌속' };
+  // 수직 5단 기어 레버(위 → 아래): +2 전진 빠름 · +1 전진 보통 · 0 정지 · -1 후진 보통 · -2 후진 빠름
+  const GEAR_MIN = -2, GEAR_MAX = 2;
+  const GEAR_POWER = { '-2': -1.1, '-1': -0.6, '0': 0, '1': 0.9, '2': 1.6 };
+  const GEAR_LABEL = { '2': '전진 빠름', '1': '전진 보통', '0': '정지', '-1': '후진 보통', '-2': '후진 빠름' };
+  const GEAR_TOAST = { '2': '⏫ 전진 빠름 — 최고 속도!', '1': '🔼 전진 보통', '0': '⏸ 정지', '-1': '🔽 후진 보통', '-2': '⏬ 후진 빠름 — 최고 후진 속도' };
   const fmtCoord = p => `${p.lat.toFixed(4)}°N, ${p.lon.toFixed(4)}°E`;
 
   const FISH = [
@@ -89,13 +92,13 @@
   const GUIDE = [
     ['시선 360°', '화면을 드래그해 빙글빙글 둘러봅니다. 더블탭이나 🎯로 정면 복귀.'],
     ['타륜 조타', '타륜을 좌우로 끌거나 ←/→ 키를 누르면 배가 돌아요.'],
-    ['전진·후진·돛', '전진/후진(또는 W/S), 돛 펴기·접기로 속도를 조절합니다.'],
+    ['수직 기어 레버', '왼쪽 세로 레버를 위아래로 끌거나 눈금을 탭하세요. 맨 위가 전진 빠름(최고 속도), 가운데 정지, 맨 아래가 후진 빠름! W/S(↑/↓) 키로도 한 단씩 움직여요.'],
     ['닻·정박', '항구 근처에서 닻을 내리면 입항! 도장이 찍히고 지도에 영구 저장돼요.'],
     ['낚시', '🎣 낚시 → 민트 구간에서 3번 성공하면 1마리 획득. 놓쳐도 잃는 건 0!'],
     ['수영', '🏊 배 옆 푸른 바다로 다이빙 — 숨 게이지가 바닥나면 자연스럽게 배로 돌아와요.'],
     ['생활', '🧭 생활에서 항해 지도·무전기 예보·요리·사진·수면을 챙겨요.'],
     ['밤바다', '🌙 밤에는 야광 물결과 별빛, 등대 불빛이 반짝여요.'],
-    ['속도 조절계', '①저속 · ②보통 · ③쾌속 기어를 눌러 속도를 바꿔요. 후진·정지는 엔진을 멈추거나 뒤로 갈 때!'],
+    ['돛 펴기·접기', '⛵ 돛을 펴면 바람을 타고 더 빨라지고, 접으면 느려져요. 레버를 올려도 닻이 내려져 있으면 알아서 올라가요!'],
     ['섬 상륙 산책', '항구에서 ⚓ 닻을 내리면 🏝️ 내리기 버튼이 나타나요. 내려서 빛나는 링 4곳을 체험하면 지도에 ✕ 정복 도장이 찍혀요!'],
   ];
 
@@ -116,7 +119,7 @@
   const eventBar = $('#eventBar'), evText = $('#evText'), evBtn = $('#evBtn');
   const btnRecenter = $('#btnRecenter');
   const hudSail = $('#hudSail'), hudFishing = $('#hudFishing'), hudSwim = $('#hudSwim');
-  const btnSound = $('#btnSound'), soundIcon = $('#soundIcon'), btnAnchor = $('#btnAnchor'), btnRev = $('#btnRev'), btnFwd = $('#btnFwd');
+  const btnSound = $('#btnSound'), soundIcon = $('#soundIcon'), btnAnchor = $('#btnAnchor');
   const wheelEl = $('#wheel'), wheelRot = $('#wheelRot');
   const btnSail = $('#btnSail'), sailLabel = $('#sailLabel'), btnTime = $('#btnTime'), timeIcon = $('#timeIcon'), timeLabel = $('#timeLabel');
   const btnFish = $('#btnFish'), btnSwim = $('#btnSwim'), btnCodex = $('#btnCodex'), btnLife = $('#btnLife');
@@ -139,7 +142,7 @@
   const swimChip = $('#swimChip'), oxVal = $('#oxVal'), oxBar = $('#oxBar'), btnBoard = $('#btnBoard'), swimHint = $('#swimHint');
   const hudIsland = $('#hudIsland'), islandChip = $('#islandChip'), islandCoord = $('#islandCoord'), islandNear = $('#islandNear'), islandHint = $('#islandHint'), islandCine = $('#islandCine'), islandPad = $('#islandPad'), btnIslandAction = $('#btnIslandAction'), btnBackBoat = $('#btnBackBoat');
   const dockCta = $('#dockCta'), btnLand = $('#btnLand'), landLabel = $('#landLabel'), btnVictoryReport = $('#btnVictoryReport');
-  const gearBar = $('#gearBar'), gearTrack = $('#gearTrack');
+  const throttleEl = $('#throttle'), thrRail = $('#thrRail'), thrRows = $('#thrRows'), thrKnob = $('#thrKnob');
   const evChoices = $('#evChoices');
   const btnArriveLand = $('#btnArriveLand'), btnArriveVictory = $('#btnArriveVictory'), btnVictoryLand = $('#btnVictoryLand');
 
@@ -172,6 +175,7 @@
     warnWater: false, warnFood: false, anchorHint: false, lastBoundToast: -9,
     nightGaze: 0, nightGazedToast: false, nightLogged: false, photoShown: null,
     piCine: { active: false, t: 0, soft: false },
+    thr: null,
     freeze: false,
     fps: 0, _fpsAcc: 0, _fpsN: 0,
   };
@@ -1080,12 +1084,10 @@
 
     wheelRot.style.transform = `rotate(${(S.rudder * 135).toFixed(1)}deg)`;
     wheelEl.setAttribute('aria-valuenow', String(Math.round(S.rudder * 100)));
-    btnFwd.classList.toggle('on', S.gear >= 1); btnFwd.setAttribute('aria-pressed', String(S.gear >= 1));
-    btnRev.classList.toggle('on', S.gear === -1); btnRev.setAttribute('aria-pressed', String(S.gear === -1));
     btnAnchor.classList.toggle('on', S.anchor); btnAnchor.setAttribute('aria-pressed', String(S.anchor));
     btnSail.classList.toggle('on', S.sailOpen); btnSail.setAttribute('aria-pressed', String(S.sailOpen));
     sailLabel.textContent = '돛';
-    $$('.gear-btn', gearTrack).forEach(b => { const g = +b.dataset.gear; b.classList.toggle('on', g === S.gear); b.setAttribute('aria-checked', String(g === S.gear)); });
+    renderThrottle();
     timeIcon.textContent = PHASE_ICON[DAY_PHASES[S.dayIdx]];
     timeLabel.textContent = PHASE_KO[DAY_PHASES[S.dayIdx]];
     btnSwim.classList.toggle('accent', false);
@@ -1157,13 +1159,98 @@
     if (instant) W.update(0.001, buildWorldState(0.001));
   }
 
-  /* ---------------------------------------------------------------- gears (속도 조절계) */
+  /* ---------------------------------------------------------------- gears (수직 5단 기어 레버) */
+  function renderThrottle() {
+    if (!throttleEl) return;
+    if (throttleEl.dataset.gear !== String(S.gear)) throttleEl.dataset.gear = String(S.gear);
+    const idx = 2 - S.gear;
+    if (!RT.thr) thrKnob.style.top = ((idx + 0.5) * 20).toFixed(2) + '%';
+    $$('.thr-notch', thrRows).forEach(b => {
+      const on = +b.dataset.gear === S.gear;
+      if (b.classList.contains('on') !== on) b.classList.toggle('on', on);
+      const ac = String(on);
+      if (b.getAttribute('aria-checked') !== ac) b.setAttribute('aria-checked', ac);
+    });
+    const label = GEAR_LABEL[String(S.gear)] || '';
+    const aria = `수직 기어 레버 — 현재 ${label}`;
+    if (throttleEl.getAttribute('aria-label') !== aria) throttleEl.setAttribute('aria-label', aria);
+  }
+  function commitGear() {
+    // 레버를 0이 아닌 단으로 올리면 내려져 있던 닻을 자동으로 올리고 출항
+    if (S.anchor && S.gear !== 0 && S.phase === 'sail') {
+      S.anchor = false;
+      SFX.anchor(); SFX.tick();
+      showToast(`⚓ 닻을 올리고 출항 — ${GEAR_TOAST[S.gear]}`, 'good', 1900);
+    } else {
+      SFX.tick();
+      showToast(GEAR_TOAST[S.gear] || '', '', 1100);
+    }
+  }
   function setGear(g, silent) {
-    g = clamp(Math.round(g), -1, 3);
-    if (g === S.gear) return;
+    g = clamp(Math.round(g), GEAR_MIN, GEAR_MAX);
+    if (g === S.gear) return false;
     S.gear = g;
-    if (!silent) { SFX.tick(); showToast(`${GEAR_NAME[g] || ''}${g > 0 ? ' 기어' : ''}`, '', 1000); }
+    if (!silent) commitGear();
+    else if (S.anchor && g !== 0 && S.phase === 'sail') S.anchor = false;
     renderHud();
+    return true;
+  }
+  function gearStep(delta) {
+    if (S.phase !== 'sail') return;
+    initAudio();
+    setGear(clamp(S.gear + delta, GEAR_MIN, GEAR_MAX));
+  }
+  function gearAtY(cy) {
+    const r = thrRows.getBoundingClientRect();
+    const p = clamp((cy - r.top) / Math.max(1, r.height), 0, 1) * 5 - 0.5;
+    return { p: clamp(p, 0, 4), g: 2 - clamp(Math.round(p), 0, 4) };
+  }
+  function bindThrottle() {
+    if (!thrRail) return;
+    const thrEnd = e => {
+      const T = RT.thr; if (!T || e.pointerId !== T.pid) return;
+      RT.thr = null;
+      throttleEl.classList.remove('drag');
+      let g = T.tapGear;
+      if (T.moved || g == null) g = gearAtY(e.clientY).g;
+      g = clamp(g, GEAR_MIN, GEAR_MAX);
+      if (g !== S.gear) S.gear = g;
+      if (S.gear !== T.gear0) commitGear();
+      renderHud();
+    };
+    thrRail.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (S.phase !== 'sail' || RT.paused) return;
+      e.stopPropagation();
+      initAudio();
+      const b = e.target && e.target.closest ? e.target.closest('.thr-notch') : null;
+      RT.thr = { pid: e.pointerId, y0: e.clientY, gear0: S.gear, moved: false, tapGear: b ? +b.dataset.gear : null };
+      throttleEl.classList.add('drag');
+      try { thrRail.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    });
+    thrRail.addEventListener('pointermove', e => {
+      const T = RT.thr; if (!T || e.pointerId !== T.pid) return;
+      if (!T.moved) {
+        if (Math.abs(e.clientY - T.y0) < 7) return;
+        T.moved = true;
+      }
+      const { p, g } = gearAtY(e.clientY);
+      thrKnob.style.top = ((p + 0.5) * 20).toFixed(2) + '%';
+      if (g !== S.gear) { S.gear = g; SFX.tick(); renderThrottle(); }
+    });
+    thrRail.addEventListener('pointerup', thrEnd);
+    thrRail.addEventListener('pointercancel', e => {
+      const T = RT.thr; if (!T || e.pointerId !== T.pid) return;
+      RT.thr = null; throttleEl.classList.remove('drag');
+      if (S.gear !== T.gear0) commitGear();
+      renderHud();
+    });
+    // 키보드로 초점 잡힌 눈금에서 Enter — 그 단으로 이동
+    thrRail.addEventListener('click', e => {
+      if (e.detail !== 0) return; // 마우스/터치는 pointer 이벤트로 처리
+      const b = e.target && e.target.closest ? e.target.closest('.thr-notch') : null;
+      if (b && S.phase === 'sail') { initAudio(); setGear(+b.dataset.gear); }
+    });
   }
 
   /* ---------------------------------------------------------------- voyage flow */
@@ -1574,22 +1661,6 @@
     save(); renderHud();
   }
 
-  function toggleFwd() {
-    if (S.phase !== 'sail') return;
-    initAudio();
-    const target = S.gear >= 1 ? 0 : 2;
-    S.gear = target; SFX.click();
-    showToast(target === 2 ? '▶ 앞으로 출발! (보통 기어)' : '■ 엔진 정지 (정지 기어)', '', 1400);
-    renderHud();
-  }
-  function toggleRev() {
-    if (S.phase !== 'sail') return;
-    initAudio();
-    const target = S.gear === -1 ? 0 : -1;
-    S.gear = target; SFX.click();
-    showToast(target === -1 ? '◀ 뒤로 천천히! (후진 기어)' : '■ 엔진 정지 (정지 기어)', '', 1400);
-    renderHud();
-  }
   function toggleSail() {
     if (S.phase !== 'sail') return;
     initAudio();
@@ -2283,7 +2354,7 @@
     if (S.phase !== 'sail') return;
     if (RT.paused) return;
 
-    // smooth throttle toward the chosen gear (후진 ↔ 정지 ↔ 저속 ↔ 보통 ↔ 쾌속)
+    // smooth throttle toward the chosen gear (후진 빠름 ↔ 후진 보통 ↔ 정지 ↔ 전진 보통 ↔ 전진 빠름)
     {
       const gp = GEAR_POWER[S.gear] != null ? GEAR_POWER[S.gear] : 0;
       S.throttle += clamp(gp - S.throttle, -dt * 1.9, dt * 1.9);
@@ -2310,12 +2381,13 @@
       const rate = target === 0 ? 2.4 : 3.2;
       S.rudder += clamp(target - S.rudder, -rate * dt, rate * dt);
     }
-    // speed
-    const sailPower = S.sailOpen ? RT.windSpeed * 0.5 : 0;
+    // speed — 레버가 가운데 0(정지)이면 엔진·돛 추진을 끊어 미끄러지듯 멈춥니다 (자동차 기어처럼)
+    const driving = S.gear !== 0;
+    const sailPower = (S.sailOpen && driving) ? RT.windSpeed * 0.5 : 0;
     const enginePower = S.throttle * 3.3;
     const weak = (S.water <= 0.5 || S.food <= 0.5) ? 0.72 : 1;
-    let targetSpeed = S.anchor ? 0 : (S.throttle < 0 ? S.throttle * 4.2 : (sailPower + enginePower)) * weak;
-    const resp = S.anchor ? 2.4 : (S.throttle < 0 ? 1.6 : (targetSpeed * S.speed < 0 ? 1.2 : 0.6));
+    let targetSpeed = (S.anchor || !driving) ? 0 : (S.throttle < 0 ? S.throttle * 4.2 : (sailPower + enginePower)) * weak;
+    const resp = S.anchor ? 2.4 : ((!driving) ? 1.35 : (S.throttle < 0 ? 1.6 : (targetSpeed * S.speed < 0 ? 1.2 : 0.6)));
     if (RT.piCine.active) {
       // the yacht eases to a hush while the glowing whale leaps beside it
       S.speed += (0 - S.speed) * Math.min(1, dt * 2.2);
@@ -2513,11 +2585,11 @@
       else if (k === 'arrowright' || k === 'd') { RT.keys.right = true; if (S.phase === 'sail' || S.phase === 'island') e.preventDefault(); }
       else if (k === 'w' || k === 'arrowup') {
         if (S.phase === 'island') { ISLAND.keys.f = true; e.preventDefault(); }
-        else if (S.phase === 'sail' && !e.repeat) { setGear(Math.min(3, Math.max(1, (S.gear | 0) + 1))); }
+        else if (S.phase === 'sail' && !e.repeat) { e.preventDefault(); gearStep(1); }
       }
       else if (k === 's' || k === 'arrowdown') {
         if (S.phase === 'island') { ISLAND.keys.b = true; e.preventDefault(); }
-        else if (S.phase === 'sail' && !e.repeat) { setGear(Math.max(-1, (S.gear | 0) - 1)); }
+        else if (S.phase === 'sail' && !e.repeat) { e.preventDefault(); gearStep(-1); }
       }
       else if (e.code === 'Space' || k === ' ') {
         if (S.phase === 'fishing') { e.preventDefault(); if (!e.repeat) fishHit(); }
@@ -2540,8 +2612,6 @@
     btnContinue.addEventListener('click', () => { initAudio(); SFX.click(); startVoyage(false); });
     btnSound.addEventListener('click', toggleSound);
     btnAnchor.addEventListener('click', toggleAnchor);
-    btnFwd.addEventListener('click', toggleFwd);
-    btnRev.addEventListener('click', toggleRev);
     btnMenu.addEventListener('click', () => { initAudio(); SFX.click(); setDrawer(!drawerOpen); });
     btnSail.addEventListener('click', () => { toggleSail(); closeDrawer(); });
     btnTime.addEventListener('click', () => { initAudio(); SFX.click(); S.dayIdx = (S.dayIdx + 1) % 3; onTimeChange(); closeDrawer(); });
@@ -2580,9 +2650,6 @@
     btnVictoryReport.addEventListener('click', () => { openVictoryReport(); });
     btnBackBoat.addEventListener('click', () => { exitIsland(); });
     btnIslandAction.addEventListener('click', () => { islandSpotUse(); });
-
-    // speed gear bar
-    gearTrack.addEventListener('click', e => { const b = e.target.closest('.gear-btn'); if (b) { initAudio(); setGear(+b.dataset.gear); } });
 
     // island walk pad (press & hold)
     $$('.pad-btn', islandPad).forEach(b => {
@@ -2704,7 +2771,7 @@
     sheetTitle.hidden = false; sheetArrival.hidden = true; sheetVictory.hidden = true; sheetCoast.hidden = true; sheetLife.hidden = true; bigModal.hidden = true;
     renderHud();
 
-    bindLook(); bindWheel(); bindKeys(); bindButtons();
+    bindLook(); bindWheel(); bindThrottle(); bindKeys(); bindButtons();
     window.addEventListener('pagehide', save);
     document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
@@ -2717,7 +2784,7 @@
     const tgt = currentTarget();
     return {
       ready: RT.ready, phase: S.phase, camMode: RT.camMode,
-      x: +S.x.toFixed(2), z: +S.z.toFixed(2), heading: +S.heading.toFixed(2), speed: +S.speed.toFixed(2), throttle: +S.throttle.toFixed(2), gear: S.gear, anchor: S.anchor, sailOpen: S.sailOpen, rudder: +S.rudder.toFixed(3),
+      x: +S.x.toFixed(2), z: +S.z.toFixed(2), heading: +S.heading.toFixed(2), speed: +S.speed.toFixed(2), throttle: +S.throttle.toFixed(2), gear: S.gear, gearLabel: GEAR_LABEL[String(S.gear)] || '', anchor: S.anchor, sailOpen: S.sailOpen, rudder: +S.rudder.toFixed(3),
       islandDone: JSON.parse(JSON.stringify(S.islandDone)), conquered: conqueredCount(), hints: Object.assign({}, S.hints),
       island: S.phase === 'island' && ISLAND.portId ? {
         portId: ISLAND.portId, x: +ISLAND.x.toFixed(2), z: +ISLAND.z.toFixed(2), yaw: +ISLAND.yaw.toFixed(3), pitch: +ISLAND.pitch.toFixed(3),
@@ -2753,7 +2820,13 @@
       continue() { startVoyage(false); },
       teleport(x, z, heading) { S.x = x; S.z = z; if (heading != null) S.heading = wrap360(heading); S.speed = 0; S.throttle = 0; RT.wake = []; W.blendCam(0.01); },
       setDay(idx, instant) { setDayIdx(idx, instant); },
-      anchor: toggleAnchor, fwd: toggleFwd, rev: toggleRev, sail: toggleSail,
+      anchor: toggleAnchor, gearUp() { gearStep(1); }, gearDown() { gearStep(-1); }, sail: toggleSail,
+      throttleUi() {
+        return {
+          gear: S.gear, label: GEAR_LABEL[String(S.gear)] || '', knobTop: thrKnob.style.top,
+          notches: $$('.thr-notch', thrRows).map(b => ({ gear: +b.dataset.gear, on: b.classList.contains('on'), checked: b.getAttribute('aria-checked'), text: b.textContent.trim() })),
+        };
+      },
       piWhale: triggerPiWhale,
       piInfo: () => W.breachInfo(),
       freeze(v) { RT.freeze = !!v; },

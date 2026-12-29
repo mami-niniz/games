@@ -6,7 +6,7 @@
   <title>요트로 세계여행 · 3D</title>
   <meta name="description" content="제주항에서 성산포, 추자도까지 — 360° 1인칭 3D 요트 항해, 낚시, 수영, 밤바다 힐링">
   <meta name="theme-color" content="#0e3b46">
-  <link rel="stylesheet" href="styles.css?v=20261229-9">
+  <link rel="stylesheet" href="styles.css?v=20261229-10">
 </head>
 <body>
 <div class="page">
@@ -74,21 +74,21 @@
           <button class="land-btn" id="btnLand" type="button"><span class="ic">🏝️</span><span id="landLabel">섬 내리기</span></button>
           <button class="land-mini" id="btnVictoryReport" type="button" hidden>🎉 1구간 완주 보기</button>
         </div>
+        <div class="throttle" id="throttle" role="radiogroup" aria-label="수직 기어 레버 — 전진 빠름 · 전진 보통 · 정지 · 후진 보통 · 후진 빠름" data-gear="0">
+          <div class="thr-head" aria-hidden="true"><span class="thr-ico">⚙</span><span>기어</span></div>
+          <div class="thr-rail" id="thrRail">
+            <div class="thr-rows" id="thrRows">
+              <div class="thr-knob" id="thrKnob" aria-hidden="true"><i></i></div>
+              <button class="thr-notch" type="button" data-gear="2" role="radio" aria-checked="false"><i class="thr-tick"></i><span>전진 빠름</span></button>
+              <button class="thr-notch" type="button" data-gear="1" role="radio" aria-checked="false"><i class="thr-tick"></i><span>전진 보통</span></button>
+              <button class="thr-notch on" type="button" data-gear="0" role="radio" aria-checked="true"><i class="thr-tick"></i><span>정지</span></button>
+              <button class="thr-notch" type="button" data-gear="-1" role="radio" aria-checked="false"><i class="thr-tick"></i><span>후진 보통</span></button>
+              <button class="thr-notch" type="button" data-gear="-2" role="radio" aria-checked="false"><i class="thr-tick"></i><span>후진 빠름</span></button>
+            </div>
+          </div>
+        </div>
         <div class="mini-grid">
           <button class="mini" id="btnAnchor" type="button" aria-pressed="false"><span class="ic">⚓</span><span>닻</span></button>
-          <button class="mini" id="btnRev" type="button" aria-pressed="false"><span class="ic">◀</span><span>후진</span></button>
-          <button class="mini" id="btnFwd" type="button" aria-pressed="false"><span class="ic">▶</span><span>전진</span></button>
-        </div>
-      </div>
-
-      <div class="gear-bar" id="gearBar" role="radiogroup" aria-label="속도 조절계 — 후진 · 정지 · 저속 · 보통 · 쾌속">
-        <span class="gear-title">🚀 속도</span>
-        <div class="gear-track" id="gearTrack">
-          <button class="gear-btn" data-gear="-1" type="button" role="radio" aria-checked="false">후진</button>
-          <button class="gear-btn on" data-gear="0" type="button" role="radio" aria-checked="true">정지</button>
-          <button class="gear-btn" data-gear="1" type="button" role="radio" aria-checked="false">저속</button>
-          <button class="gear-btn" data-gear="2" type="button" role="radio" aria-checked="false">보통</button>
-          <button class="gear-btn" data-gear="3" type="button" role="radio" aria-checked="false">쾌속</button>
         </div>
       </div>
 
@@ -349,7 +349,7 @@
 
 <script src="vendor/three.min.js?v=20261229-2"></script>
 <script src="vendor/GLTFLoader.js?v=20261229-2"></script>
-<script src="world.js?v=20261229-9"></script>
-<script src="app.js?v=20261229-9"></script>
+<script src="world.js?v=20261229-10"></script>
+<script src="app.js?v=20261229-10"></script>
 </body>
 </html>
