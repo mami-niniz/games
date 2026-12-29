@@ -107,7 +107,7 @@
 
   /* ---------------------------------------------------------------- asset cache-busting + CC0 GLB helpers */
   // Cache-busting query so phone Chrome always fetches the fresh build on a single refresh.
-  const ASSET_V = '20261229-2';
+  const ASSET_V = '20261229-7';
   const assetUrl = (p) => p + '?v=' + ASSET_V;
 
   // linear THREE.Color -> soft matte Ghibli pastel (slightly desaturated, lifted, warm-tinted)
@@ -763,7 +763,7 @@
     /* ---------- CC0 GLB model loading (async, graceful fallback to procedural meshes) ---------- */
     const GLB = {
       models: {}, pending: 0, loaded: 0, failed: [],
-      fishReady: false, treeReady: false, boatReady: false,
+      fishReady: false, treeReady: false, boatReady: false, whaleReady: false,
       kinds: {}, treeGeos: {}, treeMat: null, boatGeo: null, boatMat: null, boats: [], treeCount: 0, fishCount: 0,
     };
     const gltfLoader = new T.GLTFLoader();
@@ -774,6 +774,7 @@
       'palm-curved': 'low-poly-curved-palm-tree.glb', 'palm-tall': 'low-poly-tall-palm-tree.glb',
       'oak': 'low-poly-game-oak-tree.glb', 'pine': 'low-poly-game-pine-tree.glb', 'pine-round': 'low-poly-round-pine-tree.glb',
       'rowboat': 'pirate-rowboat.glb',
+      'humpback-whale': 'humpback-whale.glb',
     };
     const glbPromises = {};
     for (const key in GLB_FILES) {
@@ -925,6 +926,7 @@
     const windowMats = [];
     const beaconSprites = [];
     const beamMats = [];
+    let beamBreachDim = 1;   // lighthouse beams softly fade out while the bioluminescent breach plays
     const islandH = [];   // per-port height function
     const lighthouses = [];
 
@@ -1577,12 +1579,90 @@
       }
     }
 
-    // --- whale (sleek lofted humpback, Ghibli pastel watercolor palette) ---
+    // --- whale (sculpted CC0 humpback GLB + procedural lofted fallback, Ghibli pastel watercolor palette) ---
     const whaleGroup = new T.Group(); whaleGroup.visible = false; whaleGroup.rotation.order = 'YXZ'; scene.add(whaleGroup);
     let whaleBody, whaleTail, whaleShadow, whaleSpoutY = 1.75;
     let whaleMat, whaleFinMat, whaleRimMat, whaleRimBody = null, whaleGlowLight = null;
     const whaleBellySprites = [], whaleHaloSprites = [];
     const WHALE_BODY_EMIS = new T.Color('#557591'), WHALE_FIN_EMIS = new T.Color('#6f8ea4');
+    // ---- sculpted humpback state (mint.gg CC0 1.0 Universal — humpback-whale.glb) ----
+    const WHALE_LEN = 12.0;                              // heroic humpback length in metres
+    const WHALE_GLB_EMIS = new T.Color('#233c52');
+    const whaleProcParts = [];                           // procedural lofted parts -> hidden once the sculpt arrives
+    const whaleGlbMats = [];
+    let whaleGlbReady = false;
+    const whaleGlbBio = {
+      uBio: { value: 0 }, uBioCol: { value: new T.Color('#3ff6ff') }, uBioCol2: { value: new T.Color('#9a6bff') },
+      uRimInt: { value: 0 }, uTailWave: { value: 0 }, uTailAmp: { value: 0.15 },
+    };
+    // razor-tight additive fresnel shell built from the exact sculpted geometry (never a mismatched ellipsoid)
+    const whaleGlbRimMat = new T.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, side: T.BackSide,
+      uniforms: {
+        uColA: whaleGlbBio.uBioCol, uColB: whaleGlbBio.uBioCol2, uInt: whaleGlbBio.uRimInt,
+        uTailWave: whaleGlbBio.uTailWave, uTailAmp: whaleGlbBio.uTailAmp,
+      },
+      vertexShader: `uniform float uTailWave; uniform float uTailAmp; varying vec3 vN; varying vec3 vV; varying vec3 vP;
+        void main(){
+          vec3 p = position;
+          float tailW = smoothstep(-0.26, -0.90, position.z);
+          p.y += sin(uTailWave - position.z * 5.2) * tailW * tailW * uTailAmp;
+          p.x += sin(uTailWave * 0.5 - position.z * 2.4) * tailW * 0.022;
+          p += normalize(normal) * 0.016;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vP = position;
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `uniform vec3 uColA; uniform vec3 uColB; uniform float uInt; varying vec3 vN; varying vec3 vV; varying vec3 vP;
+        void main(){
+          float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2);
+          float belly = smoothstep(0.28, -0.42, vP.y);
+          vec3 c = mix(uColA, uColB, clamp(belly * 0.6 + 0.22 * sin(vP.z * 2.4 + vV.x * 3.0), 0.0, 1.0));
+          float a = rim * uInt;
+          gl_FragColor = vec4(c * a, 1.0);
+          #include <tonemapping_fragment>
+          #include <encodings_fragment>
+        }`,
+    });
+    function applyWhaleBio(material) {
+      // inject localized bioluminescence into the standard PBR material: dark dorsal stays sculpted,
+      // white throat grooves / scalloped flipper edges / fresnel silhouette ignite with the Life-of-Pi glow
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.uBio = whaleGlbBio.uBio;
+        shader.uniforms.uBioCol = whaleGlbBio.uBioCol;
+        shader.uniforms.uBioCol2 = whaleGlbBio.uBioCol2;
+        shader.uniforms.uTailWave = whaleGlbBio.uTailWave;
+        shader.uniforms.uTailAmp = whaleGlbBio.uTailAmp;
+        shader.vertexShader = `uniform float uTailWave; uniform float uTailAmp;
+          varying vec3 vBioPos; varying vec3 vBioN; varying vec3 vBioV;
+          ` + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          {
+            float tailW = smoothstep(-0.26, -0.90, position.z);
+            transformed.y += sin(uTailWave - position.z * 5.2) * tailW * tailW * uTailAmp;
+            transformed.x += sin(uTailWave * 0.5 - position.z * 2.4) * tailW * 0.022;
+            vBioPos = position;
+            vBioN = normalize(normalMatrix * normal);
+            vBioV = normalize(-(modelViewMatrix * vec4(transformed, 1.0)).xyz);
+          }`);
+        shader.fragmentShader = `uniform float uBio; uniform vec3 uBioCol; uniform vec3 uBioCol2;
+          varying vec3 vBioPos; varying vec3 vBioN; varying vec3 vBioV;
+          ` + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          {
+            float bioLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+            vec3 bn = normalize(vBioN);
+            vec3 bv = normalize(vBioV);
+            float rim = pow(1.0 - clamp(abs(dot(bn, bv)), 0.0, 1.0), 2.35);
+            float dorsal = smoothstep(-0.05, 0.62, bn.y);
+            float ventral = smoothstep(0.18, -0.42, vBioPos.y);
+            float whiteMask = smoothstep(0.34, 0.86, bioLum);
+            float throat = whiteMask * ventral * smoothstep(-0.15, 0.25, vBioPos.z) * (1.0 - smoothstep(0.78, 0.96, vBioPos.z));
+            vec3 bioC = mix(uBioCol, uBioCol2, clamp(whiteMask * 0.5 + throat * 0.5 + 0.18 * sin(vBioPos.z * 7.0 + vBioV.x * 3.0), 0.0, 1.0));
+            float amt = uBio * (rim * 1.45 + whiteMask * 0.46 + throat * 0.85 + ventral * 0.16 - dorsal * 0.22);
+            totalEmissiveRadiance += bioC * max(amt, 0.0);
+          }`);
+      };
+      material.customProgramCacheKey = () => 'yw-whale-bio-v1';
+    }
     {
       const W_TOP = new T.Color('#42607f'), W_SIDE = new T.Color('#6f8ca4'), W_BELLY = new T.Color('#e6ecee'), W_CREAM = new T.Color('#f4ecd8');
       whaleMat = new T.MeshStandardMaterial({
@@ -1693,8 +1773,8 @@
             nrm.setXYZ(a, nx / l, ny / l, nz / l); nrm.setXYZ(b, nx / l, ny / l, nz / l);
           }
         }
-        whaleBody = new T.Mesh(bg, whaleMat); whaleBody.frustumCulled = false; whaleGroup.add(whaleBody);
-        whaleRimBody = new T.Mesh(bg, whaleRimMat); whaleRimBody.scale.setScalar(1.05); whaleRimBody.frustumCulled = false; whaleRimBody.renderOrder = 24; whaleGroup.add(whaleRimBody);
+        whaleBody = new T.Mesh(bg, whaleMat); whaleBody.frustumCulled = false; whaleGroup.add(whaleBody); whaleProcParts.push(whaleBody);
+        whaleRimBody = new T.Mesh(bg, whaleRimMat); whaleRimBody.scale.setScalar(1.05); whaleRimBody.frustumCulled = false; whaleRimBody.renderOrder = 24; whaleGroup.add(whaleRimBody); whaleProcParts.push(whaleRimBody);
       }
 
       // ---- small hooked dorsal fin on a gentle ridge ----
@@ -1714,7 +1794,7 @@
           ca[i * 3] = tc.r; ca[i * 3 + 1] = tc.g; ca[i * 3 + 2] = tc.b;
         }
         g.setAttribute('color', new T.BufferAttribute(ca, 3));
-        const fin = new T.Mesh(g, whaleMat); fin.position.set(0, 1.02, 0.72); whaleGroup.add(fin);
+        const fin = new T.Mesh(g, whaleMat); fin.position.set(0, 1.02, 0.72); whaleGroup.add(fin); whaleProcParts.push(fin);
       }
 
       // ---- long sweeping pectoral fins (humpback flippers) ----
@@ -1750,7 +1830,8 @@
         g.setIndex(idx); g.computeVertexNormals();
         const m = new T.Mesh(g, whaleFinMat); m.frustumCulled = false; return m;
       }
-      whaleGroup.add(buildPectoral(1)); whaleGroup.add(buildPectoral(-1));
+      const pectR = buildPectoral(1), pectL = buildPectoral(-1);
+      whaleGroup.add(pectR); whaleGroup.add(pectL); whaleProcParts.push(pectR, pectL);
 
       // ---- wide curved fluke on a pivoting peduncle ----
       whaleTail = new T.Group(); whaleTail.position.set(0, 0.06, 2.85);
@@ -1780,11 +1861,11 @@
         const fl = new T.Mesh(g, whaleMat); fl.frustumCulled = false; whaleTail.add(fl);
         const rimTail = new T.Mesh(g, whaleRimMat); rimTail.scale.setScalar(1.06); rimTail.frustumCulled = false; rimTail.renderOrder = 24; whaleTail.add(rimTail);
       }
-      whaleGroup.add(whaleTail);
+      whaleGroup.add(whaleTail); whaleProcParts.push(whaleTail);
 
       // ---- soft eyes ----
       const eyeMat = new T.MeshStandardMaterial({ color: 0x2f3f4c, roughness: 0.5, emissive: 0x22303c, emissiveIntensity: 0.3 });
-      [-1, 1].forEach((sg) => { const e = new T.Mesh(new T.SphereGeometry(0.10, 10, 8), eyeMat); e.position.set(sg * 1.10, -0.02, -4.85); whaleGroup.add(e); });
+      [-1, 1].forEach((sg) => { const e = new T.Mesh(new T.SphereGeometry(0.10, 10, 8), eyeMat); e.position.set(sg * 1.10, -0.02, -4.85); whaleGroup.add(e); whaleProcParts.push(e); });
 
       whaleShadow = new T.Mesh(new T.CircleGeometry(7, 24), new T.MeshBasicMaterial({ color: 0x061c26, transparent: true, opacity: 0.35, depthWrite: false }));
       whaleShadow.rotation.x = -Math.PI / 2; whaleShadow.position.y = 0.06; whaleShadow.scale.set(0.86, 1.55, 1); scene.add(whaleShadow); whaleShadow.visible = false;
@@ -1805,6 +1886,62 @@
       whaleGroup.userData = { spoutT: 0 };
       scene.add(whaleGroup);
     }
+
+    /* ---------- sculpted CC0 humpback whale (mint.gg · CC0 1.0 Universal — humpback-whale.glb) ---------- */
+    function setupWhaleGlb(gltf) {
+      if (whaleGlbReady || !gltf || !gltf.scene) return;
+      gltf.scene.updateMatrixWorld(true);
+      const srcMeshes = [];
+      gltf.scene.traverse((o) => { if (o.isMesh && o.geometry) srcMeshes.push(o); });
+      if (!srcMeshes.length) return;
+      const box = new T.Box3().setFromObject(gltf.scene);
+      const size = box.getSize(new T.Vector3());
+      const ctr = box.getCenter(new T.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z, 0.0001);
+      const sc = WHALE_LEN / maxDim;                       // nose-to-fluke length -> 12.8 m
+      const model = new T.Group();
+      model.name = 'humpback-sculpt';
+      // the mint.gg sculpt has its head at +Z; flip the wrapper so the nose points -Z like our breach/swim convention
+      model.rotation.y = Math.PI;
+      model.scale.setScalar(sc);
+      for (const o of srcMeshes) {
+        const srcMat = o.material || {};
+        const geo = o.geometry.clone();
+        geo.applyMatrix4(o.matrixWorld);
+        geo.translate(-ctr.x, -ctr.y, -ctr.z);             // body centre sits on the whaleGroup origin
+        geo.computeBoundingSphere();
+        const mat = new T.MeshStandardMaterial({
+          map: srcMat.map || null,
+          normalMap: srcMat.normalMap || null,
+          color: new T.Color(0xffffff),
+          roughness: 0.78, metalness: 0.0,
+          emissive: WHALE_GLB_EMIS.clone(), emissiveIntensity: 0.24,
+        });
+        if (mat.map) { mat.map.encoding = T.sRGBEncoding; mat.map.anisotropy = 4; mat.map.needsUpdate = true; }
+        if (mat.normalMap) { mat.normalMap.anisotropy = 4; }
+        applyWhaleBio(mat);
+        whaleGlbMats.push(mat);
+        const mesh = new T.Mesh(geo, mat);
+        mesh.frustumCulled = false;
+        model.add(mesh);
+        const rim = new T.Mesh(geo, whaleGlbRimMat);
+        rim.frustumCulled = false; rim.renderOrder = 24;
+        model.add(rim);
+      }
+      whaleGroup.add(model);
+      // hide the old procedural lofted body, flippers, tail and eyes — only the sculpted humpback remains
+      whaleProcParts.forEach((o) => { o.visible = false; });
+      // tune the bioluminescent halo dressing to the sculpted proportions (12.8 m body, belly around y=-1.7)
+      whaleBellySprites.forEach((s) => { s.position.y = -1.72; s.scale.multiplyScalar(1.28); });
+      whaleHaloSprites.forEach((s) => { s.scale.multiplyScalar(1.2); });
+      whaleGlowLight.position.set(0, -0.8, -1.6);
+      whaleSpoutY = 2.55;
+      whaleGlbReady = true;
+      GLB.whaleReady = true;
+      whaleGroup.userData.sculpt = true;
+      whaleGroup.userData.whaleLength = +WHALE_LEN.toFixed(1);
+    }
+    glbPromises['humpback-whale'].then((g) => { if (g) setupWhaleGlb(g); });
 
     /* ================================================================ LIFE-OF-PI HOMAGE — bioluminescent whale breach
        Original procedural cinematic (~7.5s): glowing sea halo → heroic leap wreathed in cyan/turquoise/violet light
@@ -2054,19 +2191,21 @@
 
     function emitWhaleSpray(wvx, wvy, wvz) {
       const r = Math.random();
+      const B = whaleGlbReady;                             // sculpted 12.8 m humpback proportions
       let lx, ly, lz;
-      if (r < 0.68) {
+      if (r < (B ? 0.64 : 0.68)) {
         const side = Math.random() < 0.5 ? -1 : 1;
-        lz = -5.4 + Math.random() * 8.4;
-        const bodyR = 1.22 * Math.max(0.18, 1 - Math.pow(Math.abs(lz + 1.4) / 5.4, 2));
+        const span = B ? 9.2 : 8.4, front = B ? -6.1 : -5.4, halfL = B ? 6.3 : 5.4;
+        lz = front + Math.random() * span;
+        const bodyR = (B ? 1.62 : 1.22) * Math.max(0.18, 1 - Math.pow(Math.abs(lz + (B ? 1.2 : 1.4)) / halfL, 2));
         lx = side * bodyR * (0.85 + Math.random() * 0.25);
-        ly = -0.45 + Math.random() * 1.0;
-      } else if (r < 0.84) {
+        ly = (B ? -0.7 : -0.45) + Math.random() * (B ? 1.7 : 1.0);
+      } else if (r < (B ? 0.83 : 0.84)) {
         const side = Math.random() < 0.5 ? -1 : 1;
-        lx = side * (2.9 + Math.random() * 0.45); ly = -1.15 + Math.random() * 0.3; lz = -2.45 + Math.random() * 0.9;
+        lx = side * ((B ? 3.3 : 2.9) + Math.random() * (B ? 1.1 : 0.45)); ly = (B ? -1.9 : -1.15) + Math.random() * (B ? 0.7 : 0.3); lz = (B ? 0.2 : -2.45) + Math.random() * (B ? 1.9 : 0.9);
       } else {
         const side = Math.random() < 0.5 ? -1 : 1;
-        lx = side * (0.5 + Math.random() * 1.5); ly = 0.05; lz = 4.4 + Math.random() * 0.9;
+        lx = side * ((B ? 0.7 : 0.5) + Math.random() * (B ? 1.9 : 1.5)); ly = 0.05; lz = (B ? 5.2 : 4.4) + Math.random() * (B ? 1.1 : 0.9);
       }
       _bV1.set(lx, ly, lz); whaleGroup.localToWorld(_bV1);
       if (_bV1.y < 0.28) return;   // only spray the airborne parts
@@ -2101,6 +2240,15 @@
         whaleRimMat.uniforms.uColA.value.copy(_bioCol);
         whaleRimMat.uniforms.uColB.value.copy(_bioViolet).lerp(_bioCol2, 0.35 + 0.35 * Math.sin(time * 1.1));
         whaleRimMat.uniforms.uInt.value = bio * 1.15;
+        // sculpted GLB: localized bioluminescence (dark dorsal stays sculpted, white throat grooves / flipper edges / fresnel rim ignite)
+        whaleGlbBio.uBio.value = bio;
+        whaleGlbBio.uBioCol.value.copy(_bioCol);
+        whaleGlbBio.uBioCol2.value.copy(_bioViolet).lerp(_bioCol2, 0.35 + 0.35 * Math.sin(time * 1.1));
+        whaleGlbBio.uRimInt.value = bio * 0.85;
+        for (let i = 0; i < whaleGlbMats.length; i++) {
+          whaleGlbMats[i].emissive.copy(WHALE_GLB_EMIS).lerp(_bioCol, bio * 0.16);
+          whaleGlbMats[i].emissiveIntensity = 0.24 + bio * 0.10;
+        }
         for (let i = 0; i < whaleBellySprites.length; i++) {
           const s = whaleBellySprites[i];
           s.material.color.copy(i === whaleBellySprites.length - 1 ? _bioViolet : _bioCol).lerp(_bioCol2, 0.3 * Math.sin(time * 2.2 + i));
@@ -2117,6 +2265,8 @@
         whaleMat.emissive.copy(WHALE_BODY_EMIS); whaleMat.emissiveIntensity = 0.30;
         whaleFinMat.emissive.copy(WHALE_FIN_EMIS); whaleFinMat.emissiveIntensity = 0.30;
         whaleRimMat.uniforms.uInt.value = 0;
+        whaleGlbBio.uBio.value = 0; whaleGlbBio.uRimInt.value = 0;
+        for (let i = 0; i < whaleGlbMats.length; i++) { whaleGlbMats[i].emissive.copy(WHALE_GLB_EMIS); whaleGlbMats[i].emissiveIntensity = 0.24; }
         whaleBellySprites.forEach((s) => { s.material.opacity = 0; });
         whaleHaloSprites.forEach((s) => { s.material.opacity = 0; });
         whaleGlowLight.intensity = 0;
@@ -2191,6 +2341,9 @@
         whaleGroup.rotation.set(pitch, yaw, roll, 'YXZ');
         whaleTail.rotation.x = Math.sin(time * 4.4) * 0.30 - 0.12 + 0.35 * clamp(vy / 15, -0.6, 0.7);
         whaleTail.rotation.y = Math.sin(time * 3.1) * 0.06;
+        // sculpted GLB tail-flex (vertex shader): vigorous stroke through the arc, stronger on the dive
+        whaleGlbBio.uTailWave.value = time * 4.5;
+        whaleGlbBio.uTailAmp.value = 0.15 + 0.06 * clamp(vy / 15, -0.6, 0.7);
         CRE.whalePos.set(wx, wy, wz);
         whaleShadow.visible = false;
       } else {
@@ -3824,13 +3977,16 @@
         if (surfT < 9) surf = Math.sin(Math.min(1, surfT / 3.5) * Math.PI / 2) * Math.sin(Math.min(1, (9 - surfT) / 2.5) * Math.PI / 2);
         else surf = 0;
         CRE.whaleSurf = surf;
-        const y = -3.55 + surf * 5.4 + Math.sin(time * 0.5) * 0.16;
+        const y = (whaleGlbReady ? -3.25 + surf * 2.85 : -3.55 + surf * 5.4) + Math.sin(time * 0.5) * 0.16;
         whaleGroup.position.set(x, y, z);
         whaleGroup.rotation.y = -hrad + Math.PI * 0.5 + 0.35 + Math.sin(time * 0.1) * 0.1;
         whaleGroup.rotation.x = Math.sin(time * 0.62) * 0.055;
         whaleGroup.rotation.z = Math.sin(time * 0.48 + 0.6) * 0.06;
         whaleTail.rotation.x = Math.sin(time * 0.85) * 0.32 + 0.05;
         whaleTail.rotation.y = Math.sin(time * 0.85 + 1.2) * 0.07;
+        // sculpted GLB gentle tail-flex while surfacing / cruising
+        whaleGlbBio.uTailWave.value = time * 0.95 + 0.6;
+        whaleGlbBio.uTailAmp.value = 0.085 + 0.028 * Math.sin(time * 0.42);
         whaleShadow.position.set(x, 0.06, z);
         whaleShadow.material.opacity = 0.30 * (1 - surf * 0.4) * (1 - cur.night * 0.75);
         CRE.whalePos.set(x, y, z);
@@ -4181,7 +4337,9 @@
       /* night lights */
       windowMats.forEach(m => { m.opacity = cur.winGlow; });
       beaconSprites.forEach(m => { m.opacity = 0.15 + cur.beam * 1.3; });
-      beamMats.forEach(m => { m.opacity = cur.beam * 0.16; });
+      // soft-fade lighthouse beam cylinders out while the cinematic breach is active so nothing cuts across the glowing whale
+      beamBreachDim += ((BREACH.active ? 0 : 1) - beamBreachDim) * Math.min(1, dt * 5.5);
+      beamMats.forEach(m => { m.opacity = cur.beam * 0.16 * beamBreachDim; });
       lighthouses.forEach(g => { if (g.userData.beamGroup) g.userData.beamGroup.rotation.y += dt * 0.55; });
       pMat.uniforms.uNight.value = cur.night;
 
