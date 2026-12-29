@@ -1796,6 +1796,170 @@
       const ls = new T.Sprite(coastLightMat); ls.position.set(0, 4.8, 0.4); ls.scale.set(9, 9, 1); coastGroup.add(ls);
     }
 
+    // --- Life of Pi bioluminescent night creatures (visible from deck AND underwater at night) ---
+    const nightBioGroup = new T.Group(); nightBioGroup.visible = false; scene.add(nightBioGroup);
+    const glowSquids = [];
+    const combJellies = [];
+    {
+      const bioColor = new T.Color();
+      // 8 sleek firefly squids with diamond fins, waving tentacles, twinkling photophore dots
+      for (let i = 0; i < 8; i++) {
+        const g = new T.Group();
+        const bodyMat = new T.MeshBasicMaterial({
+          color: 0x5ff0ff, transparent: true, opacity: 0.78,
+          depthWrite: false, blending: T.AdditiveBlending, fog: false,
+        });
+        const finMat = new T.MeshBasicMaterial({
+          color: 0xbe8aff, transparent: true, opacity: 0.62, side: T.DoubleSide,
+          depthWrite: false, blending: T.AdditiveBlending, fog: false,
+        });
+        const tentMat = new T.MeshBasicMaterial({
+          color: 0x62f2ff, transparent: true, opacity: 0.68,
+          depthWrite: false, blending: T.AdditiveBlending, fog: false,
+        });
+        const haloMat = new T.SpriteMaterial({
+          map: glowTex, color: 0x55e8ff, transparent: true, opacity: 0.55,
+          depthWrite: false, blending: T.AdditiveBlending, fog: false,
+        });
+        const mantle = new T.Mesh(new T.ConeGeometry(0.24, 1.05, 10), bodyMat);
+        mantle.rotation.x = -Math.PI / 2; mantle.position.z = -0.18; mantle.renderOrder = 25; g.add(mantle);
+        const head = new T.Mesh(new T.SphereGeometry(0.21, 10, 8), bodyMat);
+        head.scale.set(1.0, 0.78, 1.25); head.position.z = 0.28; head.renderOrder = 25; g.add(head);
+        // twin diamond mantle fins
+        const finGeo = new T.ConeGeometry(0.26, 0.48, 3);
+        const fl = new T.Mesh(finGeo, finMat); fl.rotation.set(-Math.PI / 2, 0, Math.PI / 2); fl.scale.set(0.25, 1, 1); fl.position.set(0.22, 0, -0.45); fl.renderOrder = 25; g.add(fl);
+        const fr = new T.Mesh(finGeo, finMat); fr.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); fr.scale.set(0.25, 1, 1); fr.position.set(-0.22, 0, -0.45); fr.renderOrder = 25; g.add(fr);
+        // twinkling photophore dots along mantle
+        const dots = [];
+        for (let k = 0; k < 5; k++) {
+          const dm = new T.SpriteMaterial({
+            map: glowTex, color: 0xffffff, transparent: true, opacity: 0.9,
+            depthWrite: false, blending: T.AdditiveBlending, fog: false,
+          });
+          const ds = new T.Sprite(dm);
+          ds.position.set((k % 2 ? 0.14 : -0.14), 0.13, -0.42 + k * 0.16);
+          ds.scale.set(0.28, 0.28, 1); ds.renderOrder = 26; g.add(ds);
+          dots.push({ m: dm, ph: k * 1.15 + i });
+        }
+        // waving translucent tentacles
+        const tents = [];
+        for (let t = 0; t < 6; t++) {
+          const a = (t / 6) * Math.PI * 2;
+          const tm = new T.Mesh(new T.CylinderGeometry(0.028, 0.008, 0.95 + (t % 2) * 0.28, 5), tentMat);
+          tm.rotation.x = Math.PI / 2;
+          tm.position.set(Math.cos(a) * 0.11, Math.sin(a) * 0.08, 0.85);
+          tm.renderOrder = 25; g.add(tm);
+          tents.push({ m: tm, a, ph: t * 0.8 + i });
+        }
+        const halo = new T.Sprite(haloMat); halo.scale.set(2.8, 2.8, 1); halo.renderOrder = 24; g.add(halo);
+        const sc = 0.92 + (i % 3) * 0.26;
+        g.scale.setScalar(sc);
+        nightBioGroup.add(g);
+        glowSquids.push({
+          g, bodyMat, finMat, tentMat, haloMat, dots, tents,
+          ang: (i / 8) * Math.PI * 2,
+          rad: 6.2 + (i % 3) * 2.9,
+          spd: 0.24 + (i % 4) * 0.06,
+          ph: i * 1.4,
+          hueOff: i * 0.13,
+          depthDeck: -0.25 - (i % 3) * 0.22,
+          depthSwim: -1.4 - (i % 3) * 1.1,
+          dir: i % 2 === 0 ? 1 : -1,
+        });
+      }
+      // 5 iridescent rainbow comb jellies (pulsing neon-pastel comb rows)
+      for (let i = 0; i < 5; i++) {
+        const g = new T.Group();
+        const bellMat = new T.MeshBasicMaterial({
+          color: 0x8be9ff, transparent: true, opacity: 0.26,
+          depthWrite: false, blending: T.AdditiveBlending, fog: false,
+        });
+        const bell = new T.Mesh(new T.SphereGeometry(0.46, 14, 10), bellMat);
+        bell.scale.set(0.88, 1.25, 0.88); bell.renderOrder = 25; g.add(bell);
+        const rows = [];
+        for (let r = 0; r < 4; r++) {
+          const rm = new T.MeshBasicMaterial({
+            color: 0xff80ff, transparent: true, opacity: 0.82,
+            depthWrite: false, blending: T.AdditiveBlending, fog: false,
+          });
+          const rib = new T.Mesh(new T.TorusGeometry(0.41, 0.032, 6, 18, Math.PI * 0.82), rm);
+          rib.rotation.set(0, (r * Math.PI) / 4, Math.PI * 0.09);
+          rib.scale.set(1, 1.2, 1); rib.renderOrder = 26; g.add(rib);
+          rows.push({ m: rm, ph: r * 0.4 + i });
+        }
+        const haloMat = new T.SpriteMaterial({
+          map: glowTex, color: 0xff8af0, transparent: true, opacity: 0.45,
+          depthWrite: false, blending: T.AdditiveBlending, fog: false,
+        });
+        const halo = new T.Sprite(haloMat); halo.scale.set(2.4, 2.4, 1); halo.renderOrder = 24; g.add(halo);
+        nightBioGroup.add(g);
+        combJellies.push({
+          g, bell, bellMat, rows, haloMat,
+          ang: (i / 5) * Math.PI * 2 + 0.4,
+          rad: 5.5 + (i % 3) * 3.1,
+          ph: i * 1.9,
+          hueOff: i * 0.21,
+          depthDeck: -0.22 - (i % 2) * 0.28,
+          depthSwim: -1.1 - (i % 3) * 1.25,
+        });
+      }
+      function updateNightBioColors(t, alpha, bpos, isSwim) {
+        glowSquids.forEach((sq) => {
+          const a = sq.ang + t * sq.spd * sq.dir;
+          const x = bpos.x + Math.cos(a) * sq.rad + Math.sin(t * 0.7 + sq.ph) * 0.8;
+          const z = bpos.z + Math.sin(a) * sq.rad + Math.cos(t * 0.6 + sq.ph) * 0.8;
+          const yBase = isSwim ? sq.depthSwim : waveY(x, z, t) + sq.depthDeck;
+          sq.g.position.set(x, yBase + Math.sin(t * 1.4 + sq.ph) * 0.22, z);
+          // face forward along circular swim tangent
+          const dx = -Math.sin(a) * sq.dir, dz = Math.cos(a) * sq.dir;
+          sq.g.rotation.order = 'YXZ';
+          sq.g.rotation.y = Math.atan2(-dx, -dz);
+          sq.g.rotation.x = Math.sin(t * 1.6 + sq.ph) * 0.14;
+          // shimmering cyan -> orchid -> sapphire -> pearl-pink cycle
+          const h1 = (0.50 + Math.sin(t * 0.55 + sq.hueOff * 6.28) * 0.18 + 1) % 1;
+          const h2 = (h1 + 0.28) % 1;
+          bioColor.setHSL(h1, 0.92, 0.68);
+          sq.bodyMat.color.copy(bioColor); sq.bodyMat.opacity = 0.76 * alpha;
+          sq.tentMat.color.copy(bioColor); sq.tentMat.opacity = 0.68 * alpha;
+          bioColor.setHSL(h2, 0.95, 0.72);
+          sq.finMat.color.copy(bioColor); sq.finMat.opacity = 0.66 * alpha;
+          sq.haloMat.color.copy(bioColor); sq.haloMat.opacity = (0.38 + 0.22 * Math.sin(t * 3.1 + sq.ph)) * alpha;
+          sq.dots.forEach((d) => {
+            const tw = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 5.2 + d.ph), 2);
+            d.m.opacity = tw * alpha;
+            bioColor.setHSL((h1 + 0.12 + d.ph * 0.05) % 1, 0.95, 0.80);
+            d.m.color.copy(bioColor);
+          });
+          sq.tents.forEach((tn) => {
+            tn.m.rotation.z = Math.sin(t * 3.6 + tn.ph) * 0.28;
+            tn.m.rotation.x = Math.PI / 2 + Math.cos(t * 3.1 + tn.ph) * 0.22;
+          });
+        });
+        combJellies.forEach((cj) => {
+          const a = cj.ang + t * 0.14;
+          const x = bpos.x + Math.cos(a) * cj.rad;
+          const z = bpos.z + Math.sin(a) * cj.rad;
+          const yBase = isSwim ? cj.depthSwim : waveY(x, z, t) + cj.depthDeck;
+          cj.g.position.set(x, yBase + Math.sin(t * 0.9 + cj.ph) * 0.28, z);
+          cj.g.rotation.y = t * 0.35 + cj.ph;
+          cj.g.rotation.z = Math.sin(t * 0.7 + cj.ph) * 0.22;
+          const pulse = 1 + Math.sin(t * 2.0 + cj.ph) * 0.09;
+          cj.bell.scale.set(0.88 * pulse, 1.25 / pulse, 0.88 * pulse);
+          cj.bellMat.opacity = 0.24 * alpha;
+          cj.rows.forEach((r, idx) => {
+            const rh = (t * 0.28 + cj.hueOff + idx * 0.19) % 1;
+            bioColor.setHSL(rh, 0.95, 0.70);
+            r.m.color.copy(bioColor);
+            r.m.opacity = (0.58 + 0.36 * Math.sin(t * 4.2 + r.ph)) * alpha;
+          });
+          bioColor.setHSL((t * 0.22 + cj.hueOff) % 1, 0.92, 0.70);
+          cj.haloMat.color.copy(bioColor);
+          cj.haloMat.opacity = (0.34 + 0.18 * Math.sin(t * 2.4 + cj.ph)) * alpha;
+        });
+      }
+      nightBioGroup.userData.update = updateNightBioColors;
+    }
+
     // --- sea turtle + reef garden (underwater) ---
     const reefGroup = new T.Group(); reefGroup.visible = false; scene.add(reefGroup);
     let turtle, turtleParts, jellyGroups = [], jellyMats = [], kelpTimeU = { value: 0 }, sandUni = null,
@@ -3569,6 +3733,13 @@
 
       /* flight & creatures */
       updateCreatures(dt, time, st, boatPos, boatQuat);
+      {
+        const bioAlpha = smooth(0.32, 0.78, cur.night);
+        nightBioGroup.visible = bioAlpha > 0.02;
+        if (nightBioGroup.visible && nightBioGroup.userData.update) {
+          nightBioGroup.userData.update(time, bioAlpha, boatPos, st.phase === 'swim');
+        }
+      }
       updateParticles(dt, time);
 
       /* ---------- camera pose ---------- */
