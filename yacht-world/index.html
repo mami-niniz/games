@@ -6,7 +6,7 @@
   <title>요트로 세계여행 · 3D</title>
   <meta name="description" content="제주항에서 성산포, 추자도까지 — 360° 1인칭 3D 요트 항해, 낚시, 수영, 밤바다 힐링">
   <meta name="theme-color" content="#0e3b46">
-  <link rel="stylesheet" href="styles.css?v=20261229-7">
+  <link rel="stylesheet" href="styles.css?v=20261229-8">
 </head>
 <body>
 <div class="page">
@@ -62,6 +62,7 @@
     <div class="eventbar" id="eventBar" hidden>
       <span class="ev-text" id="evText"></span>
       <button class="ev-btn" id="evBtn" type="button" hidden></button>
+      <span class="ev-choices" id="evChoices"></span>
     </div>
 
     <button class="recenter" id="btnRecenter" type="button" hidden>🎯 시선 정면</button>
@@ -69,10 +70,25 @@
     <!-- ============ SAILING CONTROLS (decluttered: compact left · big helm · quick action + menu drawer right) ============ -->
     <section class="hud hud-sail" id="hudSail" aria-label="항해 조작">
       <div class="ctl-bl">
+        <div class="dock-cta" id="dockCta" hidden>
+          <button class="land-btn" id="btnLand" type="button"><span class="ic">🏝️</span><span id="landLabel">섬 내리기</span></button>
+          <button class="land-mini" id="btnVictoryReport" type="button" hidden>🎉 1구간 완주 보기</button>
+        </div>
         <div class="mini-grid">
           <button class="mini" id="btnAnchor" type="button" aria-pressed="false"><span class="ic">⚓</span><span>닻</span></button>
           <button class="mini" id="btnRev" type="button" aria-pressed="false"><span class="ic">◀</span><span>후진</span></button>
           <button class="mini" id="btnFwd" type="button" aria-pressed="false"><span class="ic">▶</span><span>전진</span></button>
+        </div>
+      </div>
+
+      <div class="gear-bar" id="gearBar" role="radiogroup" aria-label="속도 조절계 — 후진 · 정지 · 저속 · 보통 · 쾌속">
+        <span class="gear-title">🚀 속도</span>
+        <div class="gear-track" id="gearTrack">
+          <button class="gear-btn" data-gear="-1" type="button" role="radio" aria-checked="false">후진</button>
+          <button class="gear-btn on" data-gear="0" type="button" role="radio" aria-checked="true">정지</button>
+          <button class="gear-btn" data-gear="1" type="button" role="radio" aria-checked="false">저속</button>
+          <button class="gear-btn" data-gear="2" type="button" role="radio" aria-checked="false">보통</button>
+          <button class="gear-btn" data-gear="3" type="button" role="radio" aria-checked="false">쾌속</button>
         </div>
       </div>
 
@@ -127,7 +143,7 @@
           <button class="pill" id="btnSound" type="button" aria-pressed="true"><span class="ic" id="soundIcon">🔊</span><span>소리</span></button>
         </div>
         <div class="br-quick">
-          <button class="pill accent" id="btnSail" type="button" aria-pressed="true"><span class="ic">⛵</span><span id="sailLabel">돛 접기</span></button>
+          <button class="pill accent" id="btnSail" type="button" aria-pressed="true"><span class="ic">⛵</span><span id="sailLabel">돛</span></button>
           <button class="pill menu-toggle" id="btnMenu" type="button" aria-expanded="false" aria-controls="sailDrawer"><span class="ic" id="menuIcon">☰</span><span id="menuLabel">메뉴</span></button>
         </div>
       </div>
@@ -185,6 +201,27 @@
       </div>
     </section>
 
+    <!-- ============ ISLAND WALK HUD ============ -->
+    <section class="hud hud-island" id="hudIsland" hidden aria-label="섬 산책">
+      <div class="island-top">
+        <span class="island-chip" id="islandChip">🏝️ 제주항 탐험 0/4</span>
+        <span class="island-coord" id="islandCoord">33.5240°N, 126.5430°E</span>
+      </div>
+      <div class="island-hint" id="islandHint">화면을 드래그해 360° 둘러보기 · 좌하단 패드로 걸어 다녀요</div>
+      <div class="island-near" id="islandNear" hidden></div>
+      <div class="island-cine" id="islandCine" hidden></div>
+      <div class="island-pad" id="islandPad" aria-label="걷기 패드">
+        <button class="pad-btn pad-up" data-move="f" type="button" aria-label="앞으로 걷기">▲</button>
+        <button class="pad-btn pad-left" data-move="l" type="button" aria-label="왼쪽으로 걷기">◀</button>
+        <button class="pad-btn pad-right" data-move="r" type="button" aria-label="오른쪽으로 걷기">▶</button>
+        <button class="pad-btn pad-down" data-move="b" type="button" aria-label="뒤로 걷기">▼</button>
+      </div>
+      <div class="island-actions">
+        <button class="island-act" id="btnIslandAction" type="button" hidden>💧 식수 보급</button>
+        <button class="island-back" id="btnBackBoat" type="button"><span class="ic">⛵</span><span>배로 돌아가기</span></button>
+      </div>
+    </section>
+
     <!-- toasts & reef warning & hint -->
     <div class="toasts" id="toasts" aria-live="polite"></div>
     <div class="reef" id="reefWarn" hidden>
@@ -220,7 +257,9 @@
         <p class="lede" id="arriveLede"></p>
         <div class="chips-row" id="arriveChips"></div>
         <div class="next-leg" id="nextLeg"></div>
-        <button class="cta" id="btnNextLeg" type="button">추자도로 출항</button>
+        <button class="cta" id="btnArriveLand" type="button">🏝️ 섬에 내려 둘러보기</button>
+        <button class="cta ghost" id="btnNextLeg" type="button">추자도로 출항</button>
+        <button class="cta ghost" id="btnArriveVictory" type="button" hidden>🎉 1구간 완주 보기</button>
       </div>
     </div>
 
@@ -233,6 +272,7 @@
         <p class="lede">제주항 → 성산포 → 추자도, 42해리를 1인칭으로 항해했습니다.</p>
         <div class="stats" id="victoryStats"></div>
         <button class="cta" id="btnSailAgain" type="button">다시 항해하기</button>
+        <button class="cta ghost" id="btnVictoryLand" type="button">🏝️ 추자도 다시 내리기</button>
         <button class="cta ghost" id="btnVictoryMap" type="button">항해 지도 보기</button>
       </div>
     </div>
@@ -309,7 +349,7 @@
 
 <script src="vendor/three.min.js?v=20261229-2"></script>
 <script src="vendor/GLTFLoader.js?v=20261229-2"></script>
-<script src="world.js?v=20261229-7"></script>
-<script src="app.js?v=20261229-7"></script>
+<script src="world.js?v=20261229-8"></script>
+<script src="app.js?v=20261229-8"></script>
 </body>
 </html>

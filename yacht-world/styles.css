@@ -556,3 +556,156 @@ button:active { transform: translateY(1px); }
   .eventbar { top: calc(var(--safe-top) + 112px); }
   .recenter { top: calc(var(--safe-top) + 86px); }
 }
+
+/* =========================================================
+   v20261229-8 — 섬 상륙 1인칭 산책 · 빈티지 정복 지도 · 속도 조절계 · 스마트 안내
+   ========================================================= */
+
+/* ---------- sail bottom-left stack: dock CTA above the mini-grid ---------- */
+.hud-sail .ctl-bl { flex-direction: column; align-items: flex-start; gap: 6px; }
+.dock-cta { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.land-btn {
+  min-height: 44px; padding: 0 13px; border-radius: 16px; display: flex; align-items: center; gap: 5px;
+  background: linear-gradient(180deg, #ffb066, var(--orange)); color: #fff; font-size: 12.5px; font-weight: 800; white-space: nowrap;
+  border: 2px solid rgba(255, 247, 233, .85);
+  box-shadow: 0 10px 20px -8px rgba(207, 90, 31, .85), 0 0 0 4px rgba(255, 155, 84, .22);
+  animation: landPulse 1.5s ease-in-out infinite;
+}
+.land-btn .ic { font-size: 15px; }
+@keyframes landPulse {
+  0%, 100% { box-shadow: 0 10px 20px -8px rgba(207, 90, 31, .85), 0 0 0 3px rgba(255, 155, 84, .20); }
+  50% { box-shadow: 0 12px 24px -8px rgba(207, 90, 31, .95), 0 0 0 8px rgba(255, 155, 84, .12); }
+}
+.land-mini {
+  min-height: 34px; padding: 0 11px; border-radius: 13px; background: rgba(255, 249, 239, .9); border: 1.5px solid #f0c693;
+  color: #9c4515; font-size: 11px; font-weight: 800; white-space: nowrap; box-shadow: var(--shadow);
+}
+
+/* ---------- throttle / gear bar (후진 ↔ 정지 ↔ 저속 ↔ 보통 ↔ 쾌속) ---------- */
+.gear-bar {
+  position: absolute; left: 50%; bottom: calc(142px + var(--safe-bottom)); transform: translateX(-50%);
+  z-index: 22; pointer-events: auto; display: flex; align-items: center; gap: 5px;
+  padding: 4px 6px 4px 9px; border-radius: 20px;
+  background: rgba(255, 251, 244, .90); border: 1px solid var(--line);
+  box-shadow: 0 10px 22px -12px rgba(8, 34, 44, .65); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.gear-title { font-size: 9.5px; font-weight: 800; color: var(--ink-soft); white-space: nowrap; letter-spacing: -0.2px; }
+.gear-track { display: flex; gap: 3px; }
+.gear-btn {
+  min-width: 40px; height: 34px; padding: 0 7px; border-radius: 13px; font-size: 10.5px; font-weight: 800;
+  color: var(--ink); background: #fff7ea; border: 1px solid #ecdfcb; white-space: nowrap;
+  transition: background .15s, color .15s, transform .1s;
+}
+.gear-btn:active { transform: scale(.94); }
+.gear-btn.on { background: linear-gradient(180deg, #ff9147, var(--orange)); color: #fff; border-color: transparent; box-shadow: 0 3px 8px -3px rgba(207, 90, 31, .75); }
+.gear-btn[data-gear="-1"].on { background: linear-gradient(180deg, #7fb6c9, #3f86a0); box-shadow: 0 3px 8px -3px rgba(30, 90, 110, .7); }
+.gear-btn[data-gear="3"].on { background: linear-gradient(180deg, #ff7a5c, #d84e30); }
+
+/* keep the opening hint clear of the gear bar */
+.hint { bottom: calc(198px + var(--safe-bottom)); }
+
+/* ---------- event bar with natural-choice buttons ---------- */
+.eventbar.has-choices { flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 10px 9px; max-width: min(92vw, 430px); }
+.eventbar.has-choices .ev-text { text-align: center; font-size: 12.5px; line-height: 1.4; }
+.ev-choices { display: none; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.eventbar.has-choices .ev-choices { display: flex; }
+.ev-choice { min-height: 36px; padding: 0 11px; border-radius: 13px; font-size: 11.5px; white-space: nowrap; }
+.ev-choice.ghost { background: #fff7ea; color: var(--ink); border: 1.5px solid #ecdfcb; box-shadow: none; }
+
+/* ---------- arrival sheet multiple CTAs ---------- */
+.card .cta + .cta { margin-top: 8px; }
+.card .cta.ghost[hidden] { display: none !important; }
+
+/* ---------- 1st-person island walk HUD ---------- */
+.hud-island { z-index: 26; }
+.island-top {
+  position: absolute; top: calc(var(--safe-top) + 70px); left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: none;
+}
+.island-chip {
+  background: var(--glass-strong); border: 1px solid var(--line); border-radius: 16px; padding: 5px 14px;
+  font-size: 12.5px; font-weight: 800; color: var(--ink); box-shadow: var(--shadow); white-space: nowrap;
+}
+.island-coord { font-size: 10px; font-weight: 700; color: #fff8ec; text-shadow: 0 1px 3px rgba(0, 20, 30, .8); letter-spacing: .3px; }
+.island-hint {
+  position: absolute; top: calc(var(--safe-top) + 124px); left: 50%; transform: translateX(-50%);
+  font-size: 10.5px; font-weight: 600; color: #fff8ec; text-shadow: 0 1px 3px rgba(0, 20, 30, .85); white-space: nowrap;
+  transition: opacity .6s; pointer-events: none;
+}
+.island-hint.off { opacity: 0; }
+.island-near {
+  position: absolute; left: 50%; bottom: calc(178px + var(--safe-bottom)); transform: translateX(-50%);
+  background: rgba(255, 251, 244, .95); border: 1px solid rgba(238, 122, 60, .55); border-radius: 16px;
+  padding: 5px 13px; font-size: 11.5px; font-weight: 800; color: var(--ink); box-shadow: var(--shadow); white-space: nowrap;
+}
+.island-cine {
+  position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%);
+  background: rgba(8, 28, 38, .56); color: #fff7ea; padding: 8px 18px; border-radius: 18px;
+  font-size: 13px; font-weight: 800; letter-spacing: .2px; border: 1px solid rgba(255, 255, 255, .24);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); white-space: nowrap;
+}
+.island-pad {
+  position: absolute; left: 14px; bottom: calc(18px + var(--safe-bottom)); width: 156px; height: 156px;
+  display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 6px; pointer-events: auto;
+}
+.pad-btn {
+  width: 48px; height: 48px; border-radius: 16px; background: rgba(255, 249, 239, .84); border: 1px solid var(--line);
+  box-shadow: var(--shadow); font-size: 17px; font-weight: 900; color: var(--ink);
+  display: flex; align-items: center; justify-content: center; backdrop-filter: blur(8px); touch-action: none;
+  transition: transform .08s, background .1s;
+}
+.pad-btn.on { background: linear-gradient(180deg, #ff9147, var(--orange)); color: #fff; transform: scale(.95); }
+.pad-up { grid-column: 2; grid-row: 1; }
+.pad-left { grid-column: 1; grid-row: 2; }
+.pad-right { grid-column: 3; grid-row: 2; }
+.pad-down { grid-column: 2; grid-row: 3; }
+.island-actions {
+  position: absolute; right: 12px; bottom: calc(20px + var(--safe-bottom));
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: auto;
+}
+.island-act {
+  min-height: 54px; max-width: 200px; padding: 0 17px; border-radius: 20px;
+  background: linear-gradient(180deg, #ff9147, var(--orange)); color: #fff; font-size: 13px; font-weight: 800;
+  box-shadow: 0 10px 22px -8px rgba(207, 90, 31, .88), 0 0 0 3px rgba(255, 155, 84, .22); white-space: nowrap;
+  animation: landPulse 1.5s ease-in-out infinite;
+}
+.island-back {
+  min-height: 44px; padding: 0 15px; border-radius: 18px; background: var(--glass-strong); border: 1px solid var(--line);
+  font-size: 12px; font-weight: 800; color: var(--ink); box-shadow: var(--shadow); display: flex; align-items: center; gap: 5px; white-space: nowrap;
+}
+.island-back .ic { font-size: 15px; }
+
+.stage[data-phase="island"] .instruments,
+.stage[data-phase="island"] .hint,
+.stage[data-phase="island"] .recenter,
+.stage[data-phase="island"] .eventbar { display: none; }
+.stage[data-phase="island"] .toasts { top: calc(var(--safe-top) + 150px); }
+.stage[data-phase="island"] .route-to { color: #0f7a63; }
+.stage[data-phase="swim"] .gear-bar { display: none; }
+
+/* ---------- vintage parchment map + stamp list extras ---------- */
+.map-wrap svg { border-radius: 14px; box-shadow: 0 10px 24px -14px rgba(60, 34, 10, .6); }
+.stamp-row { position: relative; }
+.stamp-row .sr-head { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.stamp-row .sr-coord { font-size: 9.5px; font-weight: 800; color: #91602f; letter-spacing: .1px; white-space: nowrap; }
+.sr-badges { display: flex; gap: 3px; margin-top: 3px; flex-wrap: wrap; }
+.sr-badge {
+  font-size: 10.5px; border-radius: 8px; padding: 1px 5px; background: #f1e6d2; color: #b3a48c; font-weight: 800; line-height: 1.45;
+}
+.sr-badge.on { background: #ffe7cb; color: #a4501c; }
+.sr-actions { display: flex; gap: 5px; margin-top: 5px; flex-wrap: wrap; }
+.sr-actions button {
+  min-height: 30px; padding: 0 10px; border-radius: 11px; font-size: 10.5px; font-weight: 800;
+  background: linear-gradient(180deg, #ff9147, var(--orange)); color: #fff; white-space: nowrap;
+}
+.sr-actions button.ghost { background: #f0e5d2; color: var(--ink); }
+.mini-stamp.x { border-color: #c0492b; color: #a83c22; background: #fff0e4; }
+.stamp-row.conquered { border-color: #e3b784; background: #fff7e8; }
+.stamp-row.conquered .sr-order { background: #c0492b; }
+.milkrun-title { color: #6b4a26; }
+
+@media (max-width: 370px) {
+  .gear-title { display: none; }
+  .gear-btn { min-width: 36px; padding: 0 5px; font-size: 10px; }
+  .island-pad { transform: scale(.9); transform-origin: bottom left; }
+}

@@ -14,6 +14,7 @@
   const DEG = Math.PI / 180;
   const wrap360 = d => ((d % 360) + 360) % 360;
   const angWrap = r => { r = (r + Math.PI) % (Math.PI * 2); if (r < 0) r += Math.PI * 2; return r - Math.PI; };
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const rand = (a, b) => a + Math.random() * (b - a);
   const randi = n => Math.floor(Math.random() * n);
   const pad2 = n => String(n).padStart(2, '0');
@@ -25,6 +26,16 @@
   PORTS[0].note = '첫 출항 · 제주 바람을 맞으며';
   PORTS[1].note = '일출봉 아래 하얀 등대에 닻을 내렸다';
   PORTS[2].note = '여울과 바위 절벽의 섬 — 42해리 완주!';
+
+  const ISLAND_KINDS = ['water', 'food', 'heal', 'photo'];
+  const ISLAND_THEME = {
+    jeju: { pal: 'sunset', cine: '🌅 노을 멍때리기…', cineShort: '🌅 해안 정자 노을', healName: '노을 명상', healToast: '🌅 해안 정자에서 노을을 바라보며 힐링 😌 -30' },
+    seongsan: { pal: 'dawn', cine: '🌅 성산일출봉 새벽을 바라보며…', cineShort: '🌅 일출 정자 새벽', healName: '일출 명상', healToast: '🌅 성산일출봉을 바라보며 힐링 😌 -30' },
+    chuja: { pal: 'sunset', cine: '🔥 모닥불 타닥타닥 · 별밤이 내려와요…', cineShort: '🔥 모닥불 별밤', healName: '모닥불 힐링', healToast: '🔥 모닥불과 별밤 속 힐링 😌 -30' },
+  };
+  const GEAR_POWER = { '-1': -1, '0': 0, '1': 0.5, '2': 1, '3': 1.6 };
+  const GEAR_NAME = { '-1': '◀ 후진', '0': '■ 정지', '1': '① 저속', '2': '② 보통', '3': '③ 쾌속' };
+  const fmtCoord = p => `${p.lat.toFixed(4)}°N, ${p.lon.toFixed(4)}°E`;
 
   const FISH = [
     { id: 'doldom', name: '제주 돌돔', rarity: 2, habitat: '제주 연안', kind: 'oval', body: '#e2543c', belly: '#ffd9a6', fin: '#bf3a26', pattern: 'bands', note: '제주 바다의 붉은 주인공' },
@@ -84,6 +95,8 @@
     ['수영', '🏊 배 옆 푸른 바다로 다이빙 — 숨 게이지가 바닥나면 자연스럽게 배로 돌아와요.'],
     ['생활', '🧭 생활에서 항해 지도·무전기 예보·요리·사진·수면을 챙겨요.'],
     ['밤바다', '🌙 밤에는 야광 물결과 별빛, 등대 불빛이 반짝여요.'],
+    ['속도 조절계', '①저속 · ②보통 · ③쾌속 기어를 눌러 속도를 바꿔요. 후진·정지는 엔진을 멈추거나 뒤로 갈 때!'],
+    ['섬 상륙 산책', '항구에서 ⚓ 닻을 내리면 🏝️ 내리기 버튼이 나타나요. 내려서 빛나는 링 4곳을 체험하면 지도에 ✕ 정복 도장이 찍혀요!'],
   ];
 
   const STORE_KEY = 'yachtWorld3D_v1';
@@ -124,6 +137,11 @@
   const rhythmPanel = $('#rhythmPanel'), rhythmTitle = $('#rhythmTitle'), rhythmCombo = $('#rhythmCombo'), rhythmTrack = $('#rhythmTrack'), rhythmZone = $('#rhythmZone'), rhythmMarker = $('#rhythmMarker'), rhythmHint = $('#rhythmHint');
   const btnBackSail = $('#btnBackSail'), btnCast = $('#btnCast');
   const swimChip = $('#swimChip'), oxVal = $('#oxVal'), oxBar = $('#oxBar'), btnBoard = $('#btnBoard'), swimHint = $('#swimHint');
+  const hudIsland = $('#hudIsland'), islandChip = $('#islandChip'), islandCoord = $('#islandCoord'), islandNear = $('#islandNear'), islandHint = $('#islandHint'), islandCine = $('#islandCine'), islandPad = $('#islandPad'), btnIslandAction = $('#btnIslandAction'), btnBackBoat = $('#btnBackBoat');
+  const dockCta = $('#dockCta'), btnLand = $('#btnLand'), landLabel = $('#landLabel'), btnVictoryReport = $('#btnVictoryReport');
+  const gearBar = $('#gearBar'), gearTrack = $('#gearTrack');
+  const evChoices = $('#evChoices');
+  const btnArriveLand = $('#btnArriveLand'), btnArriveVictory = $('#btnArriveVictory'), btnVictoryLand = $('#btnVictoryLand');
 
   /* ---------------------------------------------------------------- state */
   const S = {
@@ -132,7 +150,7 @@
     speed: 0, throttle: 0, anchor: false, sailOpen: true, rudder: 0,
     dayIdx: 0,
     water: 82, food: 64, stress: 34,
-    friends: {}, specials: {}, visited: {}, visitOrder: 0, fishStock: 0,
+    friends: {}, specials: {}, visited: {}, visitOrder: 0, fishStock: 0, gear: 0, islandDone: {}, hints: {},
     track: [], logs: [], catches: 0, attempts: 0, swims: 0, cooked: 0, photos: 0,
     clock: 17 * 60 + 20, distanceNm: 0, muted: false,
     lookYaw: 0, lookPitch: 0,
@@ -169,6 +187,15 @@
     ax: 0, az: 0, turtleMet: false, diving: true,
   };
 
+  const ISLAND = {
+    portId: null, x: 0, z: 0, yaw: 0, pitch: 0, bob: 0, walkT: 0, moving: 0,
+    move: { f: false, b: false, l: false, r: false },
+    keys: { f: false, b: false, l: false, r: false },
+    heal: { active: false, t: 0, dur: 4.6, done: false, aimYaw: 0, aimPitch: 0.08, already: false },
+    cineY: 0, night: false,
+    nearest: null, hintT: 0,
+  };
+
   /* ---------------------------------------------------------------- storage */
   function save() {
     try {
@@ -178,7 +205,7 @@
         dayIdx: S.dayIdx, friends: S.friends, specials: S.specials, visited: S.visited, visitOrder: S.visitOrder,
         fishStock: S.fishStock, track: S.track.slice(-320), logs: S.logs.slice(-70), catches: S.catches, attempts: S.attempts,
         swims: S.swims, cooked: S.cooked, photos: S.photos, clock: +S.clock.toFixed(1), distanceNm: +S.distanceNm.toFixed(2),
-        muted: S.muted, savedAt: Date.now(),
+        muted: S.muted, islandDone: S.islandDone, hints: S.hints, savedAt: Date.now(),
       };
       localStorage.setItem(STORE_KEY, JSON.stringify(data));
     } catch (e) { /* storage may be unavailable or full */ }
@@ -205,8 +232,10 @@
     S.track = Array.isArray(d.track) ? d.track : [];
     S.logs = Array.isArray(d.logs) ? d.logs : [];
     S.catches = d.catches | 0; S.attempts = d.attempts | 0; S.swims = d.swims | 0; S.cooked = d.cooked | 0; S.photos = d.photos | 0;
+    S.islandDone = (d.islandDone && typeof d.islandDone === 'object') ? d.islandDone : {};
+    S.hints = (d.hints && typeof d.hints === 'object') ? d.hints : {};
     S.clock = +d.clock || (17 * 60 + 20); S.distanceNm = +d.distanceNm || 0; S.muted = !!d.muted;
-    S.speed = 0; S.throttle = 0; S.anchor = false; S.rudder = 0; S.lookYaw = 0; S.lookPitch = 0;
+    S.speed = 0; S.throttle = 0; S.gear = 0; S.anchor = false; S.rudder = 0; S.lookYaw = 0; S.lookPitch = 0;
   }
 
   /* ---------------------------------------------------------------- audio */
@@ -301,6 +330,28 @@
       [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone({ f, t: 1.5 + i * 0.17, d: 0.55, type: 'sine', g: 0.045 }));
       noise({ t: 3.85, d: 1.1, g: 0.18, freq: 1400, type: 'bandpass', q: 0.5 });
       tone({ f: 70, f2: 34, t: 3.9, d: 1.6, type: 'sine', g: 0.22 });
+    },
+    water() {
+      for (let i = 0; i < 4; i++) tone({ f: 520 + i * 140, f2: 880 + i * 120, t: i * 0.08, d: 0.22, type: 'sine', g: 0.06 });
+      noise({ d: 0.5, g: 0.08, freq: 900, type: 'bandpass', q: 0.7 });
+    },
+    foodChime() {
+      [523.25, 659.25, 880].forEach((f, i) => tone({ f, t: i * 0.07, d: 0.28, type: 'triangle', g: 0.09 }));
+      noise({ t: 0.05, d: 0.16, g: 0.05, freq: 2400, type: 'highpass' });
+    },
+    campfire() {
+      noise({ d: 1.6, g: 0.08, freq: 1600, type: 'bandpass', q: 0.4 });
+      tone({ f: 146.8, d: 1.8, type: 'sine', g: 0.05 });
+      tone({ f: 220, t: 0.3, d: 1.6, type: 'sine', g: 0.04 });
+    },
+    healSound(portId) {
+      for (let i = 0; i < 3; i++) noise({ t: i * 1.4, d: 1.3, g: 0.06 + i * 0.01, freq: 520 + i * 120, type: 'lowpass', q: 0.5 });
+      if (portId === 'chuja') {
+        for (let i = 0; i < 12; i++) noise({ t: 0.1 + i * 0.34, d: 0.08, g: 0.05 + (i % 3) * 0.02, freq: 1500 + (i % 4) * 400, type: 'bandpass', q: 0.6 });
+        [196, 261.63, 329.63].forEach((f, i) => tone({ f, t: 0.4 + i * 0.35, d: 2.6, type: 'sine', g: 0.045 }));
+      } else {
+        [261.63, 329.63, 392].forEach((f, i) => tone({ f, t: i * 0.5, d: 2.8, type: 'sine', g: 0.045 }));
+      }
     },
   };
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ignore */ } }
@@ -480,14 +531,35 @@
     while (toasts.children.length > 3) toasts.removeChild(toasts.firstChild);
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, dur);
   }
-  let evCb = null;
+  let evCb = null, evChoiceKey = null;
   function setEventBar(text, btnText, cb) {
+    evChoiceKey = null;
+    eventBar.classList.remove('has-choices'); evChoices.innerHTML = '';
     eventBar.hidden = false; stage.classList.add('has-event');
     evText.textContent = text;
     if (btnText) { evBtn.hidden = false; evBtn.textContent = btnText; evCb = cb || null; }
     else { evBtn.hidden = true; evCb = null; }
   }
-  function hideEventBar() { eventBar.hidden = true; evCb = null; stage.classList.remove('has-event'); }
+  function setEventChoices(text, choices, key) {
+    if (evChoiceKey === key && !eventBar.hidden && eventBar.classList.contains('has-choices')) return;
+    evChoiceKey = key || text;
+    eventBar.hidden = false; stage.classList.add('has-event');
+    eventBar.classList.add('has-choices');
+    evText.textContent = text; evBtn.hidden = true; evCb = null;
+    evChoices.innerHTML = '';
+    choices.forEach(ch => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'ev-btn ev-choice' + (ch.ghost ? ' ghost' : '');
+      b.textContent = ch.label;
+      b.addEventListener('click', (e) => { e.stopPropagation(); initAudio(); if (ch.cb) ch.cb(); });
+      evChoices.appendChild(b);
+    });
+  }
+  function hideEventBar() {
+    eventBar.hidden = true; evCb = null; evChoiceKey = null;
+    eventBar.classList.remove('has-choices'); evChoices.innerHTML = '';
+    stage.classList.remove('has-event');
+  }
 
   /* ---------------------------------------------------------------- journal / codex / map */
   function logJournal(type, text, photo) {
@@ -560,90 +632,248 @@
   }
   function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
-  const MAP_C = { cx: 380, cz: -360, k: 0.2607, ox: 170, oy: 205 };
+  const MAP_C = { cx: 380, cz: -360, k: 0.235, ox: 180, oy: 186 };
   function mapPt(x, z) { return [MAP_C.ox + (x - MAP_C.cx) * MAP_C.k, MAP_C.oy + (z - MAP_C.cz) * MAP_C.k]; }
+  const ISLAND_BADGES = {
+    jeju: { water: '💧', food: '🍊', heal: '🌅', photo: '📸' },
+    seongsan: { water: '💧', food: '🐟', heal: '🌅', photo: '📸' },
+    chuja: { water: '💧', food: '🐟', heal: '🔥', photo: '📸' },
+  };
+  const ISLAND_BADGE_NAMES = { water: '식수', food: '식량', heal: '힐링', photo: '사진' };
+
+  function islandDoneCount(portId) {
+    const d = S.islandDone[portId]; if (!d) return 0;
+    return ISLAND_KINDS.filter(k => !!d[k]).length;
+  }
+  function islandDone(portId) {
+    if (!S.islandDone[portId]) S.islandDone[portId] = { water: false, food: false, heal: false, photo: false, conqueredAt: 0 };
+    const d = S.islandDone[portId];
+    if (d.conqueredAt == null) d.conqueredAt = 0;
+    return d;
+  }
+  function conqueredCount() { return PORTS.filter(p => islandDoneCount(p.id) > 0).length; }
+  function chujaDoneCount() { return islandDoneCount('chuja'); }
+  function anchoredPort() {
+    if (!S.anchor) return null;
+    let best = null, bd = 1e9;
+    for (const p of PORTS) { const d = Math.hypot(S.x - p.x, S.z - p.z); if (d < p.dockR + 12 && d < bd) { best = p; bd = d; } }
+    return best;
+  }
+  function dockSpotFor(port) {
+    const tgt = PORTS.find(p => !S.visited[p.id] && p.id !== port.id) || PORTS.find(p => p.id !== port.id) || port;
+    let dx = tgt.x - port.x, dz = tgt.z - port.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    const r = port.R + 16;
+    return { x: port.x + dx * r, z: port.z + dz * r, heading: (Math.atan2(dx, -dz) / DEG + 360) % 360 };
+  }
+
+  function starRose(cx, cy, r) {
+    let out = `<g transform="translate(${cx},${cy})">`;
+    out += `<circle r="${r}" fill="rgba(248,238,211,.55)" stroke="#7b5528" stroke-width="1.2"/>`;
+    out += `<circle r="${r * 0.8}" fill="none" stroke="#7b5528" stroke-width=".7" stroke-dasharray="2 2.8"/>`;
+    for (let i = 0; i < 16; i++) {
+      const a = i * Math.PI / 8;
+      const long = i % 4 === 0, mid = i % 2 === 0;
+      const len = long ? r * 0.94 : (mid ? r * 0.62 : r * 0.38);
+      const w = long ? 0.15 : 0.1;
+      const x1 = Math.sin(a) * len, y1 = -Math.cos(a) * len;
+      const wlen = long ? 5.2 : 3.7;
+      const xa = Math.sin(a - w) * wlen, ya = -Math.cos(a - w) * wlen;
+      const xb = Math.sin(a + w) * wlen, yb = -Math.cos(a + w) * wlen;
+      out += `<path d="M0 0 L${xa.toFixed(1)} ${ya.toFixed(1)} L${x1.toFixed(1)} ${y1.toFixed(1)} L${xb.toFixed(1)} ${yb.toFixed(1)} Z" fill="${i === 0 ? '#b5422a' : (long ? '#5e3d1c' : (mid ? '#8a6332' : '#c0a274'))}" opacity="${long ? '.92' : '.72'}"/>`;
+    }
+    out += `<circle r="3.2" fill="#f8eed3" stroke="#5e3d1c" stroke-width="1.2"/>`;
+    out += `<text x="0" y="${(-r - 3).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#8e2f1c">N</text>`;
+    out += `</g>`;
+    return out;
+  }
 
   function renderMap() {
+    const VW = 360, VH = 472, CHART_H = 382;
     const path = S.track.map(p => { const q = mapPt(p[0], p[1]); return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ');
-    let svg = `<svg viewBox="0 0 340 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="제주 앞바다 항해 지도">`;
+    let svg = `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="제주 앞바다 빈티지 항해 지도">`;
     svg += `<defs>
-      <radialGradient id="mg" cx="45%" cy="40%" r="75%"><stop offset="0" stop-color="#1a5b6c"/><stop offset="1" stop-color="#092a38"/></radialGradient>
-      <linearGradient id="trk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8a3d"/></linearGradient>
-      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <radialGradient id="pgrad" cx="46%" cy="34%" r="88%">
+        <stop offset="0" stop-color="#fbf2da"/><stop offset=".55" stop-color="#f0e0bc"/><stop offset=".86" stop-color="#e2cb9f"/><stop offset="1" stop-color="#c9ab77"/>
+      </radialGradient>
+      <linearGradient id="edgeShade" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#9a7644" stop-opacity=".36"/><stop offset=".22" stop-color="#9a7644" stop-opacity="0"/><stop offset=".78" stop-color="#9a7644" stop-opacity="0"/><stop offset="1" stop-color="#7e5c30" stop-opacity=".42"/>
+      </linearGradient>
+      <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(39)">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="#8a6a3e" stroke-width=".9" stroke-opacity=".34"/>
+      </pattern>
+      <filter id="paperGrain" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="11" result="n"/>
+        <feColorMatrix in="n" type="matrix" values="0 0 0 0 .46  0 0 0 0 .35  0 0 0 0 .2  0 0 0 .09 0"/>
+      </filter>
+      <filter id="inkX" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation=".45" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
     </defs>`;
-    svg += `<rect x="0" y="0" width="340" height="420" rx="16" fill="url(#mg)"/>`;
-    for (let i = 0; i < 8; i++) { const y = 26 + i * 54 + (i % 2) * 10; svg += `<path d="M${-10 + i * 6} ${y} q 12 -6 24 0 t 24 0 t 24 0 t 24 0 t 24 0" fill="none" stroke="rgba(255,255,255,.055)" stroke-width="1.4"/>`; }
-    for (let gx = 40; gx < 340; gx += 60) svg += `<line x1="${gx}" y1="0" x2="${gx}" y2="420" stroke="rgba(255,255,255,.045)" stroke-width="1"/>`;
-    for (let gy = 40; gy < 420; gy += 60) svg += `<line x1="0" y1="${gy}" x2="340" y2="${gy}" stroke="rgba(255,255,255,.045)" stroke-width="1"/>`;
-    // island silhouettes
-    for (const p of PORTS) {
-      const [px, py] = mapPt(p.x, p.z); const rr = p.R * MAP_C.k * 1.55; const v = S.visited[p.id];
-      svg += `<ellipse cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" rx="${rr.toFixed(1)}" ry="${(rr * 0.7).toFixed(1)}" fill="rgba(125,227,194,${v ? '.22' : '.10'})" stroke="rgba(125,227,194,${v ? '.75' : '.4'})" stroke-width="1.3" stroke-dasharray="${v ? '' : '3 3'}"/>`;
+    svg += `<rect x="0" y="0" width="${VW}" height="${VH}" rx="14" fill="url(#pgrad)"/>`;
+    // thin lat/lon grid on the chart area
+    for (let gx = 36; gx < VW; gx += 36) svg += `<line x1="${gx}" y1="4" x2="${gx}" y2="${CHART_H}" stroke="#7a5a32" stroke-width=".8" stroke-opacity=".15"/>`;
+    for (let gy = 24; gy < CHART_H; gy += 32) svg += `<line x1="4" y1="${gy}" x2="${VW - 4}" y2="${gy}" stroke="#7a5a32" stroke-width=".8" stroke-opacity=".15"/>`;
+    for (let i = 0; i <= 4; i++) {
+      const y = 24 + i * 78; const lat = 34.2 - i * 0.3;
+      svg += `<text x="7" y="${y - 3}" font-size="6.5" font-weight="700" fill="#8a6a41" opacity=".85">${lat.toFixed(1)}°N</text>`;
     }
-    // guide dashed line to current target
+    for (let i = 0; i <= 4; i++) {
+      const x = 36 + i * 72; const lon = 125.9 + i * 0.35;
+      svg += `<text x="${x}" y="12" font-size="6.5" font-weight="700" fill="#8a6a41" opacity=".85" text-anchor="middle">${lon.toFixed(2)}°E</text>`;
+    }
+    // title cartouche
+    svg += `<g transform="translate(12,22)">
+      <rect x="0" y="0" width="162" height="42" rx="9" fill="rgba(250,242,222,.88)" stroke="#8a6332" stroke-width="1.3"/>
+      <rect x="3" y="3" width="156" height="36" rx="7" fill="none" stroke="#c2a26d" stroke-width=".7"/>
+      <text x="11" y="18" font-size="14" font-weight="800" fill="#563516" font-family="'Jua','Pretendard',sans-serif" letter-spacing=".3">제주 앞바다 항해도</text>
+      <text x="11" y="33" font-size="7.8" font-weight="700" fill="#8a6332">1구간 · 제주항 → 성산포 → 추자도 · 정복의 지도</text>
+    </g>`;
+    svg += starRose(314, 68, 27);
+
+    // parchment hatched island silhouettes
+    for (const p of PORTS) {
+      const [px, py] = mapPt(p.x, p.z); const rr = p.R * MAP_C.k * 1.62; const v = S.visited[p.id]; const cq = islandDoneCount(p.id) > 0;
+      const rot = p.id === 'seongsan' ? -14 : p.id === 'chuja' ? 12 : -8;
+      const rx = (rr * 1.12).toFixed(1), ry = (rr * 0.72).toFixed(1);
+      svg += `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)}) rotate(${rot})">
+        <ellipse rx="${rx}" ry="${ry}" fill="#e8d3a7"/>
+        <ellipse rx="${rx}" ry="${ry}" fill="url(#hatch)"/>
+        <ellipse rx="${rx}" ry="${ry}" fill="none" stroke="${cq ? '#6e4720' : (v ? '#7a5730' : '#9b7c50')}" stroke-width="${cq ? 1.9 : 1.3}" stroke-dasharray="${v ? '' : '4 3.2'}" opacity="${v ? '.95' : '.72'}"/>
+        <ellipse rx="${(rr * 0.7).toFixed(1)}" ry="${(rr * 0.42).toFixed(1)}" fill="none" stroke="#9b7c50" stroke-width=".7" stroke-dasharray="2.5 3" opacity=".6"/>
+      </g>`;
+    }
+    // dotted guide to next target
     const tgt = currentTarget();
     if (tgt) {
       const [tx, ty] = mapPt(tgt.x, tgt.z); const [bx, by] = mapPt(S.x, S.z);
-      svg += `<line x1="${bx.toFixed(1)}" y1="${by.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="rgba(255,255,255,.4)" stroke-width="1.6" stroke-dasharray="4 5" stroke-linecap="round"/>`;
+      svg += `<line x1="${bx.toFixed(1)}" y1="${by.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="#a3502a" stroke-width="1.7" stroke-dasharray="5 5.5" stroke-linecap="round" opacity=".62"/>`;
     }
-    // sailed track
-    if (S.track.length > 1) svg += `<polyline points="${path}" fill="none" stroke="url(#trk)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" filter="url(#glow)"/>`;
-    // port pins
+    // sailed track — sepia treasure-map dotted route
+    if (S.track.length > 1) {
+      svg += `<polyline points="${path}" fill="none" stroke="rgba(92,58,24,.20)" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+      svg += `<polyline points="${path}" fill="none" stroke="#5b3a1a" stroke-width="2.7" stroke-dasharray="1.6 7.4" stroke-linejoin="round" stroke-linecap="round"/>`;
+    }
+    // port marks + coordinate cartouches
+    const labelPos = { jeju: [-62, 22], seongsan: [-100, 22], chuja: [-26, 22] };
     for (const p of PORTS) {
       const [px, py] = mapPt(p.x, p.z); const v = S.visited[p.id];
-      if (v) {
+      const dd = S.islandDone[p.id] || {}; const cnt = islandDoneCount(p.id); const cq = cnt > 0;
+      const ic = ISLAND_BADGES[p.id] || { water: '💧', food: '🐟', heal: '🌅', photo: '📸' };
+      const coord = fmtCoord(p);
+      const [lx, ly] = labelPos[p.id];
+      if (cq) {
+        svg += `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)})" filter="url(#inkX)">
+          <path d="M -11 -13 C -5 -7 4 5 12 13" fill="none" stroke="#b5422a" stroke-width="5" stroke-linecap="round"/>
+          <path d="M 12 -12 C 5 -5 -3 4 -12 13" fill="none" stroke="#b5422a" stroke-width="5" stroke-linecap="round"/>
+          <path d="M -12 -13 C -4 -8 4 6 12 12 M 13 -12 C 6 -4 -2 6 -12 12" fill="none" stroke="#842b18" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
+        </g>`;
+        const bw = 146, bh = 50;
+        svg += `<g transform="translate(${(px + lx).toFixed(1)},${(py + ly).toFixed(1)})">
+          <rect x="0" y="0" width="${bw}" height="${bh}" rx="8" fill="rgba(252,244,224,.95)" stroke="#8a6332" stroke-width="1.2"/>
+          <line x1="${(-lx).toFixed(1)}" y1="${(-ly).toFixed(1)}" x2="12" y2="10" stroke="#a1642f" stroke-width="1" stroke-dasharray="2 2.5" opacity=".8"/>
+          <text x="9" y="16" font-size="12.5" font-weight="800" fill="#4a2c10">${p.name}</text>
+          <text x="${bw - 9}" y="16" text-anchor="end" font-size="8.5" font-weight="800" fill="#a83c22">✕ 정복 ${cnt}/4</text>
+          <text x="9" y="29" font-size="8.2" font-weight="700" fill="#7a5730">${coord}</text>
+          <text x="9" y="43" font-size="11.5" letter-spacing="2">${ISLAND_KINDS.map(k => `<tspan opacity="${dd[k] ? '1' : '.26'}">${ic[k]}</tspan>`).join(' ')}</text>
+          <text x="${bw - 9}" y="43" text-anchor="end" font-size="7" font-weight="700" fill="#9b7c50">정복 도장</text>
+        </g>`;
+      } else if (v) {
         svg += `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)})">
-          <circle cx="0" cy="5" r="13" fill="rgba(0,0,0,.28)"/>
-          <path d="M0 -22 C 10 -22 16 -15 16 -7 C 16 3 0 16 0 16 C 0 16 -16 3 -16 -7 C -16 -15 -10 -22 0 -22 Z" fill="#ff8a3d" stroke="#fff4e4" stroke-width="2"/>
-          <text x="0" y="-2" text-anchor="middle" font-size="15" fill="#fff">⚓</text>
-          <circle cx="13" cy="-17" r="8.5" fill="#173c45" stroke="#ffd08a" stroke-width="1.6"/>
-          <text x="13" y="-13.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#ffd08a">${v.order}</text>
-          <rect x="-26" y="19" width="52" height="16" rx="8" fill="rgba(8,28,38,.82)"/>
-          <text x="0" y="30.5" text-anchor="middle" font-size="10" font-weight="800" fill="#fff4e4">${p.name}</text>
+          <circle r="12" fill="rgba(238,122,60,.16)" stroke="#b7712f" stroke-width="1.6"/>
+          <text x="0" y="4.5" text-anchor="middle" font-size="13" fill="#8a4a1c">⚓</text>
+        </g>`;
+        svg += `<g transform="translate(${(px + lx * 0.7).toFixed(1)},${(py + ly).toFixed(1)})">
+          <rect x="0" y="0" width="120" height="34" rx="8" fill="rgba(252,244,224,.92)" stroke="#9b7c50" stroke-width="1"/>
+          <text x="8" y="14" font-size="10.5" font-weight="800" fill="#563516">${p.name} · 정박</text>
+          <text x="8" y="26" font-size="7.6" font-weight="700" fill="#8a6332">${coord}</text>
         </g>`;
       } else {
         svg += `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)})">
-          <circle cx="0" cy="0" r="10" fill="rgba(8,28,38,.55)" stroke="rgba(255,255,255,.65)" stroke-width="1.8" stroke-dasharray="3.5 3.5"/>
-          <circle cx="0" cy="0" r="2.4" fill="rgba(255,255,255,.7)"/>
-          <rect x="-26" y="15" width="52" height="16" rx="8" fill="rgba(8,28,38,.55)"/>
-          <text x="0" y="26.5" text-anchor="middle" font-size="10" font-weight="700" fill="rgba(255,255,255,.75)">${p.name}</text>
-          <text x="0" y="-15" text-anchor="middle" font-size="8.5" font-weight="700" fill="rgba(255,255,255,.6)">미정박</text>
+          <circle r="8" fill="none" stroke="#8a6332" stroke-width="1.4" stroke-dasharray="3 3" opacity=".8"/>
+          <circle r="2" fill="#8a6332" opacity=".7"/>
+          <text x="0" y="19" text-anchor="middle" font-size="8.5" font-weight="700" fill="#7a5730">${p.name} · 미정박</text>
         </g>`;
       }
     }
-    // boat marker
+    // ship marker
     const [bx2, by2] = mapPt(S.x, S.z);
     svg += `<g transform="translate(${bx2.toFixed(1)},${by2.toFixed(1)}) rotate(${S.heading.toFixed(1)})">
-      <circle r="11" fill="rgba(125,227,194,.22)"/>
-      <path d="M0 -10 L6.5 8 L0 4.5 L-6.5 8 Z" fill="#ffffff" stroke="#173c45" stroke-width="1.6"/>
+      <circle r="9" fill="rgba(181,66,42,.16)"/>
+      <path d="M0 -8 L5 6 L0 3 L-5 6 Z" fill="#b5422a" stroke="#fff4e0" stroke-width="1.2"/>
     </g>`;
-    // compass rose
-    svg += `<g transform="translate(294,40)">
-      <circle r="17" fill="rgba(8,28,38,.55)" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
-      <path d="M0 -13 L4.2 2 L0 -1 L-4.2 2 Z" fill="#ff8a3d"/><path d="M0 13 L4.2 -2 L0 1 L-4.2 -2 Z" fill="rgba(255,255,255,.6)"/>
-      <text x="0" y="-20" text-anchor="middle" font-size="8.5" font-weight="800" fill="#fff4e4">N</text>
+    // legend & scale bar
+    svg += `<g transform="translate(14,356)" font-size="7.6" font-weight="700" fill="#6b4a26">
+      <g transform="translate(0,0)"><path d="M-4 -4 L4 4 M4 -4 L-4 4" stroke="#b5422a" stroke-width="2.4" stroke-linecap="round"/><text x="9" y="3">정복지 (✕)</text></g>
+      <g transform="translate(66,0)"><circle r="4" fill="rgba(238,122,60,.2)" stroke="#b7712f" stroke-width="1.2"/><text x="9" y="3">정박</text></g>
+      <g transform="translate(102,0)"><line x1="-4" y1="0" x2="5" y2="0" stroke="#5b3a1a" stroke-width="2" stroke-dasharray="1 4" stroke-linecap="round"/><text x="9" y="3">지나온 항로</text></g>
+      <g transform="translate(162,0)"><circle r="3.4" fill="none" stroke="#8a6332" stroke-width="1.2" stroke-dasharray="2 2"/><text x="8" y="3">미정박</text></g>
     </g>`;
-    // scale bar
     const sb = 10 * NM_UNITS * MAP_C.k;
-    svg += `<g transform="translate(20,398)"><line x1="0" y1="0" x2="${sb.toFixed(1)}" y2="0" stroke="#fff4e4" stroke-width="2"/><line x1="0" y1="-4" x2="0" y2="4" stroke="#fff4e4" stroke-width="2"/><line x1="${sb.toFixed(1)}" y1="-4" x2="${sb.toFixed(1)}" y2="4" stroke="#fff4e4" stroke-width="2"/><text x="4" y="-6" font-size="8" fill="rgba(255,255,255,.85)">10 해리</text></g>`;
-    // legend
-    svg += `<g transform="translate(20,24)" font-size="8.5" fill="rgba(255,255,255,.85)"><circle cx="6" cy="0" r="5" fill="#ff8a3d"/><text x="15" y="3">정박한 항구</text><circle cx="6" cy="15" r="5" fill="none" stroke="rgba(255,255,255,.65)" stroke-dasharray="2.5 2.5" stroke-width="1.5"/><text x="15" y="18">아직 안 간 항구</text></g>`;
+    svg += `<g transform="translate(${(VW - 98).toFixed(1)},360)"><line x1="0" y1="0" x2="${sb.toFixed(1)}" y2="0" stroke="#5e3d1c" stroke-width="2"/><line x1="0" y1="-4" x2="0" y2="4" stroke="#5e3d1c" stroke-width="2"/><line x1="${sb.toFixed(1)}" y1="-4" x2="${sb.toFixed(1)}" y2="4" stroke="#5e3d1c" stroke-width="2"/><text x="4" y="-6" font-size="7.6" font-weight="700" fill="#6b4a26">10 해리</text></g>`;
+
+    // ---- world tour dotted preview inset ----
+    const IY = 386;
+    const wl = (t, x, y, extra) => `<text x="${x}" y="${y}" font-size="6.2" font-weight="700" fill="#7a5730" paint-order="stroke" stroke="#efe1c0" stroke-width="2.2" stroke-linejoin="round"${extra || ''}>${t}</text>`;
+    svg += `<g transform="translate(10,${IY})">
+      <rect x="0" y="0" width="340" height="78" rx="10" fill="rgba(233,214,176,.94)" stroke="#8a6332" stroke-width="1.3"/>
+      <rect x="3" y="3" width="334" height="72" rx="8" fill="none" stroke="#c2a26d" stroke-width=".7"/>
+      <text x="10" y="13" font-size="8.7" font-weight="800" fill="#563516">🌏 세계 여행 미리보기</text>
+      <text x="332" y="13" text-anchor="end" font-size="6.4" font-weight="700" fill="#8a6332">내 배로 세계 곳곳에 ✕ · 2구간 대한해협 → 7구간 인도양</text>
+      <g fill="#cdb488" stroke="#8a6332" stroke-width=".7" opacity=".92">
+        <path d="M6 38 q10 -8 22 -5 q9 2 8 9 q -3 8 -14 11 q -12 2 -17 -5 q -4 -6 1 -10 Z"/>
+        <path d="M26 58 q7 -4 11 0 q5 7 2 12 q -3 4 -7 4 q -5 -5 -7 -10 q -2 -5 1 -6 Z"/>
+        <path d="M136 32 q8 -3 15 0 q5 3 1 7 q -6 3 -12 1 q -6 -1 -4 -8 Z"/>
+        <path d="M138 46 q10 -3 16 2 q5 7 0 14 q -4 5 -9 5 q -7 -5 -9 -12 q -1 -6 2 -9 Z"/>
+        <path d="M162 28 q22 -5 46 -2 q24 3 42 11 q8 4 4 11 q -8 6 -23 6 q -18 0 -31 -3 q -15 -2 -27 -7 q -10 -4 -11 -16 Z"/>
+        <path d="M208 52 q7 2 8 9 q2 6 -3 7 q -7 -3 -8 -9 q -1 -4 3 -7 Z"/>
+        <path d="M258 58 q12 -3 19 2 q4 4 -1 8 q -9 4 -16 0 q -6 -4 -2 -10 Z"/>
+      </g>
+      <path d="M242 33 Q 258 38 268 44 Q 260 50 246 54 Q 228 58 214 62 Q 200 67 188 66 Q 168 64 156 56 Q 146 48 138 40 Q 122 36 104 34 Q 84 32 62 35 Q 44 39 28 42" fill="none" stroke="#7a4a22" stroke-width="1.7" stroke-dasharray="1.3 4.3" stroke-linecap="round"/>
+      <path d="M28 42 l8 -3 M28 42 l7 3.4" fill="none" stroke="#7a4a22" stroke-width="1.5" stroke-linecap="round"/>
+      <g transform="translate(242,33)">
+        <circle r="4.6" fill="rgba(181,66,42,.22)"/>
+        <path d="M -3.8 -4 L 4 4 M 4 -4 L -3.8 4" stroke="#b5422a" stroke-width="2.2" stroke-linecap="round"/>
+      </g>
+      <text x="250" y="29" font-size="6.6" font-weight="800" fill="#a83c22" paint-order="stroke" stroke="#efe1c0" stroke-width="2.4" stroke-linejoin="round">지금 여기 · 1구간</text>
+      ${wl('쓰시마', 262, 55)}${wl('오키나와', 232, 46)}${wl('타이베이', 205, 75)}${wl('다낭', 176, 62)}${wl('싱가포르', 148, 73)}${wl('스리랑카', 112, 45)}${wl('지중해', 86, 26)}${wl('대서양', 40, 25)}${wl('아메리카 →', 30, 58)}
+    </g>`;
+    // aged-paper vignette + grain + border
+    svg += `<rect x="0" y="0" width="${VW}" height="${VH}" rx="14" fill="url(#edgeShade)"/>`;
+    svg += `<rect x="0" y="0" width="${VW}" height="${VH}" rx="14" filter="url(#paperGrain)" opacity=".75"/>`;
+    svg += `<rect x="4" y="4" width="${VW - 8}" height="${VH - 8}" rx="11" fill="none" stroke="#8a6332" stroke-width="1.4" opacity=".5"/>`;
     svg += `</svg>`;
     mapSvg.innerHTML = svg;
 
-    mapStats.innerHTML = `<span>🧭 총 항해 ${S.distanceNm.toFixed(1)}해리</span><span>⚓ 정박 ${visitedCount()}/3</span><span>📖 도감 ${foundCount()}/12</span><span>✨ 조우 ${specialsFound()}/3</span><span>📸 사진 ${S.photos}장</span><span>😌 스트레스 ${Math.round(S.stress)}</span>`;
+    const totalAct = ISLAND_KINDS.reduce((a, k) => a + PORTS.filter(p => S.islandDone[p.id] && S.islandDone[p.id][k]).length, 0);
+    mapStats.innerHTML = `<span>🧭 총 항해 ${S.distanceNm.toFixed(1)}해리</span><span>⚓ 정박 ${visitedCount()}/3</span><span>✕ 정복지 ${conqueredCount()}/3</span><span>🏝️ 섬 활동 ${totalAct}/12</span><span>📖 도감 ${foundCount()}/12</span><span>📸 사진 ${S.photos}장</span>`;
 
     stampList.innerHTML = PORTS.map(p => {
       const v = S.visited[p.id];
+      const dd = S.islandDone[p.id] || {}; const cnt = islandDoneCount(p.id); const cq = cnt > 0;
+      const ic = ISLAND_BADGES[p.id] || { water: '💧', food: '🐟', heal: '🌅', photo: '📸' };
       if (v) {
         const d = new Date(v.at);
         const tm = `${pad2(d.getMonth() + 1)}.${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-        return `<div class="stamp-row"><div class="mini-stamp">${p.name}<small>정박</small></div><div class="sr-body"><b>${p.name}</b><span>${v.order}번째 정박 · ${tm} — ${escapeHtml(v.note || '')}</span></div><span class="sr-order">${v.order}번째</span></div>`;
+        const badges = ISLAND_KINDS.map(k => `<span class="sr-badge ${dd[k] ? 'on' : ''}">${ic[k]} ${ISLAND_BADGE_NAMES[k]}</span>`).join('');
+        const vic = cq && p.id === 'chuja' && visitedCount() >= PORTS.length;
+        return `<div class="stamp-row ${cq ? 'conquered' : ''}">
+          <div class="mini-stamp ${cq ? 'x' : ''}">${cq ? '✕' : p.name}<small>${cq ? `${cnt}/4` : '정박'}</small></div>
+          <div class="sr-body">
+            <div class="sr-head"><b>${p.name}</b><span class="sr-coord">${fmtCoord(p)}</span></div>
+            <span>${v.order}번째 정박 · ${tm} — ${escapeHtml(v.note || '')}</span>
+            <div class="sr-badges">${badges}</div>
+            <div class="sr-actions">
+              <button type="button" data-act="land" data-port="${p.id}">🏝️ 다시 내리기</button>
+              ${vic ? '<button type="button" class="ghost" data-act="victory">🎉 1구간 완주 보기</button>' : `<button type="button" class="ghost" data-act="depart" data-port="${p.id}">🧭 다음 항로 출발</button>`}
+            </div>
+          </div>
+          <span class="sr-order">${cq ? `✕ ${cnt}/4` : v.order + '번째'}</span>
+        </div>`;
       }
-      return `<div class="stamp-row unvisited"><div class="mini-stamp">미정박<small>· · ·</small></div><div class="sr-body"><b>${p.name}</b><span>아직 정박 전 — 항구 근처에서 ⚓ 닻을 내리면 도장이 찍혀요</span></div><span class="sr-order">—</span></div>`;
+      return `<div class="stamp-row unvisited"><div class="mini-stamp">미정박<small>· · ·</small></div><div class="sr-body"><div class="sr-head"><b>${p.name}</b><span class="sr-coord">${fmtCoord(p)}</span></div><span>아직 정박 전 — 항구 근처에서 ⚓ 닻을 내리면 도장이 찍혀요</span></div><span class="sr-order">—</span></div>`;
     }).join('');
 
-    milkRun.innerHTML = MILK_RUN.map(m => `<div class="mr-node${m.here ? ' here' : ''}"><i>${m.no}구간</i><b>${m.name}</b><span>${m.sub}</span><i>${m.here ? '지금 항해 중' : '예정'}</i></div>`).join('');
+    milkRun.innerHTML = MILK_RUN.map(m => `<div class="mr-node${m.here ? ' here' : ''}"><i>${m.no}구간</i><b>${m.name}</b><span>${m.sub}</span><i>${m.here ? '지금 항해 중' : (S.visited.chuja && chujaDoneCount() > 0 && m.no === 2 ? '다음 구간' : '예정')}</i></div>`).join('');
   }
 
   /* ---------------------------------------------------------------- minimap */
@@ -770,7 +1000,19 @@
   function renderHud() {
     const tgt = currentTarget();
     let aligned = false, errDeg = 0;
-    if (tgt) {
+    if (S.phase === 'island' && ISLAND.portId) {
+      const port = PORTS.find(p => p.id === ISLAND.portId);
+      const cnt = islandDoneCount(ISLAND.portId);
+      if (port) {
+        routeFrom.textContent = port.name; routeTo.textContent = `섬 탐험 ${cnt}/4`;
+        routeFill.style.width = (cnt / 4 * 100).toFixed(1) + '%';
+        routeDot.style.left = (cnt / 4 * 100).toFixed(1) + '%';
+        chipDist.textContent = '섬 산책';
+      }
+      cpNeedle.setAttribute('transform', 'rotate(0 50 50)');
+      if (courseHint) courseHint.hidden = true;
+      instruments.classList.remove('aligned');
+    } else if (tgt) {
       const prev = prevPortFor(tgt);
       const dist = Math.hypot(S.x - tgt.x, S.z - tgt.z);
       const total = Math.hypot(tgt.x - prev.x, tgt.z - prev.z);
@@ -816,11 +1058,12 @@
 
     wheelRot.style.transform = `rotate(${(S.rudder * 135).toFixed(1)}deg)`;
     wheelEl.setAttribute('aria-valuenow', String(Math.round(S.rudder * 100)));
-    btnFwd.classList.toggle('on', S.throttle === 1); btnFwd.setAttribute('aria-pressed', String(S.throttle === 1));
-    btnRev.classList.toggle('on', S.throttle === -1); btnRev.setAttribute('aria-pressed', String(S.throttle === -1));
+    btnFwd.classList.toggle('on', S.gear >= 1); btnFwd.setAttribute('aria-pressed', String(S.gear >= 1));
+    btnRev.classList.toggle('on', S.gear === -1); btnRev.setAttribute('aria-pressed', String(S.gear === -1));
     btnAnchor.classList.toggle('on', S.anchor); btnAnchor.setAttribute('aria-pressed', String(S.anchor));
     btnSail.classList.toggle('on', S.sailOpen); btnSail.setAttribute('aria-pressed', String(S.sailOpen));
-    sailLabel.textContent = S.sailOpen ? '돛 접기' : '돛 펴기';
+    sailLabel.textContent = '돛';
+    $$('.gear-btn', gearTrack).forEach(b => { const g = +b.dataset.gear; b.classList.toggle('on', g === S.gear); b.setAttribute('aria-checked', String(g === S.gear)); });
     timeIcon.textContent = PHASE_ICON[DAY_PHASES[S.dayIdx]];
     timeLabel.textContent = PHASE_KO[DAY_PHASES[S.dayIdx]];
     btnSwim.classList.toggle('accent', false);
@@ -828,7 +1071,16 @@
     const near = S.phase === 'sail' && (Math.abs(angWrap(S.lookYaw)) > 0.25 || Math.abs(S.lookPitch) > 0.25);
     btnRecenter.hidden = !near;
 
-    lifeMapSub.textContent = `정박 ${visitedCount()}/3 · 도장`;
+    // dock CTA (🏝️ 내리기) — appears whenever anchored inside a port
+    const ap = anchoredPort();
+    const canLand = !!ap && S.anchor && (S.phase === 'sail' || S.phase === 'arrival' || S.phase === 'victory');
+    const canVic = S.phase === 'sail' && visitedCount() >= PORTS.length && chujaDoneCount() >= 1;
+    dockCta.hidden = !(canLand || canVic);
+    btnLand.hidden = !canLand;
+    if (canLand) landLabel.textContent = `${ap.name} 내리기`;
+    btnVictoryReport.hidden = !canVic;
+
+    lifeMapSub.textContent = `정박 ${visitedCount()}/3 · 정복 ${conqueredCount()}/3`;
     lifeRadioSub.textContent = `바람 ${Math.round(RT.windSpeed)}kt · ${RT.gust ? (RT.gust.kind === 'gust' ? '돌풍' : '무풍') : '잔잔'}`;
     lifeCookSub.textContent = `물고기 ${S.fishStock}마리 · 식량 ${Math.round(S.food)}%`;
     lifeSleepSub.textContent = `휴식 · 지금 ${PHASE_KO[DAY_PHASES[S.dayIdx]]}`;
@@ -854,6 +1106,7 @@
     hudSail.hidden = phase !== 'sail' && phase !== 'arrival' && phase !== 'victory' && phase !== 'coast';
     hudFishing.hidden = phase !== 'fishing';
     hudSwim.hidden = phase !== 'swim';
+    hudIsland.hidden = phase !== 'island';
     if (phase !== 'sail') closeDrawer();
     syncPaused();
   }
@@ -882,13 +1135,23 @@
     if (instant) W.update(0.001, buildWorldState(0.001));
   }
 
+  /* ---------------------------------------------------------------- gears (속도 조절계) */
+  function setGear(g, silent) {
+    g = clamp(Math.round(g), -1, 3);
+    if (g === S.gear) return;
+    S.gear = g;
+    if (!silent) { SFX.tick(); showToast(`${GEAR_NAME[g] || ''}${g > 0 ? ' 기어' : ''}`, '', 1000); }
+    renderHud();
+  }
+
   /* ---------------------------------------------------------------- voyage flow */
   function startVoyage(fresh) {
     initAudio();
     if (fresh) {
-      S.x = START.x; S.z = START.z; S.heading = START.heading; S.speed = 0; S.throttle = 0; S.rudder = 0; S.anchor = false; S.sailOpen = true;
+      S.x = START.x; S.z = START.z; S.heading = START.heading; S.speed = 0; S.throttle = 0; S.gear = 0; S.rudder = 0; S.anchor = false; S.sailOpen = true;
       S.visited = {}; S.visitOrder = 0; S.track = [[S.x, S.z]]; S.distanceNm = 0; S.clock = 17 * 60 + 20;
       S.water = 82; S.food = 64; S.stress = 34; S.lookYaw = 0; S.lookPitch = 0;
+      S.islandDone = {};
       RT.enc = null; RT.coast = null; RT.gust = null; RT.wake = []; hideEventBar();
       RT.eventNextAt = RT.simTime + 22; RT.gustNextAt = RT.simTime + 14; RT.nextGustKind = 'gust';
       RT.nightGaze = 0; RT.nightGazedToast = false; RT.anchorHint = false;
@@ -900,7 +1163,7 @@
     }
     if (!S.track.length) S.track = [[S.x, S.z]];
     sheetTitle.hidden = true; sheetArrival.hidden = true; sheetVictory.hidden = true;
-    RT.camMode = 'sail'; W.setCamMode('sail', 0.01);
+    RT.camMode = 'sail'; W.setIslandActive(null); W.setCamMode('sail', 0.01);
     setPhase('sail');
     W.blendCam(fresh ? 1.3 : 0.7);
     hint.classList.remove('off'); RT.hintTimer = 0;
@@ -910,76 +1173,338 @@
     save(); renderHud();
   }
 
+  function arrivalLedeText(port) {
+    if (port.id === 'seongsan') return '일출봉 아래 하얀 등대에 닻을 내렸어요. 섬에 내려 보급·힐링·사진을 즐기고 추자도로 이어서 항해해요.';
+    if (port.id === 'chuja') return '여울과 바위 절벽의 섬, 추자도에 닿았어요. 모닥불 곁에서 별밤을 보며 힐링해요!';
+    return '제주항에 닻을 내렸어요. 섬에 내려 우물·감귤 좌판·해안 정자를 둘러보세요.';
+  }
+
+  function showArrivalSheet(port, revisit, order) {
+    const allDone = visitedCount() >= PORTS.length;
+    const nt = currentTarget();
+    const dd = islandDone(port.id);
+    const cnt = islandDoneCount(port.id);
+    RT.arrivalPort = port.id;
+    hideEventBar();
+    setPhase('arrival');
+    stampName.textContent = port.name;
+    arriveEyebrow.textContent = revisit ? `${port.name} · 다시 정박` : `${order}번째 정박 · ${port.name}`;
+    arriveTitle.textContent = revisit ? `⚓ ${port.name}에 다시 정박!` : `🏝️ ${port.name} 도착!`;
+    arriveLede.textContent = arrivalLedeText(port);
+    if (revisit) {
+      arriveChips.innerHTML = `<span>🏝️ 섬 탐험 ${cnt}/4</span>${cnt ? '<span>✕ 지도에 정복 도장</span>' : '<span>빛나는 링 4곳을 찾아보세요</span>'}`;
+    } else {
+      arriveChips.innerHTML = '<span>💧 식수 +18</span><span>🐟 식량 +14</span><span>😌 스트레스 -14</span><span>⚓ 도장 +1</span>';
+    }
+    if (nt) {
+      const nm = (Math.hypot(nt.x - port.x, nt.z - port.z) / NM_UNITS).toFixed(0);
+      nextLeg.textContent = `다음 항로 · ${port.name} → ${nt.name} · ${nm}해리 · 섬 활동 ${cnt}/4`;
+      btnNextLeg.textContent = `${nt.name}로 출항`;
+      btnNextLeg.hidden = false;
+    } else {
+      nextLeg.textContent = `최종 항구 도착 · 섬 활동 ${cnt}/4 — 섬 활동을 1개 마치면 🎉 1구간 완주 리포트가 열려요`;
+      btnNextLeg.textContent = '⛵ 배로 돌아가 계속 항해';
+      btnNextLeg.hidden = false;
+    }
+    btnArriveLand.textContent = revisit ? `🏝️ ${port.name} 다시 내리기` : '🏝️ 섬에 내려 둘러보기';
+    btnArriveVictory.hidden = !(allDone && cnt >= 1);
+    stampBadge.classList.remove('landing'); void stampBadge.offsetWidth; stampBadge.classList.add('landing');
+    sheetArrival.hidden = false;
+    renderHud();
+  }
+
   function doArrival(port) {
     const order = ++S.visitOrder;
     S.visited[port.id] = { order, at: Date.now(), note: port.note };
     S.stress = clamp(S.stress - 14, 0, 100);
     S.water = clamp(S.water + 18, 0, 100); S.food = clamp(S.food + 14, 0, 100);
-    S.speed = 0; S.throttle = 0; S.rudder = 0; S.anchor = true;
+    S.speed = 0; S.throttle = 0; S.gear = 0; S.rudder = 0; S.anchor = true;
     logJournal('arrive', `🏝️ ${port.name} 정박 (${order}번째 항구) — 💧+18 🐟+14 😌-14`);
-    const allDone = visitedCount() >= PORTS.length;
     SFX.arrive(); buzz([30, 40, 30]);
-    if (allDone) {
-      setPhase('victory');
-      victoryStamp.querySelector('span').textContent = port.name;
-      victoryStamp.classList.remove('landing'); void victoryStamp.offsetWidth; victoryStamp.classList.add('landing');
-      victoryStats.innerHTML = `
-        <div>총 항해 거리<b>${S.distanceNm.toFixed(1)} 해리</b></div>
-        <div>정박 항구<b>${visitedCount()}/3</b></div>
-        <div>만난 친구<b>${foundCount()}/12</b></div>
-        <div>특별한 조우<b>${specialsFound()}/3</b></div>
-        <div>낚시 성공<b>${S.catches}마리</b></div>
-        <div>수영·요리·사진<b>${S.swims}·${S.cooked}·${S.photos}</b></div>`;
-      sheetVictory.hidden = false;
-    } else {
-      const nt = currentTarget();
-      setPhase('arrival');
-      stampName.textContent = port.name;
-      arriveEyebrow.textContent = `${order}번째 정박 · ${port.name}`;
-      arriveTitle.textContent = `🏝️ ${port.name} 도착!`;
-      arriveLede.textContent = port.id === 'seongsan'
-        ? '일출봉 아래 하얀 등대에 닻을 내렸어요. 보급을 마치고 추자도로 이어서 항해해요.'
-        : port.id === 'chuja'
-          ? '여울과 바위 절벽의 섬, 추자도에 닿았어요.'
-          : '제주항에 닻을 내렸어요.';
-      arriveChips.innerHTML = '<span>💧 식수 +18</span><span>🐟 식량 +14</span><span>😌 스트레스 -14</span><span>⚓ 도장 +1</span>';
-      if (nt) {
-        const lg = legFor(nt); const nm = (Math.hypot(nt.x - port.x, nt.z - port.z) / NM_UNITS).toFixed(0);
-        nextLeg.textContent = `다음 항로 · ${port.name} → ${nt.name} · ${nm}해리`;
-        btnNextLeg.textContent = `${nt.name}로 출항`;
-      }
-      stampBadge.classList.remove('landing'); void stampBadge.offsetWidth; stampBadge.classList.add('landing');
-      sheetArrival.hidden = false;
-    }
+    hideEventBar();
+    showArrivalSheet(port, false, order);
     save(); renderHud();
+  }
+
+  function openVictoryReport() {
+    const port = PORTS.find(p => p.id === 'chuja') || PORTS[PORTS.length - 1];
+    setPhase('victory');
+    victoryStamp.querySelector('span').textContent = port.name;
+    victoryStamp.classList.remove('landing'); void victoryStamp.offsetWidth; victoryStamp.classList.add('landing');
+    const totalAct = ISLAND_KINDS.reduce((a, k) => a + PORTS.filter(p => S.islandDone[p.id] && S.islandDone[p.id][k]).length, 0);
+    victoryStats.innerHTML = `
+      <div>총 항해 거리<b>${S.distanceNm.toFixed(1)} 해리</b></div>
+      <div>정박 항구<b>${visitedCount()}/3</b></div>
+      <div>✕ 정복지 (섬 활동)<b>${conqueredCount()}/3 · ${totalAct}/12</b></div>
+      <div>만난 친구<b>${foundCount()}/12</b></div>
+      <div>특별한 조우<b>${specialsFound()}/3</b></div>
+      <div>수영·요리·사진<b>${S.swims}·${S.cooked}·${S.photos}</b></div>`;
+    sheetVictory.hidden = false;
+    SFX.arrive();
+    logJournal('victory', '🎉 1구간 완주 리포트 — 제주항·성산포·추자도 정복지 지도 완성');
+    save(); renderHud();
+  }
+
+  function closeVictory() {
+    sheetVictory.hidden = true;
+    if (S.phase === 'victory') { setPhase('sail'); W.setCamMode('sail', 0.01); W.blendCam(0.6); }
   }
 
   function goNextLeg() {
     sheetArrival.hidden = true;
-    S.phase = 'sail'; stage.dataset.phase = 'sail';
-    S.anchor = false; S.throttle = 0; S.sailOpen = true; S.rudder = 0;
-    setPhase('sail'); W.setCamMode('sail', 0.01); W.blendCam(0.6);
     const nt = currentTarget();
-    if (nt) {
-      const nm = (Math.hypot(S.x - nt.x, S.z - nt.z) / NM_UNITS).toFixed(0);
-      showToast(`⛵ ${nt.name}로 출항! ${nm}해리`, 'good', 2400);
-      logJournal('depart', `⛵ ${nt.name}로 출항 — ${nm}해리 항로`);
+    if (!nt) {
+      // all ports visited — tuck the card away and stay anchored at the island
+      S.anchor = true; S.throttle = 0; S.gear = 0;
+      setPhase('sail'); W.setCamMode('sail', 0.01); W.blendCam(0.6);
+      showToast('⛵ 배로 돌아왔어요 — 🏝️ 내리기로 섬에 다시 갈 수 있어요', '', 2200);
+      save(); renderHud();
+      return;
     }
+    S.phase = 'sail'; stage.dataset.phase = 'sail';
+    S.anchor = false; S.throttle = 0; S.gear = 0; S.sailOpen = true; S.rudder = 0;
+    setPhase('sail'); W.setCamMode('sail', 0.01); W.blendCam(0.6);
+    const nm = (Math.hypot(S.x - nt.x, S.z - nt.z) / NM_UNITS).toFixed(0);
+    showToast(`⛵ ${nt.name}로 출항! ${nm}해리`, 'good', 2400);
+    logJournal('depart', `⛵ ${nt.name}로 출항 — ${nm}해리 항로`);
+    SFX.sail(); save(); renderHud();
+  }
+
+  function departFromPort(id) {
+    const port = PORTS.find(p => p.id === id); if (!port) return;
+    const dk = dockSpotFor(port);
+    S.x = dk.x; S.z = dk.z; S.heading = dk.heading;
+    S.speed = 0; S.throttle = 0; S.gear = 0; S.anchor = false; S.sailOpen = true; S.rudder = 0;
+    RT.wake = []; hideEventBar();
+    sheetArrival.hidden = true; sheetVictory.hidden = true;
+    RT.camMode = 'sail'; W.setIslandActive(null); W.setCamMode('sail', 0.8); W.blendCam(0.8);
+    setPhase('sail');
+    const nt = currentTarget();
+    showToast(nt ? `⛵ ${port.name}에서 출항 — ${nt.name}까지 ${(Math.hypot(S.x - nt.x, S.z - nt.z) / NM_UNITS).toFixed(0)}해리` : `⛵ ${port.name}에서 출항합니다`, 'good', 2600);
+    logJournal('depart', `⛵ ${port.name}에서 출항`);
     SFX.sail(); save(); renderHud();
   }
 
   function sailAgain() {
     sheetVictory.hidden = true;
-    S.x = START.x; S.z = START.z; S.heading = START.heading; S.speed = 0; S.throttle = 0; S.rudder = 0; S.anchor = false; S.sailOpen = true;
+    S.x = START.x; S.z = START.z; S.heading = START.heading; S.speed = 0; S.throttle = 0; S.gear = 0; S.rudder = 0; S.anchor = false; S.sailOpen = true;
     S.visited = {}; S.visitOrder = 0; S.track = [[S.x, S.z]]; S.water = 82; S.food = 64; S.stress = 34; S.clock = 17 * 60 + 20;
-    S.lookYaw = 0; S.lookPitch = 0; S.distanceNm = 0;
+    S.lookYaw = 0; S.lookPitch = 0; S.distanceNm = 0; S.islandDone = {};
     RT.enc = null; RT.coast = null; RT.gust = null; RT.wake = []; hideEventBar();
     RT.eventNextAt = RT.simTime + 24; RT.gustNextAt = RT.simTime + 14;
     S.visited.jeju = { order: ++S.visitOrder, at: Date.now(), note: PORTS[0].note };
     logJournal('arrive', '⚓ 제주항에서 다시 출항 — 새 항해의 시작');
+    W.setIslandActive(null);
     setPhase('sail'); W.setCamMode('sail', 0.01); W.blendCam(0.9);
     showToast('⛵ 다시 출항합니다 — 제주항 → 성산포 → 추자도', 'good', 2400);
     save(); renderHud();
+  }
+
+  /* ---------------------------------------------------------------- 1st-person island walk */
+  function refreshIslandHud() {
+    const port = PORTS.find(p => p.id === ISLAND.portId); if (!port) return;
+    islandChip.textContent = `🏝️ ${port.name} 탐험 ${islandDoneCount(port.id)}/4`;
+    islandCoord.textContent = fmtCoord(port);
+  }
+
+  function markConquered(port, dd) {
+    if (!dd.conqueredAt) { dd.conqueredAt = Date.now(); }
+  }
+
+  function enterIsland(portId) {
+    const port = PORTS.find(p => p.id === portId); if (!port) return;
+    if (S.phase === 'island' || S.phase === 'title') return;
+    const info = W.getIslandInfo(portId); if (!info) { showToast('섬 정보를 불러오지 못했어요', 'warn', 1800); return; }
+    initAudio(); SFX.click();
+    if (Math.hypot(S.x - port.x, S.z - port.z) > port.dockR - 8) {
+      const dk = dockSpotFor(port); S.x = dk.x; S.z = dk.z; S.heading = dk.heading; RT.wake = [];
+      if (!S.visited[port.id]) S.visited[port.id] = { order: ++S.visitOrder, at: Date.now(), note: port.note };
+    }
+    S.speed = 0; S.throttle = 0; S.gear = 0; S.rudder = 0; S.anchor = true;
+    sheetArrival.hidden = true; sheetVictory.hidden = true; closeBig(); closeLife(); closeDrawer(); hideEventBar();
+    islandDone(portId);
+    ISLAND.portId = portId;
+    ISLAND.x = info.start.x; ISLAND.z = info.start.z; ISLAND.yaw = info.start.yaw || 0; ISLAND.pitch = -0.04;
+    ISLAND.bob = 0; ISLAND.walkT = 0; ISLAND.cineY = 0; ISLAND.night = false; ISLAND.nearest = null; ISLAND.moving = 0;
+    ISLAND.hintT = 0;
+    ISLAND.heal = { active: false, t: 0, dur: 4.6, done: false, aimYaw: 0, aimPitch: 0.08, already: false };
+    ISLAND.move = { f: false, b: false, l: false, r: false };
+    ISLAND.keys = { f: false, b: false, l: false, r: false };
+    islandNear.hidden = true; islandCine.hidden = true; btnIslandAction.hidden = true;
+    const th = ISLAND_THEME[portId] || {};
+    W.setIslandActive(portId);
+    RT.camMode = 'island'; W.setCamMode('island', 0.55); W.setPalette(th.pal || 'sunset', false, 2.0); W.blendCam(0.55);
+    setPhase('island');
+    refreshIslandHud();
+    islandHint.classList.remove('off');
+    hint.classList.add('off');
+    logJournal('island', `🏝️ ${port.name} 상륙 — 1인칭 360° 섬 산책`);
+    showToast(`🏝️ ${port.name} 상륙! 빛나는 링 4곳을 찾아가 보세요`, 'good', 2800);
+    SFX.splash(); buzz(20);
+    save(); renderHud();
+  }
+
+  function exitIsland() {
+    if (S.phase !== 'island') return;
+    const portId = ISLAND.portId; const port = PORTS.find(p => p.id === portId);
+    ISLAND.heal.active = false; islandCine.hidden = true; btnIslandAction.hidden = true; islandNear.hidden = true;
+    ISLAND.move = { f: false, b: false, l: false, r: false };
+    ISLAND.keys = { f: false, b: false, l: false, r: false };
+    W.setIslandActive(null); W.setCamMode('sail', 0.55); RT.camMode = 'sail';
+    S.anchor = true; S.throttle = 0; S.gear = 0; S.speed = 0;
+    setPhase('sail');
+    W.blendCam(0.55);
+    onTimeChange(true);   // restore the sailing day/night palette
+    logJournal('island', `⛵ ${port ? port.name : ''}에서 배로 돌아왔다`);
+    SFX.click();
+    if (port && visitedCount() >= PORTS.length && chujaDoneCount() >= 1) {
+      showArrivalSheet(port, true, (S.visited[port.id] && S.visited[port.id].order) || 1);
+    } else {
+      showToast('⛵ 배로 돌아왔어요 — 🏝️ 내리기로 다시 갈 수 있어요', 'good', 2400);
+    }
+    save(); renderHud();
+  }
+
+  function finishIslandSpot(port, dd, id, already) {
+    const cnt = islandDoneCount(port.id);
+    ISLAND.nearest = null; btnIslandAction.hidden = true;
+    refreshIslandHud();
+    if (!already) {
+      if (cnt >= 4) {
+        SFX.catch();
+        showToast(`🏆 ${port.name} 4/4 완전 정복! 지도에 ✕ 정복 도장이 찍혔어요`, 'good', 3200);
+        logJournal('island', `🏆 ${port.name} 4/4 정복 완료 — 빈티지 지도에 ✕ 정복 도장`);
+        buzz([20, 30, 20]);
+      } else if (cnt === 1) {
+        showToast(`✕ ${port.name} 정복지 등록! 지도에 ✕가 찍혔어요`, 'good', 2600);
+        logJournal('island', `✕ ${port.name} 정복지 등록 — 빈티지 지도에 ✕ 표시 (${cnt}/4)`);
+      }
+    }
+    save(); renderHud();
+  }
+
+  function islandSpotUse() {
+    if (S.phase !== 'island' || ISLAND.heal.active) return;
+    const info = W.getIslandInfo(ISLAND.portId); if (!info) return;
+    const id = ISLAND.nearest; if (!id) return;
+    const sp = info.spots.find(s => s.id === id); if (!sp) return;
+    const port = PORTS.find(p => p.id === ISLAND.portId); if (!port) return;
+    const dd = islandDone(ISLAND.portId);
+    const already = !!dd[id];
+    initAudio();
+    if (id === 'water') {
+      W.islandBurst(ISLAND.portId, 'water');
+      if (!already) { S.water = clamp(S.water + 35, 0, 100); dd.water = true; markConquered(port, dd); }
+      SFX.water();
+      showToast(already ? '💧 시원한 물 — 이미 보급을 마쳤어요!' : `💧 식수 +35 — ${sp.short} 물 한 모금!`, already ? '' : 'good', 2300);
+      logJournal('island', already ? `💧 ${port.name} ${sp.label} — 한 모금 더` : `💧 ${port.name} ${sp.label} — 식수 +35`);
+      finishIslandSpot(port, dd, id, already);
+    } else if (id === 'food') {
+      W.islandBurst(ISLAND.portId, 'food');
+      if (!already) { S.food = clamp(S.food + 35, 0, 100); dd.food = true; markConquered(port, dd); }
+      SFX.foodChime();
+      showToast(already ? `🍊 ${sp.short} — 이미 든든하게 먹었어요!` : `🍊 특산 식량 +35 — ${sp.short} 든든!`, already ? '' : 'good', 2300);
+      logJournal('island', already ? `🍊 ${port.name} ${sp.label} — 구경 한 번 더` : `🍊 ${port.name} ${sp.label} — 식량 +35`);
+      finishIslandSpot(port, dd, id, already);
+    } else if (id === 'heal') {
+      ISLAND.heal = { active: true, t: 0, dur: 4.6, done: already, aimYaw: sp.aimYaw != null ? sp.aimYaw : ISLAND.yaw, aimPitch: sp.aimPitch != null ? sp.aimPitch : 0.08, already };
+      const th = ISLAND_THEME[ISLAND.portId] || {};
+      islandCine.hidden = false; islandCine.textContent = th.cine || '🌅 멍때리기…';
+      btnIslandAction.hidden = true; islandNear.hidden = true;
+      ISLAND.move = { f: false, b: false, l: false, r: false };
+      W.islandBurst(ISLAND.portId, 'heal');
+      if (SFX.healSound) SFX.healSound(ISLAND.portId);
+      if (ISLAND.portId === 'chuja') { W.setPalette('night', false, 2.6); ISLAND.night = true; }
+      buzz(15);
+      save();
+    } else if (id === 'photo') {
+      let url = null;
+      try { url = W.capture(480, null, 0.78); } catch (e) { url = null; }
+      S.photos++;
+      if (!already) { dd.photo = true; markConquered(port, dd); }
+      flash.classList.add('go'); setTimeout(() => flash.classList.remove('go'), 90);
+      SFX.shutter();
+      W.islandBurst(ISLAND.portId, 'photo');
+      logJournal('photo', `📸 ${port.name} 명소 사진 — ${sp.label}`, url);
+      showToast(already ? '📸 오늘의 명소를 한 장 더 남겼어요' : '📸 명소 사진을 항해 일지에 담았어요!', 'good', 2400);
+      finishIslandSpot(port, dd, id, already);
+    }
+  }
+
+  function updateIsland(dt) {
+    if (S.phase !== 'island') return;
+    ISLAND.hintT += dt;
+    if (ISLAND.hintT > 8 && !islandHint.classList.contains('off')) islandHint.classList.add('off');
+    const info = W.getIslandInfo(ISLAND.portId); if (!info) return;
+
+    if (ISLAND.heal.active) {
+      const H = ISLAND.heal;
+      H.t += dt;
+      const k = 1 - Math.exp(-dt * 2.2);
+      ISLAND.yaw = angWrap(ISLAND.yaw + angWrap(H.aimYaw - ISLAND.yaw) * k);
+      ISLAND.pitch += (H.aimPitch - ISLAND.pitch) * k;
+      const kk = smooth(0, 1, Math.min(1, H.t / 1.5));
+      const up = H.t > H.dur - 1.1 ? clamp((H.dur - H.t) / 1.1, 0, 1) : 1;
+      ISLAND.cineY = -0.42 * kk * up;
+      ISLAND.bob = 0;
+      if (H.t >= H.dur) {
+        H.active = false; ISLAND.cineY = 0; islandCine.hidden = true;
+        const port = PORTS.find(p => p.id === ISLAND.portId);
+        const dd = islandDone(ISLAND.portId);
+        const already = H.already;
+        const th = ISLAND_THEME[ISLAND.portId] || {};
+        if (!already) { S.stress = clamp(S.stress - 30, 0, 100); dd.heal = true; markConquered(port, dd); }
+        SFX.chime();
+        showToast(already ? `${th.cineShort || '🌅'} — 마음이 차분해졌어요` : `${th.healToast || '🌅 힐링 휴식 😌 -30'}`, 'good', 2900);
+        logJournal('island', already ? `${th.cineShort || '🌅'} ${port.name} ${th.healName || '힐링'} — 한 번 더` : `${th.cineShort || '🌅'} ${port.name} ${th.healName || '힐링'} — 😌 -30`);
+        if (port) finishIslandSpot(port, dd, 'heal', already);
+      }
+      return;
+    }
+
+    // walk (pad buttons + WASD / arrows)
+    const kL = ISLAND.keys.l || RT.keys.left, kR = ISLAND.keys.r || RT.keys.right;
+    const f = ((ISLAND.keys.f || ISLAND.move.f) ? 1 : 0) - ((ISLAND.keys.b || ISLAND.move.b) ? 1 : 0);
+    const s = ((ISLAND.keys.r || ISLAND.move.r || kR) ? 1 : 0) - ((ISLAND.keys.l || ISLAND.move.l || kL) ? 1 : 0);
+    if (f || s) {
+      const sy = Math.sin(ISLAND.yaw), cy = Math.cos(ISLAND.yaw);
+      let dx = -sy * f + cy * s, dz = -cy * f - sy * s;
+      const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+      const spd = 4.7;
+      let nx = ISLAND.x + dx * spd * dt, nz = ISLAND.z + dz * spd * dt;
+      const rr = Math.hypot(nx, nz);
+      if (rr > info.radius) { nx = nx / rr * info.radius; nz = nz / rr * info.radius; }
+      ISLAND.x = nx; ISLAND.z = nz;
+      ISLAND.walkT += dt * 6.2;
+      ISLAND.moving = Math.min(1, (ISLAND.moving || 0) + dt * 5);
+    } else {
+      ISLAND.moving = Math.max(0, (ISLAND.moving || 0) - dt * 4);
+    }
+    ISLAND.bob = Math.abs(Math.sin(ISLAND.walkT)) * 0.055 * (ISLAND.moving || 0);
+
+    // nearest spot
+    let near = null, nd = 1e9;
+    for (const sp of info.spots) { const d = Math.hypot(ISLAND.x - sp.x, ISLAND.z - sp.z); if (d < sp.r + 0.7 && d < nd) { near = sp; nd = d; } }
+    const nid = near ? near.id : null;
+    if (nid !== ISLAND.nearest) {
+      ISLAND.nearest = nid;
+      if (near) {
+        const dd = islandDone(ISLAND.portId);
+        btnIslandAction.hidden = false;
+        btnIslandAction.textContent = `${near.icon} ${near.label}${dd[near.id] ? ' · 완료' : ''}`;
+      } else btnIslandAction.hidden = true;
+    }
+    if (ISLAND.nearest) {
+      islandNear.hidden = true;
+    } else {
+      let close = null, cd = 1e9;
+      for (const sp of info.spots) { const d = Math.hypot(ISLAND.x - sp.x, ISLAND.z - sp.z); if (d < 16 && d < cd) { close = sp; cd = d; } }
+      if (close) {
+        const dd = islandDone(ISLAND.portId);
+        islandNear.hidden = false;
+        islandNear.textContent = `${close.icon} ${close.label}${dd[close.id] ? ' ✓' : ''} · ${cd.toFixed(1)}m`;
+      } else islandNear.hidden = true;
+    }
   }
 
   /* ---------------------------------------------------------------- interactions */
@@ -996,41 +1521,56 @@
   function toggleAnchor() {
     if (S.phase !== 'sail') return;
     if (!S.anchor) {
-      S.anchor = true; S.throttle = 0; SFX.anchor(); buzz(30);
+      S.anchor = true; S.throttle = 0; S.gear = 0; SFX.anchor(); buzz(30);
+      const first = !S.hints.anchor; if (first) S.hints.anchor = true;
       let near = null, nd = 1e9;
       for (const p of PORTS) { const d = Math.hypot(S.x - p.x, S.z - p.z); if (d < p.dockR && d < nd) { near = p; nd = d; } }
       if (near) {
-        if (!S.visited[near.id]) doArrival(near);
-        else {
+        if (!S.visited[near.id]) {
+          doArrival(near);
+          if (first) arriveLede.textContent = '⚓ 닻을 내렸어요 — 배가 멈추고 항구에선 정박해요! ' + arriveLede.textContent;
+        } else {
           S.stress = clamp(S.stress - 6, 0, 100);
-          showToast(`⚓ ${near.name}에 다시 정박 — 잠시 쉬어가요 😌 -6`, '', 2200);
           logJournal('rest', `⚓ ${near.name}에 다시 정박 — 바람을 식혔다`);
-          save();
+          showArrivalSheet(near, true, S.visited[near.id].order || 1);
+          if (first) arriveLede.textContent = '⚓ 닻을 내렸어요 — 배가 멈추고 항구에선 정박해요! ' + arriveLede.textContent;
         }
       } else {
         S.stress = clamp(S.stress - 4, 0, 100);
-        showToast('⚓ 닻을 내렸어요 — 잠시 쉬어가요 😌 -4', '', 2000);
+        showToast(first ? '닻을 내렸어요 — 배가 멈추고 항구에선 정박해요!' : '⚓ 닻을 내렸어요 — 잠시 쉬어가요 😌 -4', '', first ? 2800 : 2000);
       }
     } else {
       S.anchor = false; SFX.anchor(); showToast('⚓ 닻을 올렸어요', '', 1400);
     }
-    renderHud();
+    save(); renderHud();
   }
 
   function toggleFwd() {
     if (S.phase !== 'sail') return;
-    S.throttle = S.throttle === 1 ? 0 : 1; SFX.click();
-    showToast(S.throttle === 1 ? '▶ 엔진 전진 — 속도가 붙습니다' : '엔진 정지', '', 1300);
+    initAudio();
+    const target = S.gear >= 1 ? 0 : 2;
+    S.gear = target; SFX.click();
+    showToast(target === 2 ? '▶ 앞으로 출발! (보통 기어)' : '■ 엔진 정지 (정지 기어)', '', 1400);
+    renderHud();
   }
   function toggleRev() {
     if (S.phase !== 'sail') return;
-    S.throttle = S.throttle === -1 ? 0 : -1; SFX.click();
-    showToast(S.throttle === -1 ? '◀ 엔진 후진 — 접안할 때 써요' : '엔진 정지', '', 1300);
+    initAudio();
+    const target = S.gear === -1 ? 0 : -1;
+    S.gear = target; SFX.click();
+    showToast(target === -1 ? '◀ 뒤로 천천히! (후진 기어)' : '■ 엔진 정지 (정지 기어)', '', 1400);
+    renderHud();
   }
   function toggleSail() {
     if (S.phase !== 'sail') return;
+    initAudio();
     S.sailOpen = !S.sailOpen; SFX.sail(); SFX.click();
-    showToast(S.sailOpen ? '⛵ 돛을 폈습니다 — 바람을 받아요' : '⛵ 돛을 접었습니다', '', 1500);
+    if (!S.hints.sail) {
+      S.hints.sail = true;
+      showToast(S.sailOpen ? '돛을 펼쳤어요 — 바람을 타고 더 빨라져요!' : '돛을 접었어요 — 다시 누르면 바람을 타고 더 빨라져요!', 'good', 2900);
+    } else {
+      showToast(S.sailOpen ? '⛵ 돛을 폈습니다 — 바람을 받아요' : '⛵ 돛을 접었습니다', '', 1500);
+    }
     save(); renderHud();
   }
   function toggleSound() {
@@ -1080,15 +1620,14 @@
     if (pick === 'dolphin' || pick === 'seal') {
       const name = pick === 'dolphin' ? '남방큰돌고래 떼' : '점박이물개 떼';
       const em = pick === 'dolphin' ? '🐬' : '🦭';
-      RT.enc = { type: pick, stage: 'meet', t: 0, calmT: 0, accT: 0, t0: RT.time };
+      RT.enc = { type: pick, stage: 'meet', t: 0, calmT: 0, accT: 0, t0: RT.time, choiceMode: true };
       logJournal(pick, `${em} ${name}와 만났다`);
-      showToast(`${em} ${name}를 만났어요! 속도를 줄이고 함께 머물러 보세요`, 'good', 3400);
+      showToast(`${em} ${name}가 다가왔어요!`, 'good', 3000);
       SFX.dolphin();
-      setEventBar(`${em} ${name}를 만났어요! 속도를 줄이고 함께 머물러 보세요`, null);
     } else if (pick === 'whale') {
-      RT.enc = { type: 'whale', stage: 'meet', t: 0, watchT: 0, done: false, t0: RT.time };
+      RT.enc = { type: 'whale', stage: 'meet', t: 0, watchT: 0, done: false, t0: RT.time, choiceMode: true };
       logJournal('whale', '🐋 혹등고래가 수면으로 올라왔다');
-      showToast('🐋 고래가 수면으로 올라와요! 배를 멈추고 바라보세요', 'good', 3600);
+      showToast('🐋 혹등고래가 다가왔어요!', 'good', 3000);
       SFX.whale();
     } else if (pick === 'coast') {
       RT.coast = { phase: 'approach', t: 0 };
@@ -1117,6 +1656,44 @@
     save(); renderHud();
   }
 
+  function encMsg(type) {
+    if (type === 'dolphin') return '🐬 남방큰돌고래 떼가 다가왔어요! 가까이서 구경할까요?';
+    if (type === 'seal') return '🦭 점박이물개 떼가 다가왔어요! 가까이서 구경할까요?';
+    if (type === 'whale') return '🐋 혹등고래가 다가왔어요! 가까이서 구경할까요?';
+    return '바다 친구가 다가왔어요! 가까이서 구경할까요?';
+  }
+  function encFoldSail() {
+    const E = RT.enc; if (!E) return;
+    S.sailOpen = false;
+    S.gear = 0;
+    SFX.sail();
+    showToast('⛵ 돛을 걷었어요 — 바람을 덜 받아 속도가 줄어요', '', 2500);
+    evChoiceKey = null;
+    save(); renderHud();
+  }
+  function encDropAnchor() {
+    const E = RT.enc; if (!E) return;
+    S.anchor = true; S.throttle = 0; S.gear = 0; S.sailOpen = false;
+    E.choiceMode = false; E.calmT = 0;
+    SFX.anchor(); buzz(30);
+    showToast('⚓ 닻을 내렸어요 — 배가 멈추고 천천히 바라봐요!', 'good', 2700);
+    hideEventBar();
+    save(); renderHud();
+  }
+  function encPass() {
+    const E = RT.enc; if (!E) return;
+    const em = E.type === 'dolphin' ? '🐬' : E.type === 'seal' ? '🦭' : '🐋';
+    SFX.click();
+    endEncounter(`${em} 바다 친구에게 손을 흔들며 지나갔어요`);
+  }
+  function encChoiceList() {
+    const choices = [];
+    if (S.sailOpen) choices.push({ label: '⛵ 돛 걷기(속도 줄이기)', cb: encFoldSail });
+    choices.push({ label: '⚓ 닻 내리기(배 멈추기)', cb: encDropAnchor });
+    choices.push({ label: '➡️ 지나가기', cb: encPass, ghost: true });
+    return choices;
+  }
+
   function updateEncounters(dt) {
     if (RT.enc) {
       const E = RT.enc; E.t += dt;
@@ -1124,15 +1701,24 @@
         const name = E.type === 'dolphin' ? '남방큰돌고래 떼' : '점박이물개 떼';
         const em = E.type === 'dolphin' ? '🐬' : '🦭';
         if (E.stage === 'meet') {
-          if (S.speed < 2.2) E.calmT += dt;
-          if (E.calmT > 0.7 && S.fishStock > 0) {
-            setEventBar(`${em} ${name}가 곁을 맴돌아요 — 잡은 물고기 ${S.fishStock}마리를 나눠 주면 신뢰가 쌓여요`, '🐟 물고기 나눠 주기', feedEncounter);
-          } else if (E.calmT > 0.7) {
-            setEventBar(`${em} ${name}가 곁을 맴돌아요 — 🎣 낚시로 물고기를 잡아 나눠 주면 신뢰가 쌓여요`, null);
+          if (E.choiceMode && S.speed < 2.2) E.choiceMode = false;
+          if (E.choiceMode) {
+            if (E.t > 46) endEncounter(`${em} ${name}가 먼 바다로 돌아갔어요`);
+            else {
+              const key = `enc-${E.type}-${E.t0.toFixed(1)}-${S.sailOpen ? 's' : 'f'}-${S.anchor ? 'a' : 'n'}`;
+              setEventChoices(encMsg(E.type), encChoiceList(), key);
+            }
           } else {
-            setEventBar(`${em} ${name}를 만났어요! 속도를 줄이고 함께 머물러 보세요 (${Math.max(0, Math.ceil(46 - E.t))}초)`, null);
+            if (S.speed < 2.2) E.calmT += dt;
+            if (E.calmT > 0.7 && S.fishStock > 0) {
+              setEventBar(`${em} ${name}가 곁을 맴돌아요 — 잡은 물고기 ${S.fishStock}마리를 나눠 주면 신뢰가 쌓여요`, '🐟 물고기 나눠 주기', feedEncounter);
+            } else if (E.calmT > 0.7) {
+              setEventBar(`${em} ${name}가 곁을 맴돌아요 — 🎣 낚시로 물고기를 잡아 나눠 주면 신뢰가 쌓여요`, null);
+            } else {
+              setEventBar(`${em} ${name}가 곁을 맴돌아요 — 천천히 머물러 보세요 (${Math.max(0, Math.ceil(46 - E.t))}초)`, null);
+            }
+            if (E.t > 46) endEncounter(`${em} ${name}가 먼 바다로 돌아갔어요`);
           }
-          if (E.t > 46) endEncounter(`${em} ${name}가 먼 바다로 돌아갔어요`);
         } else {
           E.accT += dt;
           if (E.stage === 'fed' && E.accT > 1.6) {
@@ -1151,6 +1737,7 @@
         if (toW.lengthSq() > 0.01) toW.normalize();
         const fwd = W.cameraFwd(_t2); fwd.y = 0; if (fwd.lengthSq() > 0.0001) fwd.normalize();
         const looking = toW.dot(fwd) > 0.3;
+        if (E.choiceMode && S.speed < 1.4) E.choiceMode = false;
         if (S.speed < 1.4 && looking) E.watchT += dt; else E.watchT = Math.max(0, E.watchT - dt * 0.4);
         if (!E.done && E.watchT > 3.0) {
           E.done = true;
@@ -1160,7 +1747,10 @@
           showToast('🐋 혹등고래와 눈을 마주했어요! 😌 -12', 'good', 3200); SFX.whale();
           save(); renderHud();
         }
-        if (!E.done) setEventBar('🐋 고래가 수면으로 올라와요 — 배를 멈추고(닻/속도↓) 바라보세요', null);
+        if (E.choiceMode && !E.done) {
+          const key = `enc-whale-${E.t0.toFixed(1)}-${S.sailOpen ? 's' : 'f'}-${S.anchor ? 'a' : 'n'}`;
+          setEventChoices(encMsg('whale'), encChoiceList(), key);
+        } else if (!E.done) setEventBar('🐋 고래가 수면으로 올라와요 — 배를 멈추고 바라보세요', null);
         else setEventBar('🐋 혹등고래가 천천히 깊은 바다로 돌아가요', null);
         // night whale encounters periodically perform a gentle bioluminescent breach
         if (W.cur.night > 0.4 && !RT.piCine.active && !(W.isBreachActive && W.isBreachActive())) {
@@ -1184,7 +1774,7 @@
         c.t += dt / 6;
         if (c.t >= 1) {
           c.phase = 'halt'; c.t = 0;
-          S.speed = 0; S.throttle = 0; RT.coastOpen = true;
+          S.speed = 0; S.throttle = 0; S.gear = 0; RT.coastOpen = true;
           setPhase('coast');
           coastText.textContent = '“안녕하세요, 해양경찰입니다. 항해 목적과 선박 정보를 확인할게요. 잠시만요.”';
           coastChoices.hidden = false; btnCgClose.hidden = true;
@@ -1249,7 +1839,7 @@
     setPhase('fishing');
     RT.camMode = 'fishing'; W.setCamMode('fishing', 0.9);
     RT.reefAt = { x: S.x, z: S.z, heading: S.heading };
-    S.throttle = 0; S.anchor = false; S.rudder = 0;
+    S.throttle = 0; S.gear = 0; S.anchor = false; S.rudder = 0;
     FISHING.active = true; FISHING.t = 0; FISHING.lookYaw = 0; FISHING.lookPitch = 0;
     FISHING.shark = null; FISHING.sharkT = 0; FISHING.sharkLeave = 0;
     sharkWarn.hidden = true;
@@ -1386,7 +1976,7 @@
     setPhase('swim');
     RT.camMode = 'swim'; W.setCamMode('swim', 1.7);
     RT.reefAt = { x: S.x, z: S.z, heading: S.heading };
-    S.throttle = 0; S.anchor = false; S.rudder = 0;
+    S.throttle = 0; S.gear = 0; S.anchor = false; S.rudder = 0;
     const h = S.heading * DEG;
     const Fx = Math.sin(h), Fz = -Math.cos(h), Rx = Math.cos(h), Rz = Math.sin(h);
     SWIM.ax = S.x + Rx * 5.0 + Fx * 1.5; SWIM.az = S.z + Rz * 5.0 + Fz * 1.5;
@@ -1604,7 +2194,7 @@
         RT.wakeOut.push({ x: w.x, z: w.z, age: Math.min(15, RT.time - w.t), strength: w.strength });
       }
     }
-    const camMode = S.phase === 'swim' || (RT.camMode === 'swim' && S.phase === 'swim') ? 'swim' : (S.phase === 'fishing' ? 'fishing' : RT.camMode === 'swim' ? 'sail' : RT.camMode);
+    const camMode = S.phase === 'island' ? 'island' : (S.phase === 'swim' ? 'swim' : (S.phase === 'fishing' ? 'fishing' : ((RT.camMode === 'swim' || RT.camMode === 'island') ? 'sail' : RT.camMode)));
     return {
       time: RT.time, simTime: RT.simTime, phase: S.phase, camMode,
       boat: { x: S.x, z: S.z, headingRad: S.heading * DEG, speedKt: S.speed, rudder: S.rudder },
@@ -1613,6 +2203,10 @@
       oceanClear: RT.oceanClear, wake: RT.wakeOut, reefAt: RT.reefAt,
       fish: { active: S.phase === 'fishing', lookYaw: FISHING.lookYaw, lookPitch: FISHING.lookPitch, dip: FISHING.dip, shark: FISHING.shark, sharkPos: RT.fishSharkPos, sharkT: FISHING.sharkT, sharkLeave: FISHING.sharkLeave },
       swim: { x: SWIM.cx, y: SWIM.cy, z: SWIM.cz, yaw: SWIM.yaw, pitch: SWIM.pitch, roll: SWIM.roll },
+      island: (S.phase === 'island' && ISLAND.portId) ? {
+        portId: ISLAND.portId, x: ISLAND.x, z: ISLAND.z, yaw: ISLAND.yaw, pitch: ISLAND.pitch,
+        bob: ISLAND.bob, cineY: ISLAND.cineY, near: ISLAND.nearest, done: S.islandDone[ISLAND.portId] || {},
+      } : null,
       enc: RT.enc, coast: RT.coast, shake: RT.shake, night: W.cur.night,
     };
   }
@@ -1660,12 +2254,18 @@
     if (S.phase !== 'sail') return;
     if (RT.paused) return;
 
+    // smooth throttle toward the chosen gear (후진 ↔ 정지 ↔ 저속 ↔ 보통 ↔ 쾌속)
+    {
+      const gp = GEAR_POWER[S.gear] != null ? GEAR_POWER[S.gear] : 0;
+      S.throttle += clamp(gp - S.throttle, -dt * 1.9, dt * 1.9);
+    }
+
     // coast guard approach
     if (RT.coast && RT.coast.phase === 'approach') {
       RT.coast.t += dt / 6;
       if (RT.coast.t >= 1) {
         RT.coast.phase = 'halt'; RT.coast.t = 0;
-        S.speed = 0; S.throttle = 0; RT.coastOpen = true;
+        S.speed = 0; S.throttle = 0; S.gear = 0; RT.coastOpen = true;
         setPhase('coast');
         coastText.textContent = '“안녕하세요, 해양경찰입니다. 항해 목적과 선박 정보를 확인할게요. 잠시만요.”';
         coastChoices.hidden = false; btnCgClose.hidden = true;
@@ -1756,12 +2356,30 @@
     if (S.water > 25) RT.warnWater = false;
     if (S.food < 15 && !RT.warnFood) { RT.warnFood = true; showToast('🐟 식량이 적어요 — 🎣 낚시로 채워 보세요', 'warn', 2600); }
     if (S.food > 25) RT.warnFood = false;
-    // port approach hint
-    const tgt = currentTarget();
-    if (tgt) {
-      const d = Math.hypot(S.x - tgt.x, S.z - tgt.z);
-      if (d < tgt.dockR && !RT.anchorHint) { RT.anchorHint = true; showToast(`⚓ ${tgt.name} 정박지예요 — 닻을 내리면 입항!`, 'good', 2800); SFX.tick(); }
-      if (d > tgt.dockR + 60) RT.anchorHint = false;
+    // port approach hint → natural-choice bar (⚓ 닻 내리기 / ⛵ 돛 걷기 / 지나가기) — works for any port you enter
+    let nearP = null, nearPD = 1e9;
+    for (const p of PORTS) { const dd = Math.hypot(S.x - p.x, S.z - p.z); if (dd < p.dockR && dd < nearPD) { nearP = p; nearPD = dd; } }
+    if (nearP) {
+      RT.anchorHint = true;
+      if (RT.dockHintId !== nearP.id) {
+        RT.dockHintId = nearP.id;
+        SFX.tick();
+        showToast(`⚓ ${nearP.name} 정박지예요 — 닻을 내리면 입항!`, 'good', 2600);
+        if (!RT.enc && !RT.coast && !RT.piCine.active && !S.anchor) {
+          setEventChoices(`🏝️ ${nearP.name} 정박지예요! 닻을 내리고 섬에 내려 볼까요?`, [
+            { label: '⚓ 닻 내리기(정박하기)', cb: () => toggleAnchor() },
+            { label: '⛵ 돛 걷기(천천히 접근)', cb: () => {
+              S.sailOpen = false; S.gear = 0; SFX.sail();
+              showToast('⛵ 돛을 걷었어요 — 천천히 미끄러지듯 접근해요', '', 2200);
+              evChoiceKey = null; save(); renderHud();
+            } },
+            { label: '➡️ 지나가기', cb: () => { hideEventBar(); }, ghost: true },
+          ], 'port-' + nearP.id);
+        }
+      }
+    } else {
+      RT.dockHintId = null; RT.anchorHint = false;
+      if (evChoiceKey && evChoiceKey.indexOf('port-') === 0) hideEventBar();
     }
     // events
     updateGust(dt);
@@ -1783,7 +2401,7 @@
   function bindLook() {
     canvas.addEventListener('pointerdown', e => {
       if (RT.modalOpen || RT.lifeOpen || RT.coastOpen) return;
-      if (!['sail', 'fishing', 'swim'].includes(S.phase)) return;
+      if (!['sail', 'fishing', 'swim', 'island'].includes(S.phase)) return;
       // double-tap (without dragging) recenters the view
       if (S.phase === 'sail' && RT.lastTap && performance.now() - RT.lastTap < 340) { RT.recenter = true; RT.lastTap = 0; return; }
       RT.lookDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -1805,6 +2423,11 @@
       } else if (S.phase === 'fishing') {
         FISHING.lookYaw = clamp(FISHING.lookYaw + dx * 0.004, -0.55, 0.55);
         FISHING.lookPitch = clamp(FISHING.lookPitch + dy * 0.0035, -0.4, 0.45);
+      } else if (S.phase === 'island') {
+        if (!ISLAND.heal.active) {
+          ISLAND.yaw = angWrap(ISLAND.yaw + dx * 0.0052);
+          ISLAND.pitch = clamp(ISLAND.pitch + dy * 0.0044, -1.05, 0.9);
+        }
       }
     });
     const end = e => {
@@ -1857,23 +2480,30 @@
         return;
       }
       const k = e.key.toLowerCase();
-      if (k === 'arrowleft' || k === 'a') { RT.keys.left = true; if (S.phase === 'sail') e.preventDefault(); }
-      else if (k === 'arrowright' || k === 'd') { RT.keys.right = true; if (S.phase === 'sail') e.preventDefault(); }
-      else if (k === 'w' || k === 'arrowup') { if (S.phase === 'sail' && !e.repeat) { S.throttle = 1; } }
-      else if (k === 's' || k === 'arrowdown') { if (S.phase === 'sail' && !e.repeat) { S.throttle = -1; } }
+      if (k === 'arrowleft' || k === 'a') { RT.keys.left = true; if (S.phase === 'sail' || S.phase === 'island') e.preventDefault(); }
+      else if (k === 'arrowright' || k === 'd') { RT.keys.right = true; if (S.phase === 'sail' || S.phase === 'island') e.preventDefault(); }
+      else if (k === 'w' || k === 'arrowup') {
+        if (S.phase === 'island') { ISLAND.keys.f = true; e.preventDefault(); }
+        else if (S.phase === 'sail' && !e.repeat) { setGear(Math.min(3, Math.max(1, (S.gear | 0) + 1))); }
+      }
+      else if (k === 's' || k === 'arrowdown') {
+        if (S.phase === 'island') { ISLAND.keys.b = true; e.preventDefault(); }
+        else if (S.phase === 'sail' && !e.repeat) { setGear(Math.max(-1, (S.gear | 0) - 1)); }
+      }
       else if (e.code === 'Space' || k === ' ') {
         if (S.phase === 'fishing') { e.preventDefault(); if (!e.repeat) fishHit(); }
+        else if (S.phase === 'island') { e.preventDefault(); if (!e.repeat) islandSpotUse(); }
         else if (S.phase === 'sail') e.preventDefault();
       }
     });
     window.addEventListener('keyup', e => {
       const k = e.key.toLowerCase();
-      if (k === 'arrowleft' || k === 'a') RT.keys.left = false;
-      if (k === 'arrowright' || k === 'd') RT.keys.right = false;
-      if ((k === 'w' || k === 'arrowup') && S.throttle === 1) S.throttle = 0;
-      if ((k === 's' || k === 'arrowdown') && S.throttle === -1) S.throttle = 0;
+      if (k === 'arrowleft' || k === 'a') { RT.keys.left = false; ISLAND.keys.l = false; }
+      if (k === 'arrowright' || k === 'd') { RT.keys.right = false; ISLAND.keys.r = false; }
+      if (k === 'w' || k === 'arrowup') ISLAND.keys.f = false;
+      if (k === 's' || k === 'arrowdown') ISLAND.keys.b = false;
     });
-    window.addEventListener('blur', () => { RT.keys.left = false; RT.keys.right = false; });
+    window.addEventListener('blur', () => { RT.keys.left = false; RT.keys.right = false; ISLAND.keys = { f: false, b: false, l: false, r: false }; ISLAND.move = { f: false, b: false, l: false, r: false }; });
   }
 
   function bindButtons() {
@@ -1910,7 +2540,41 @@
 
     btnNextLeg.addEventListener('click', goNextLeg);
     btnSailAgain.addEventListener('click', sailAgain);
-    btnVictoryMap.addEventListener('click', () => { sheetVictory.hidden = true; openBig('map'); });
+    btnVictoryMap.addEventListener('click', () => {
+      closeVictory();
+      openBig('map');
+    });
+    btnArriveLand.addEventListener('click', () => { if (RT.arrivalPort) enterIsland(RT.arrivalPort); });
+    btnArriveVictory.addEventListener('click', () => { sheetArrival.hidden = true; openVictoryReport(); });
+    btnVictoryLand.addEventListener('click', () => { sheetVictory.hidden = true; enterIsland('chuja'); });
+    btnLand.addEventListener('click', () => { const ap = anchoredPort(); if (ap) enterIsland(ap.id); });
+    btnVictoryReport.addEventListener('click', () => { openVictoryReport(); });
+    btnBackBoat.addEventListener('click', () => { exitIsland(); });
+    btnIslandAction.addEventListener('click', () => { islandSpotUse(); });
+
+    // speed gear bar
+    gearTrack.addEventListener('click', e => { const b = e.target.closest('.gear-btn'); if (b) { initAudio(); setGear(+b.dataset.gear); } });
+
+    // island walk pad (press & hold)
+    $$('.pad-btn', islandPad).forEach(b => {
+      const dir = b.dataset.move;
+      const on = e => { e.preventDefault(); initAudio(); ISLAND.move[dir] = true; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } };
+      const off = () => { ISLAND.move[dir] = false; b.classList.remove('on'); };
+      b.addEventListener('pointerdown', on);
+      b.addEventListener('pointerup', off);
+      b.addEventListener('pointercancel', off);
+      b.addEventListener('lostpointercapture', off);
+    });
+
+    // map stamp list actions
+    stampList.addEventListener('click', e => {
+      const b = e.target.closest('button[data-act]'); if (!b) return;
+      const act = b.dataset.act, id = b.dataset.port;
+      initAudio(); SFX.click();
+      if (act === 'land') { closeBig(); enterIsland(id); }
+      else if (act === 'victory') { closeBig(); openVictoryReport(); }
+      else if (act === 'depart') { closeBig(); departFromPort(id); }
+    });
     btnCgPass.addEventListener('click', () => coastChoice(false));
     btnCgWait.addEventListener('click', () => coastChoice(true));
     btnCgClose.addEventListener('click', coastClose);
@@ -1954,6 +2618,7 @@
     updateSailing(dt);
     updateFishing(dt);
     updateSwim(dt);
+    updateIsland(dt);
     // fishing bobber reference for shark
     if (S.phase === 'fishing') {
       const h = S.heading * DEG;
@@ -2023,7 +2688,13 @@
     const tgt = currentTarget();
     return {
       ready: RT.ready, phase: S.phase, camMode: RT.camMode,
-      x: +S.x.toFixed(2), z: +S.z.toFixed(2), heading: +S.heading.toFixed(2), speed: +S.speed.toFixed(2), throttle: S.throttle, anchor: S.anchor, sailOpen: S.sailOpen, rudder: +S.rudder.toFixed(3),
+      x: +S.x.toFixed(2), z: +S.z.toFixed(2), heading: +S.heading.toFixed(2), speed: +S.speed.toFixed(2), throttle: +S.throttle.toFixed(2), gear: S.gear, anchor: S.anchor, sailOpen: S.sailOpen, rudder: +S.rudder.toFixed(3),
+      islandDone: JSON.parse(JSON.stringify(S.islandDone)), conquered: conqueredCount(), hints: Object.assign({}, S.hints),
+      island: S.phase === 'island' && ISLAND.portId ? {
+        portId: ISLAND.portId, x: +ISLAND.x.toFixed(2), z: +ISLAND.z.toFixed(2), yaw: +ISLAND.yaw.toFixed(3), pitch: +ISLAND.pitch.toFixed(3),
+        nearest: ISLAND.nearest, heal: ISLAND.heal.active, healT: +ISLAND.heal.t.toFixed(2), cineY: +ISLAND.cineY.toFixed(2), night: ISLAND.night,
+        spots: (W.getIslandInfo(ISLAND.portId) || { spots: [] }).spots.map(sp => ({ id: sp.id, x: sp.x, z: sp.z, r: sp.r, label: sp.label })),
+      } : null,
       water: +S.water.toFixed(1), food: +S.food.toFixed(1), stress: +S.stress.toFixed(1), fishStock: S.fishStock,
       dayPhase: DAY_PHASES[S.dayIdx], nightW: +W.cur.night.toFixed(3),
       season: W.getSeason ? W.getSeason() : null, region: W.getRegion ? W.getRegion() : null,
@@ -2068,8 +2739,8 @@
       cook: doCook, sleep: doSleep, photo: takePhoto,
       forceEvent(type) {
         RT.enc = null; RT.coast = null; hideEventBar();
-        if (type === 'dolphin' || type === 'seal') { RT.enc = { type, stage: 'meet', t: 0, calmT: 0, accT: 0, t0: RT.time }; setEventBar('…', null); }
-        else if (type === 'whale') { RT.enc = { type: 'whale', stage: 'meet', t: 0, watchT: 0, done: false, t0: RT.time }; }
+        if (type === 'dolphin' || type === 'seal') { RT.enc = { type, stage: 'meet', t: 0, calmT: 0, accT: 0, t0: RT.time, choiceMode: true }; }
+        else if (type === 'whale') { RT.enc = { type: 'whale', stage: 'meet', t: 0, watchT: 0, done: false, t0: RT.time, choiceMode: true }; }
         else if (type === 'coast') { RT.coast = { phase: 'approach', t: 0 }; }
         else if (type === 'gust') { RT.nextGustKind = 'gust'; startGust(); }
         else if (type === 'calm') { RT.nextGustKind = 'calm'; startGust(); }
@@ -2079,6 +2750,20 @@
       quiet(v) { RT.quiet = !!v; },
       addFish(n = 1) { S.fishStock += n; },
       spawnShark() { if (S.phase === 'fishing' && FISHING.phase === 'active') spawnShark(); },
+      setGear(g, silent) { setGear(g, silent); },
+      setThrottle(v) { S.throttle = clamp(v, -1, 1.6); },
+      island: enterIsland, islandExit: exitIsland, islandUse: islandSpotUse,
+      islandInfo(id) { return W.getIslandInfo(id); },
+      islandTeleport(x, z, yaw) { ISLAND.x = x; ISLAND.z = z; if (yaw != null) ISLAND.yaw = yaw; },
+      islandLook(yaw, pitch) { ISLAND.yaw = yaw; if (pitch != null) ISLAND.pitch = pitch; },
+      islandMove(dir, on) { ISLAND.move[dir] = !!on; },
+      islandSkipHeal() { if (ISLAND.heal.active) ISLAND.heal.t = ISLAND.heal.dur - 0.02; },
+      showArrival(id, revisit) { const port = PORTS.find(x => x.id === id); if (port) showArrivalSheet(port, !!revisit, (S.visited[id] && S.visited[id].order) || 1); },
+      victoryReport: openVictoryReport,
+      closeVictory,
+      departFromPort,
+      encChoice(act) { if (act === 'fold') encFoldSail(); else if (act === 'anchor') encDropAnchor(); else if (act === 'pass') encPass(); },
+      evKey: () => evChoiceKey,
       snapshot,
       palette: () => W.cur,
     },
