@@ -52,7 +52,7 @@
       moonColor: '#dfe9ff', moonAmt: 0.0, moonAz: 142, moonEl: 28,
       stars: 0.0, fogColor: '#e2a07a',
       oceanDeep: '#063a4d', oceanShallow: '#33c0ae', oceanFoam: '#fff0de', oceanGlow: '#6fffe4',
-      hemiSky: '#ffd2ac', hemiGround: '#184a5d', hemiInt: 0.88, dirColor: '#ffb178', dirInt: 1.28,
+      hemiSky: '#ffd2ac', hemiGround: '#1a5063', hemiInt: 0.94, dirColor: '#ffb178', dirInt: 1.28,
       horizonWarm: 0.95, night: 0.0, winGlow: 0.32, beam: 0.06, exposure: 1.06,
       uwFog: '#4d9da6', uwDeep: '#2e7c8c', uwShallow: '#9fded6', uwSun: '#ffe6bc', uwHemi: 0.42, uwDir: 0.4,
     },
@@ -118,7 +118,7 @@
 
   /* ---------------------------------------------------------------- asset cache-busting + CC0 GLB helpers */
   // Cache-busting query so phone Chrome always fetches the fresh build on a single refresh.
-  const ASSET_V = '20261229-10';
+  const ASSET_V = '20261230-1';
   const assetUrl = (p) => p + '?v=' + ASSET_V;
 
   // linear THREE.Color -> soft matte Ghibli pastel (slightly desaturated, lifted, warm-tinted)
@@ -1325,7 +1325,8 @@
       deckGeo.setAttribute('position', new T.Float32BufferAttribute(dPos, 3));
       deckGeo.setAttribute('uv', new T.Float32BufferAttribute(dUv, 2));
       deckGeo.setIndex(dIdx); deckGeo.computeVertexNormals();
-      const deckMat = new T.MeshStandardMaterial({ map: deckTex, roughness: 0.62, metalness: 0.03 });
+      // v20261230-1: 역광(등대 쪽)을 향할 때도 따뜻한 크림/우드 갑판 색이 살아 보이도록 약한 웜 emissive + 살짝 높은 roughness
+      const deckMat = new T.MeshStandardMaterial({ map: deckTex, roughness: 0.74, metalness: 0.02, emissive: new T.Color('#7a5632'), emissiveIntensity: 0.17 });
       const deck = new T.Mesh(deckGeo, deckMat); boat.add(deck);
 
       // --- teak toe rail ---

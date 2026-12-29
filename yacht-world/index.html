@@ -6,7 +6,7 @@
   <title>요트로 세계여행 · 3D</title>
   <meta name="description" content="제주항에서 성산포, 추자도까지 — 360° 1인칭 3D 요트 항해, 낚시, 수영, 밤바다 힐링">
   <meta name="theme-color" content="#0e3b46">
-  <link rel="stylesheet" href="styles.css?v=20261229-10">
+  <link rel="stylesheet" href="styles.css?v=20261230-1">
 </head>
 <body>
 <div class="page">
@@ -74,16 +74,157 @@
           <button class="land-btn" id="btnLand" type="button"><span class="ic">🏝️</span><span id="landLabel">섬 내리기</span></button>
           <button class="land-mini" id="btnVictoryReport" type="button" hidden>🎉 1구간 완주 보기</button>
         </div>
+        <!-- v20261230-1: 페레티(Ferretti) 요트 조종석 스타일 메탈 T자 스로틀 레버 · 위(+2 전진 빠름) ↔ 가운데(N 정지) ↔ 아래(-2 후진 빠름) -->
         <div class="throttle" id="throttle" role="radiogroup" aria-label="수직 기어 레버 — 전진 빠름 · 전진 보통 · 정지 · 후진 보통 · 후진 빠름" data-gear="0">
-          <div class="thr-head" aria-hidden="true"><span class="thr-ico">⚙</span><span>기어</span></div>
+          <div class="thr-badge" aria-hidden="true"><b id="thrBadgeArrow">●</b><span id="thrBadgeLabel">정지</span></div>
+          <svg class="thr-body" viewBox="0 0 92 188" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="thrChassis" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#6d7985"/><stop offset=".38" stop-color="#3d4751"/><stop offset=".72" stop-color="#252d35"/><stop offset="1" stop-color="#151b21"/>
+              </linearGradient>
+              <linearGradient id="thrFace" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#eef2f5"/><stop offset=".1" stop-color="#d5dde4"/><stop offset=".34" stop-color="#b3bec8"/><stop offset=".58" stop-color="#98a4af"/><stop offset=".82" stop-color="#828e9a"/><stop offset="1" stop-color="#6b7682"/>
+              </linearGradient>
+              <linearGradient id="thrFaceShade" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#ffffff" stop-opacity=".38"/><stop offset=".16" stop-color="#ffffff" stop-opacity=".05"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/><stop offset=".84" stop-color="#0a1118" stop-opacity=".16"/><stop offset="1" stop-color="#0a1118" stop-opacity=".34"/>
+              </linearGradient>
+              <pattern id="thrBrush" width="12" height="2.6" patternUnits="userSpaceOnUse">
+                <rect width="12" height="1.3" fill="#ffffff" fill-opacity=".11"/>
+                <rect y="1.3" width="12" height="1.3" fill="#000000" fill-opacity=".085"/>
+              </pattern>
+              <linearGradient id="thrSlot" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#04070a"/><stop offset=".3" stop-color="#0d151c"/><stop offset=".56" stop-color="#121c25"/><stop offset="1" stop-color="#04070a"/>
+              </linearGradient>
+              <linearGradient id="thrSlotShade" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#000000" stop-opacity=".7"/><stop offset=".12" stop-color="#000000" stop-opacity="0"/><stop offset=".86" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".62"/>
+              </linearGradient>
+              <linearGradient id="thrSlotGlass" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#a9dcf0" stop-opacity=".26"/><stop offset=".32" stop-color="#a9dcf0" stop-opacity=".04"/><stop offset=".6" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".25"/>
+              </linearGradient>
+              <linearGradient id="thrBezel" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#f3f7fa"/><stop offset=".28" stop-color="#93a0ac"/><stop offset=".58" stop-color="#4a5661"/><stop offset=".82" stop-color="#b6c1cb"/><stop offset="1" stop-color="#7b8794"/>
+              </linearGradient>
+              <radialGradient id="thrRivet" cx=".34" cy=".28" r=".9">
+                <stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#bac5cf"/><stop offset="1" stop-color="#4a5560"/>
+              </radialGradient>
+              <radialGradient id="thrLedOff" cx=".38" cy=".32" r=".85">
+                <stop offset="0" stop-color="#4b5864"/><stop offset=".6" stop-color="#232c34"/><stop offset="1" stop-color="#0d1318"/>
+              </radialGradient>
+            </defs>
+            <!-- 바닥 그림자 -->
+            <ellipse cx="46" cy="182.5" rx="42" ry="6.2" fill="#03121a" opacity=".5"/>
+            <!-- 건메탈 섀시(경사 웨지) -->
+            <path d="M13 24 L79 24 Q83.6 24 84.2 29 L89.2 169 Q89.9 185.5 74.5 185.5 L17.5 185.5 Q2.1 185.5 2.8 169 L7.8 29 Q8.4 24 13 24 Z" fill="url(#thrChassis)" stroke="#0b1015" stroke-width=".9"/>
+            <!-- 브러시드 실버 내판 -->
+            <path d="M14.6 27.8 L77.0 27.8 Q80.0 27.8 80.4 31.4 L84.2 166.0 Q84.6 179.4 73.0 179.4 L19.4 179.4 Q6.6 179.4 7.0 166.0 L11.6 31.4 Q12.0 27.8 14.6 27.8 Z" fill="url(#thrFace)"/>
+            <path d="M14.6 27.8 L77.0 27.8 Q80.0 27.8 80.4 31.4 L84.2 166.0 Q84.6 179.4 73.0 179.4 L19.4 179.4 Q6.6 179.4 7.0 166.0 L11.6 31.4 Q12.0 27.8 14.6 27.8 Z" fill="url(#thrBrush)"/>
+            <path d="M14.6 27.8 L77.0 27.8 Q80.0 27.8 80.4 31.4 L84.2 166.0 Q84.6 179.4 73.0 179.4 L19.4 179.4 Q6.6 179.4 7.0 166.0 L11.6 31.4 Q12.0 27.8 14.6 27.8 Z" fill="url(#thrFaceShade)"/>
+            <path d="M14.6 27.8 L77.0 27.8 Q80.0 27.8 80.4 31.4 L84.2 166.0 Q84.6 179.4 73.0 179.4 L19.4 179.4 Q6.6 179.4 7.0 166.0 L11.6 31.4 Q12.0 27.8 14.6 27.8 Z" fill="none" stroke="#ffffff" stroke-opacity=".42" stroke-width=".7"/>
+            <path d="M13.4 25.2 L78.6 25.2" stroke="#ffffff" stroke-opacity=".8" stroke-width="1.3" stroke-linecap="round" fill="none"/>
+            <path d="M7.2 172 Q7.6 181 19.4 181.2 L72.6 181.2 Q84.6 181 85 172" stroke="#0a1015" stroke-opacity=".55" stroke-width="1.4" fill="none"/>
+            <!-- 리세스 트랙 홈(슬롯) -->
+            <rect x="32.5" y="32.1" width="28.8" height="119.6" rx="10.5" fill="#0a1117" opacity=".5"/>
+            <rect x="31.6" y="31.2" width="28.8" height="119.6" rx="10.5" fill="url(#thrBezel)" stroke="#1a222a" stroke-width=".6"/>
+            <rect x="33.4" y="33" width="25.2" height="116" rx="8.8" fill="#05090d"/>
+            <rect x="34.4" y="34" width="23.2" height="114" rx="8" fill="url(#thrSlot)"/>
+            <rect x="34.4" y="34" width="23.2" height="114" rx="8" fill="url(#thrSlotShade)"/>
+            <rect x="34.4" y="34" width="23.2" height="114" rx="8" fill="url(#thrSlotGlass)"/>
+            <line x1="46" y1="38" x2="46" y2="144" stroke="#8fd6ea" stroke-opacity=".14" stroke-width="1"/>
+            <line x1="36" y1="84" x2="56" y2="84" stroke="#a9c1cf" stroke-opacity=".2" stroke-width="1"/>
+            <!-- 미니 눈금 5개 (왼쪽) -->
+            <rect class="thr-tick t2" x="22.4" y="46.2" width="6.8" height="2" rx="1"/>
+            <rect class="thr-tick t1" x="22.4" y="64.6" width="6.8" height="2" rx="1"/>
+            <rect class="thr-tick t0" x="22.4" y="83" width="6.8" height="2" rx="1"/>
+            <rect class="thr-tick tm1" x="22.4" y="101.4" width="6.8" height="2" rx="1"/>
+            <rect class="thr-tick tm2" x="22.4" y="119.8" width="6.8" height="2" rx="1"/>
+            <!-- F · N · R 각인 -->
+            <g class="thr-fnr" aria-hidden="true">
+              <text class="fnr-hi" x="14.2" y="60.5" text-anchor="middle">F</text><text class="fnr-lo" x="14.2" y="59.9" text-anchor="middle">F</text>
+              <text class="fnr-hi" x="14.2" y="88.1" text-anchor="middle">N</text><text class="fnr-lo" x="14.2" y="87.5" text-anchor="middle">N</text>
+              <text class="fnr-hi" x="14.2" y="115.7" text-anchor="middle">R</text><text class="fnr-lo" x="14.2" y="115.1" text-anchor="middle">R</text>
+            </g>
+            <!-- LED 5개 (오른쪽) -->
+            <g class="thr-led l2" transform="translate(79.5 47.2)"><circle class="led-glow" r="6.6"/><circle class="led-dot" r="3.1" fill="url(#thrLedOff)" stroke="#0a1015" stroke-width=".7"/><circle class="led-core" r="1.1"/></g>
+            <g class="thr-led l1" transform="translate(79.5 65.6)"><circle class="led-glow" r="6.6"/><circle class="led-dot" r="3.1" fill="url(#thrLedOff)" stroke="#0a1015" stroke-width=".7"/><circle class="led-core" r="1.1"/></g>
+            <g class="thr-led l0" transform="translate(79.5 84)"><circle class="led-glow" r="6.6"/><circle class="led-dot" r="3.1" fill="url(#thrLedOff)" stroke="#0a1015" stroke-width=".7"/><circle class="led-core" r="1.1"/></g>
+            <g class="thr-led lm1" transform="translate(79.5 102.4)"><circle class="led-glow" r="6.6"/><circle class="led-dot" r="3.1" fill="url(#thrLedOff)" stroke="#0a1015" stroke-width=".7"/><circle class="led-core" r="1.1"/></g>
+            <g class="thr-led lm2" transform="translate(79.5 120.8)"><circle class="led-glow" r="6.6"/><circle class="led-dot" r="3.1" fill="url(#thrLedOff)" stroke="#0a1015" stroke-width=".7"/><circle class="led-core" r="1.1"/></g>
+            <!-- 리벳 -->
+            <circle cx="17.2" cy="32.6" r="1.7" fill="url(#thrRivet)" stroke="#2a333c" stroke-width=".4"/>
+            <circle cx="74.8" cy="32.6" r="1.7" fill="url(#thrRivet)" stroke="#2a333c" stroke-width=".4"/>
+            <circle cx="13.2" cy="171.8" r="2.1" fill="url(#thrRivet)" stroke="#2a333c" stroke-width=".4"/>
+            <circle cx="78.8" cy="171.8" r="2.1" fill="url(#thrRivet)" stroke="#2a333c" stroke-width=".4"/>
+          </svg>
+          <!-- 빨간 링 중립(N) 버튼 — 탭하면 정지 -->
+          <button class="thr-nbtn" id="thrNbtn" type="button" aria-label="빨간 N 버튼 — 중립(정지)"><i class="n-ring"></i><b class="n-cap">N</b></button>
+          <!-- 드래그·탭 5단 레일 -->
           <div class="thr-rail" id="thrRail">
             <div class="thr-rows" id="thrRows">
-              <div class="thr-knob" id="thrKnob" aria-hidden="true"><i></i></div>
-              <button class="thr-notch" type="button" data-gear="2" role="radio" aria-checked="false"><i class="thr-tick"></i><span>전진 빠름</span></button>
-              <button class="thr-notch" type="button" data-gear="1" role="radio" aria-checked="false"><i class="thr-tick"></i><span>전진 보통</span></button>
-              <button class="thr-notch on" type="button" data-gear="0" role="radio" aria-checked="true"><i class="thr-tick"></i><span>정지</span></button>
-              <button class="thr-notch" type="button" data-gear="-1" role="radio" aria-checked="false"><i class="thr-tick"></i><span>후진 보통</span></button>
-              <button class="thr-notch" type="button" data-gear="-2" role="radio" aria-checked="false"><i class="thr-tick"></i><span>후진 빠름</span></button>
+              <div class="thr-fill" id="thrFill" aria-hidden="true"></div>
+              <div class="thr-knob" id="thrKnob" aria-hidden="true">
+                <svg viewBox="0 0 60 48" aria-hidden="true" focusable="false">
+                  <defs>
+                    <linearGradient id="levGrip" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#ffffff"/><stop offset=".09" stop-color="#eef3f7"/><stop offset=".24" stop-color="#c9d3dc"/><stop offset=".44" stop-color="#94a1ae"/><stop offset=".66" stop-color="#5f6c79"/><stop offset=".86" stop-color="#3d4852"/><stop offset="1" stop-color="#5e6a76"/>
+                    </linearGradient>
+                    <linearGradient id="levGripEnds" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0" stop-color="#0b1116" stop-opacity=".78"/><stop offset=".1" stop-color="#0b1116" stop-opacity=".18"/><stop offset=".2" stop-color="#0b1116" stop-opacity="0"/><stop offset=".8" stop-color="#0b1116" stop-opacity="0"/><stop offset=".9" stop-color="#0b1116" stop-opacity=".18"/><stop offset="1" stop-color="#0b1116" stop-opacity=".78"/>
+                    </linearGradient>
+                    <linearGradient id="levArm" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0" stop-color="#4f5b66"/><stop offset=".2" stop-color="#d3dce3"/><stop offset=".46" stop-color="#a9b5c0"/><stop offset=".78" stop-color="#6a7682"/><stop offset="1" stop-color="#3e4852"/>
+                    </linearGradient>
+                    <linearGradient id="levAxle" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#7c8894"/><stop offset=".3" stop-color="#3c454e"/><stop offset="1" stop-color="#171d23"/>
+                    </linearGradient>
+                    <linearGradient id="levUnder" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#040a0f" stop-opacity=".62"/><stop offset="1" stop-color="#040a0f" stop-opacity="0"/>
+                    </linearGradient>
+                    <radialGradient id="levBoss" cx=".36" cy=".3" r=".9">
+                      <stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#d9e1e8"/><stop offset=".62" stop-color="#8f9ba7"/><stop offset="1" stop-color="#3a444e"/>
+                    </radialGradient>
+                    <radialGradient id="levBossIn" cx=".42" cy=".34" r=".85">
+                      <stop offset="0" stop-color="#8e9aa5"/><stop offset=".55" stop-color="#414b55"/><stop offset="1" stop-color="#1c2329"/>
+                    </radialGradient>
+                  </defs>
+                  <!-- 힌지 축(두 허브를 잇는 원통) -->
+                  <rect x="9" y="35.5" width="42" height="10.2" rx="4.2" fill="url(#levAxle)" stroke="#141a20" stroke-width=".6"/>
+                  <line x1="12" y1="40.6" x2="48" y2="40.6" stroke="#0b1015" stroke-width="1.5" opacity=".6"/>
+                  <line x1="14" y1="37.4" x2="46" y2="37.4" stroke="#c9d3dc" stroke-width=".8" opacity=".35"/>
+                  <!-- 좌·우 힌지 암 (힌지로 갈수록 살짝 넓어지는 스트랩) -->
+                  <path d="M5.4 9 Q5.2 5.2 9 5.2 L11 5.2 Q14.8 5.2 15 9 L16.8 44 L3.2 44 Z" fill="url(#levArm)" stroke="#232b33" stroke-width=".7" stroke-linejoin="round"/>
+                  <path d="M54.6 9 Q54.8 5.2 51 5.2 L49 5.2 Q45.2 5.2 45 9 L43.2 44 L56.8 44 Z" fill="url(#levArm)" stroke="#232b33" stroke-width=".7" stroke-linejoin="round"/>
+                  <path d="M9.2 16 L10.6 33" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity=".5" fill="none"/>
+                  <path d="M50.8 16 L49.4 33" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity=".4" fill="none"/>
+                  <path d="M14.2 16 L15.6 33" stroke="#1b232b" stroke-width="1.2" stroke-linecap="round" opacity=".4" fill="none"/>
+                  <!-- 원통형 T자 손잡이 바 -->
+                  <rect x="1" y="1.6" width="58" height="14.4" rx="7.2" fill="url(#levGrip)" stroke="#1b232a" stroke-width=".8"/>
+                  <rect x="1" y="1.6" width="58" height="14.4" rx="7.2" fill="url(#levGripEnds)"/>
+                  <path d="M11.6 2.8 L11.6 14.8 M48.4 2.8 L48.4 14.8" stroke="#0e1419" stroke-opacity=".5" stroke-width="1"/>
+                  <path d="M12.9 3.2 L12.9 14.4 M49.7 3.2 L49.7 14.4" stroke="#ffffff" stroke-opacity=".28" stroke-width=".7"/>
+                  <rect x="7.5" y="3.5" width="40" height="2.4" rx="1.2" fill="#ffffff" opacity=".92"/>
+                  <rect x="10" y="6.6" width="34" height="1" rx=".5" fill="#ffffff" opacity=".4"/>
+                  <rect x="6" y="14.2" width="48" height="1.1" rx=".55" fill="#ffffff" opacity=".3"/>
+                  <!-- 그립 아래 그림자 -->
+                  <rect x="4" y="15.8" width="52" height="5.4" fill="url(#levUnder)"/>
+                  <!-- 양쪽 원형 힌지 허브(보스) -->
+                  <circle cx="9.8" cy="41.2" r="7.2" fill="url(#levBoss)" stroke="#161d23" stroke-width=".8"/>
+                  <circle cx="50.2" cy="41.2" r="7.2" fill="url(#levBoss)" stroke="#161d23" stroke-width=".8"/>
+                  <path d="M4.8 38.2 A6.6 6.6 0 0 1 9 35.4" stroke="#ffffff" stroke-width=".9" stroke-linecap="round" fill="none" opacity=".85"/>
+                  <path d="M45.2 38.2 A6.6 6.6 0 0 1 49.4 35.4" stroke="#ffffff" stroke-width=".9" stroke-linecap="round" fill="none" opacity=".85"/>
+                  <circle cx="9.8" cy="41.2" r="4.5" fill="url(#levBossIn)" stroke="#e3eaf0" stroke-opacity=".4" stroke-width=".6"/>
+                  <circle cx="50.2" cy="41.2" r="4.5" fill="url(#levBossIn)" stroke="#e3eaf0" stroke-opacity=".4" stroke-width=".6"/>
+                  <!-- 중심 6각 볼트 -->
+                  <polygon points="9.8,38.4 12.2,39.8 12.2,42.6 9.8,44 7.4,42.6 7.4,39.8" fill="#cfd8e0" stroke="#3a444e" stroke-width=".45"/>
+                  <polygon points="50.2,38.4 52.6,39.8 52.6,42.6 50.2,44 47.8,42.6 47.8,39.8" fill="#cfd8e0" stroke="#3a444e" stroke-width=".45"/>
+                  <circle cx="9.8" cy="41.2" r="1.1" fill="#5c6874"/>
+                  <circle cx="50.2" cy="41.2" r="1.1" fill="#5c6874"/>
+                </svg>
+              </div>
+              <button class="thr-notch" type="button" data-gear="2" role="radio" aria-checked="false"><span>전진 빠름</span></button>
+              <button class="thr-notch" type="button" data-gear="1" role="radio" aria-checked="false"><span>전진 보통</span></button>
+              <button class="thr-notch on" type="button" data-gear="0" role="radio" aria-checked="true"><span>정지</span></button>
+              <button class="thr-notch" type="button" data-gear="-1" role="radio" aria-checked="false"><span>후진 보통</span></button>
+              <button class="thr-notch" type="button" data-gear="-2" role="radio" aria-checked="false"><span>후진 빠름</span></button>
             </div>
           </div>
         </div>
@@ -349,7 +490,7 @@
 
 <script src="vendor/three.min.js?v=20261229-2"></script>
 <script src="vendor/GLTFLoader.js?v=20261229-2"></script>
-<script src="world.js?v=20261229-10"></script>
-<script src="app.js?v=20261229-10"></script>
+<script src="world.js?v=20261230-1"></script>
+<script src="app.js?v=20261230-1"></script>
 </body>
 </html>

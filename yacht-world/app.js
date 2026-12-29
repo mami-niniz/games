@@ -37,6 +37,7 @@
   const GEAR_MIN = -2, GEAR_MAX = 2;
   const GEAR_POWER = { '-2': -1.1, '-1': -0.6, '0': 0, '1': 0.9, '2': 1.6 };
   const GEAR_LABEL = { '2': '전진 빠름', '1': '전진 보통', '0': '정지', '-1': '후진 보통', '-2': '후진 빠름' };
+  const GEAR_ARROW = { '2': '▲▲', '1': '▲', '0': '●', '-1': '▼', '-2': '▼▼' };
   const GEAR_TOAST = { '2': '⏫ 전진 빠름 — 최고 속도!', '1': '🔼 전진 보통', '0': '⏸ 정지', '-1': '🔽 후진 보통', '-2': '⏬ 후진 빠름 — 최고 후진 속도' };
   const fmtCoord = p => `${p.lat.toFixed(4)}°N, ${p.lon.toFixed(4)}°E`;
 
@@ -143,6 +144,7 @@
   const hudIsland = $('#hudIsland'), islandChip = $('#islandChip'), islandCoord = $('#islandCoord'), islandNear = $('#islandNear'), islandHint = $('#islandHint'), islandCine = $('#islandCine'), islandPad = $('#islandPad'), btnIslandAction = $('#btnIslandAction'), btnBackBoat = $('#btnBackBoat');
   const dockCta = $('#dockCta'), btnLand = $('#btnLand'), landLabel = $('#landLabel'), btnVictoryReport = $('#btnVictoryReport');
   const throttleEl = $('#throttle'), thrRail = $('#thrRail'), thrRows = $('#thrRows'), thrKnob = $('#thrKnob');
+  const thrBadgeArrow = $('#thrBadgeArrow'), thrBadgeLabel = $('#thrBadgeLabel'), thrFill = $('#thrFill'), thrNbtn = $('#thrNbtn');
   const evChoices = $('#evChoices');
   const btnArriveLand = $('#btnArriveLand'), btnArriveVictory = $('#btnArriveVictory'), btnVictoryLand = $('#btnVictoryLand');
 
@@ -1160,11 +1162,27 @@
   }
 
   /* ---------------------------------------------------------------- gears (수직 5단 기어 레버) */
+  // 슬롯 안쪽 진행 게이지: p=0(+2 전진 빠름) … 2(0 정지) … 4(-2 후진 빠름) — 0에서 현재 단까지 발광
+  function paintThrLevel(p) {
+    if (!thrFill) return;
+    const x = (p + 0.5) * 20;
+    if (p < 1.999) {
+      thrFill.classList.add('up'); thrFill.classList.remove('down');
+      thrFill.style.top = x.toFixed(2) + '%'; thrFill.style.height = (50 - x).toFixed(2) + '%';
+      thrFill.classList.add('on');
+    } else if (p > 2.001) {
+      thrFill.classList.add('down'); thrFill.classList.remove('up');
+      thrFill.style.top = '50%'; thrFill.style.height = (x - 50).toFixed(2) + '%';
+      thrFill.classList.add('on');
+    } else {
+      thrFill.classList.remove('on'); thrFill.style.top = '50%'; thrFill.style.height = '0%';
+    }
+  }
   function renderThrottle() {
     if (!throttleEl) return;
     if (throttleEl.dataset.gear !== String(S.gear)) throttleEl.dataset.gear = String(S.gear);
     const idx = 2 - S.gear;
-    if (!RT.thr) thrKnob.style.top = ((idx + 0.5) * 20).toFixed(2) + '%';
+    if (!RT.thr) { thrKnob.style.top = ((idx + 0.5) * 20).toFixed(2) + '%'; paintThrLevel(idx); }
     $$('.thr-notch', thrRows).forEach(b => {
       const on = +b.dataset.gear === S.gear;
       if (b.classList.contains('on') !== on) b.classList.toggle('on', on);
@@ -1172,6 +1190,9 @@
       if (b.getAttribute('aria-checked') !== ac) b.setAttribute('aria-checked', ac);
     });
     const label = GEAR_LABEL[String(S.gear)] || '';
+    if (thrBadgeLabel && thrBadgeLabel.textContent !== label) thrBadgeLabel.textContent = label;
+    const arr = GEAR_ARROW[String(S.gear)] || '●';
+    if (thrBadgeArrow && thrBadgeArrow.textContent !== arr) thrBadgeArrow.textContent = arr;
     const aria = `수직 기어 레버 — 현재 ${label}`;
     if (throttleEl.getAttribute('aria-label') !== aria) throttleEl.setAttribute('aria-label', aria);
   }
@@ -1236,6 +1257,7 @@
       }
       const { p, g } = gearAtY(e.clientY);
       thrKnob.style.top = ((p + 0.5) * 20).toFixed(2) + '%';
+      paintThrLevel(p);
       if (g !== S.gear) { S.gear = g; SFX.tick(); renderThrottle(); }
     });
     thrRail.addEventListener('pointerup', thrEnd);
@@ -1251,6 +1273,15 @@
       const b = e.target && e.target.closest ? e.target.closest('.thr-notch') : null;
       if (b && S.phase === 'sail') { initAudio(); setGear(+b.dataset.gear); }
     });
+    // 빨간 링 중립(N) 버튼 — 탭하면 정지(0)로
+    if (thrNbtn) {
+      thrNbtn.addEventListener('click', e => {
+        e.stopPropagation();
+        if (S.phase !== 'sail' || RT.paused) return;
+        initAudio();
+        if (S.gear !== 0) setGear(0, false); else SFX.tick();
+      });
+    }
   }
 
   /* ---------------------------------------------------------------- voyage flow */
@@ -2824,6 +2855,9 @@
       throttleUi() {
         return {
           gear: S.gear, label: GEAR_LABEL[String(S.gear)] || '', knobTop: thrKnob.style.top,
+          badgeArrow: thrBadgeArrow ? thrBadgeArrow.textContent : '', badgeLabel: thrBadgeLabel ? thrBadgeLabel.textContent : '',
+          fillOn: thrFill ? thrFill.classList.contains('on') : false, fillTop: thrFill ? thrFill.style.top : '', fillHeight: thrFill ? thrFill.style.height : '',
+          dataGear: throttleEl.dataset.gear,
           notches: $$('.thr-notch', thrRows).map(b => ({ gear: +b.dataset.gear, on: b.classList.contains('on'), checked: b.getAttribute('aria-checked'), text: b.textContent.trim() })),
         };
       },

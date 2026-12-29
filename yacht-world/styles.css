@@ -688,105 +688,144 @@ button:active { transform: translateY(1px); }
 }
 
 /* =========================================================
-   v20261229-10 — 수직 5단 기어 레버(스로틀) · 가로 속도 바/전진·후진 버튼 제거
-   위(+2 전진 빠름) ↔ +1 전진 보통 ↔ 0 정지 ↔ -1 후진 보통 ↔ -2 후진 빠름(아래)
+   v20261230-1 — 페레티(Ferretti) 요트 조종석 스타일 리얼 메탈 T자 스로틀 레버
+   위(+2 전진 빠름) ↔ +1 전진 보통 ↔ 0 정지(N) ↔ -1 후진 보통 ↔ -2 후진 빠름(아래)
+   브러시드 실버/건메탈 경사 하우징 · 어두운 슬롯 트랙 · 양쪽 힌지 암 + 원통형 T자 그립
+   · 빨간 링 중립(N) 버튼 · F/N/R 각인 · 미니 눈금 5개 + LED 5개 + 1줄 뱃지
    ========================================================= */
 
+:root { --thr-w: 92px; --thr-h: 188px; }
+@media (max-height: 700px) { :root { --thr-w: 84px; --thr-h: 172px; } }
+@media (min-width: 900px) { :root { --thr-w: 96px; --thr-h: 192px; } }
+@media (max-width: 370px) { :root { --thr-w: 84px; --thr-h: 172px; } }
+
 .throttle {
-  position: relative; width: 78px; padding: 4px 4px 5px; border-radius: 20px;
-  background: linear-gradient(168deg, rgba(255, 252, 246, .90) 0%, rgba(250, 239, 221, .76) 58%, rgba(243, 228, 204, .82) 100%);
-  border: 1px solid rgba(255, 255, 255, .82);
-  box-shadow: 0 14px 28px -14px rgba(8, 34, 44, .78), 0 1px 0 rgba(255, 255, 255, .85) inset, 0 -10px 16px -12px rgba(140, 90, 40, .40) inset;
-  backdrop-filter: blur(10px) saturate(1.18); -webkit-backdrop-filter: blur(10px) saturate(1.18);
+  --acc: #ff7a45; --acc-glow: rgba(255, 122, 69, .8);
+  --lev-rot: 0deg; --lev-scale: 1; --lev-sh: 2.8px; --lev-bl: 2.4px;
+  position: relative; width: var(--thr-w); height: var(--thr-h); flex: 0 0 auto;
   pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none;
-  transition: box-shadow .25s;
+  filter: drop-shadow(0 9px 9px rgba(5, 26, 34, .5));
 }
-.throttle::before { /* 유리 상단 하이라이트 */
-  content: ''; position: absolute; left: 10px; right: 10px; top: 1.5px; height: 1.5px; border-radius: 2px;
-  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.95), rgba(255,255,255,0));
-  pointer-events: none;
+.throttle[data-gear="1"] { --acc: #4fe3ba; --acc-glow: rgba(79, 227, 186, .8); --lev-rot: -7deg; --lev-scale: .97; --lev-sh: 2.6px; --lev-bl: 2.2px; }
+.throttle[data-gear="0"] { --acc: #ff5f4c; --acc-glow: rgba(255, 95, 76, .85); --lev-rot: 0deg; --lev-scale: 1; --lev-sh: 2.8px; --lev-bl: 2.4px; }
+.throttle[data-gear="-1"] { --acc: #63c4ee; --acc-glow: rgba(99, 196, 238, .8); --lev-rot: 7deg; --lev-scale: 1.035; --lev-sh: 3.1px; --lev-bl: 2.6px; }
+.throttle[data-gear="-2"] { --acc: #ffb03a; --acc-glow: rgba(255, 176, 58, .85); --lev-rot: 14deg; --lev-scale: 1.075; --lev-sh: 3.5px; --lev-bl: 3px; }
+.throttle[data-gear="2"] { --acc: #ff7a45; --acc-glow: rgba(255, 122, 69, .85); --lev-rot: -14deg; --lev-scale: .94; --lev-sh: 2.2px; --lev-bl: 2px; }
+
+/* 상단 1줄 디지털 뱃지 (▲▲ 전진 빠름 / ● 정지 / ▼▼ 후진 빠름) */
+.thr-badge {
+  position: absolute; z-index: 4; top: 1.1%; left: 7.5%; right: 7.5%; height: 9.9%;
+  display: flex; align-items: center; justify-content: center; gap: 2.5px;
+  border-radius: 7px; padding: 0 2px; pointer-events: none; overflow: hidden;
+  background: linear-gradient(180deg, #26333d 0%, #101920 52%, #1a252e 100%);
+  border: 1px solid rgba(190, 214, 230, .34);
+  box-shadow: 0 2px 4px rgba(3, 12, 18, .55), inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -2px 3px rgba(0, 0, 0, .55);
+  font-size: 9px; font-weight: 800; letter-spacing: -.35px; line-height: 1; white-space: nowrap;
+  color: var(--acc); text-shadow: 0 0 7px var(--acc-glow);
+  transition: color .2s, text-shadow .2s;
 }
-.thr-head {
-  height: 14px; display: flex; align-items: center; justify-content: center; gap: 3px;
-  font-size: 8.5px; font-weight: 800; letter-spacing: .7px; color: #6e8388; line-height: 1;
+.thr-badge b { font-size: 8px; letter-spacing: -1px; font-weight: 900; }
+.thr-badge::before {
+  content: ''; position: absolute; left: 4px; right: 4px; top: 1px; height: 1px; border-radius: 1px;
+  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.5), rgba(255,255,255,0));
 }
-.thr-head .thr-ico { font-size: 9px; opacity: .72; }
-.thr-rail { position: relative; border-radius: 14px; cursor: grab; touch-action: none; }
+
+/* 메탈 하우징 SVG */
+.thr-body { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none; }
+.thr-tick { fill: #37424c; transition: fill .18s; }
+.thr-fnr text { font-size: 10.5px; font-weight: 800; font-family: inherit; }
+.thr-fnr .fnr-hi { fill: #ffffff; opacity: .55; }
+.thr-fnr .fnr-lo { fill: #2a343e; }
+.thr-led .led-glow { fill: var(--acc); opacity: 0; filter: blur(2px); transition: opacity .25s; }
+.thr-led .led-dot { transition: fill .2s; }
+.thr-led .led-core { fill: #5a6876; opacity: .65; transition: fill .2s, opacity .2s; }
+
+.throttle[data-gear="2"] .t2, .throttle[data-gear="1"] .t1, .throttle[data-gear="0"] .t0,
+.throttle[data-gear="-1"] .tm1, .throttle[data-gear="-2"] .tm2 { fill: var(--acc); }
+.throttle[data-gear="2"] .l2 .led-glow, .throttle[data-gear="1"] .l1 .led-glow, .throttle[data-gear="0"] .l0 .led-glow,
+.throttle[data-gear="-1"] .lm1 .led-glow, .throttle[data-gear="-2"] .lm2 .led-glow { opacity: .9; }
+.throttle[data-gear="2"] .l2 .led-dot, .throttle[data-gear="1"] .l1 .led-dot, .throttle[data-gear="0"] .l0 .led-dot,
+.throttle[data-gear="-1"] .lm1 .led-dot, .throttle[data-gear="-2"] .lm2 .led-dot { fill: var(--acc); }
+.throttle[data-gear="2"] .l2 .led-core, .throttle[data-gear="1"] .l1 .led-core, .throttle[data-gear="0"] .l0 .led-core,
+.throttle[data-gear="-1"] .lm1 .led-core, .throttle[data-gear="-2"] .lm2 .led-core { fill: #ffffff; opacity: 1; }
+.throttle[data-gear="0"] .l0 .led-glow { opacity: .55; }
+
+/* 빨간 링 중립(N) 버튼 — 사진 속 페레티 원형 정지 버튼 오마주 (탭하면 정지) */
+.thr-nbtn {
+  position: absolute; z-index: 5; left: 50%; top: 87.6%; width: 25%; aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%); border-radius: 50%; padding: 0; pointer-events: auto; touch-action: manipulation;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 34% 28%, #697581 0%, #3c4650 42%, #1b2229 78%, #2c353e 100%);
+  box-shadow: 0 2px 3px rgba(3, 10, 15, .72), 0 0 0 1px #0b1015, inset 0 1.2px 1px rgba(255, 255, 255, .4), inset 0 -2px 3px rgba(0, 0, 0, .55);
+}
+.thr-nbtn::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; }
+.thr-nbtn:active { transform: translate(-50%, -50%) scale(.94); }
+.thr-nbtn .n-ring {
+  position: absolute; inset: 12%; border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #ff9a7c 0%, #ea4a33 34%, #b61f14 72%, #7e120c 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 222, 212, .65), inset 0 -2px 3px rgba(60, 6, 4, .7), 0 1px 2px rgba(0, 0, 0, .55);
+  transition: filter .25s, box-shadow .25s;
+}
+.thr-nbtn .n-cap {
+  position: relative; width: 56%; height: 56%; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 36% 28%, #ffffff 0%, #d3dbe2 36%, #97a4b0 70%, #67737f 100%);
+  box-shadow: inset 0 -1.2px 2px rgba(20, 30, 40, .55), inset 0 1px 1px rgba(255, 255, 255, .9), 0 1.4px 2px rgba(0, 0, 0, .55);
+  font-size: 10px; font-weight: 900; line-height: 1; color: #3b4854; text-shadow: 0 1px 0 rgba(255, 255, 255, .75);
+  transition: color .25s;
+}
+.throttle[data-gear="0"] .thr-nbtn .n-ring {
+  animation: thrNPulse 1.9s ease-in-out infinite;
+  box-shadow: inset 0 1px 1px rgba(255, 228, 220, .85), inset 0 -2px 3px rgba(60, 6, 4, .55), 0 0 11px 2px rgba(255, 88, 66, .85), 0 0 2px rgba(255, 130, 105, .9);
+}
+.throttle[data-gear="0"] .thr-nbtn .n-cap { color: #b0241a; }
+@keyframes thrNPulse {
+  0%, 100% { filter: brightness(1.14) saturate(1.12); }
+  50% { filter: brightness(1.42) saturate(1.3); }
+}
+
+/* 드래그·탭 레일 (슬롯 위 오버레이) — rows 상단 20.2%, 높이 48.9% (5×18.4px @188px) */
+.thr-rail { position: absolute; z-index: 3; left: 0; right: 0; top: 20.21%; height: 48.94%; cursor: grab; touch-action: none; }
 .throttle.drag .thr-rail { cursor: grabbing; }
-.thr-rows { position: relative; display: flex; flex-direction: column; }
+.thr-rows { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; }
 
-/* 손잡이(노브) — 활성 단 뒤에서 미끄러지는 따뜻한 유리·금속 필 */
+/* 슬롯 안쪽 진행 게이지 (0 정지에서 현재 단까지 은은하게 발광) */
+.thr-fill {
+  position: absolute; left: 50%; width: 9.5%; transform: translateX(-50%); z-index: 1; pointer-events: none;
+  top: 50%; height: 0%; border-radius: 999px; opacity: 0;
+  transition: top .17s cubic-bezier(.24, 1.28, .42, 1), height .17s cubic-bezier(.24, 1.28, .42, 1), opacity .22s;
+}
+.thr-fill.on { opacity: 1; }
+.thr-fill.up { background: linear-gradient(to bottom, var(--acc), rgba(255, 255, 255, .14)); box-shadow: 0 0 8px var(--acc-glow); }
+.thr-fill.down { background: linear-gradient(to top, var(--acc), rgba(255, 255, 255, .14)); box-shadow: 0 0 8px var(--acc-glow); }
+.throttle.drag .thr-fill { transition: opacity .22s; }
+
+/* 손잡이(노브) — 두 힌지 허브를 잇는 축을 중심으로 단마다 기울기·원근 크기·그림자가 변함 */
 .thr-knob {
-  position: absolute; left: 3px; right: 3px; top: 50%; height: 18.4%;
-  transform: translateY(-50%); border-radius: 12px; z-index: 1; pointer-events: none;
-  background: linear-gradient(180deg, #fffdf8, #efe2cc);
-  border: 1px solid rgba(255, 255, 255, .9);
-  box-shadow: 0 6px 12px -6px rgba(20, 40, 48, .55), 0 1px 0 rgba(255,255,255,.9) inset, 0 -2px 4px rgba(140,100,60,.18) inset;
-  transition: top .17s cubic-bezier(.24, 1.28, .42, 1), background .2s, box-shadow .2s, border-color .2s;
-  will-change: top;
+  position: absolute; z-index: 2; left: 18%; width: 64%; height: 25%; top: 50%;
+  pointer-events: none; transform-origin: 50% 85.8%;
+  transform: translateY(-50%) rotate(var(--lev-rot)) scale(var(--lev-scale));
+  transition: top .18s cubic-bezier(.24, 1.28, .42, 1), transform .22s cubic-bezier(.24, 1.28, .42, 1);
+  will-change: top, transform;
 }
-.throttle.drag .thr-knob { transition: background .2s, box-shadow .2s, border-color .2s; }
-.thr-knob i {
-  position: absolute; left: 7px; right: 7px; top: 2px; height: 2px; border-radius: 2px;
-  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.78), rgba(255,255,255,0));
+.throttle.drag .thr-knob { transition: transform .16s ease-out; }
+.thr-knob svg {
+  width: 100%; height: 100%; display: block; overflow: visible;
+  filter: drop-shadow(0 var(--lev-sh) var(--lev-bl) rgba(3, 10, 15, .66));
 }
 
+/* 5단 투명 버튼 (접근성 라벨은 유지, 화면엔 뱃지·눈금·LED만) */
 .thr-notch {
-  position: relative; z-index: 2; height: 35px; width: 100%;
-  display: flex; align-items: center; justify-content: center; gap: 4px;
-  border-radius: 12px; background: none; white-space: nowrap;
-  font-size: 9.5px; font-weight: 700; letter-spacing: -.35px; color: #3f6068;
-  transition: color .16s, text-shadow .16s;
-  touch-action: none;
+  position: relative; z-index: 3; flex: 0 0 20%; height: 20%; width: 100%;
+  border-radius: 9px; background: none; padding: 0; touch-action: none;
 }
-.thr-tick {
-  width: 5px; height: 5px; border-radius: 50%; flex: 0 0 auto;
-  background: rgba(23, 60, 69, .22); box-shadow: 0 1px 1px rgba(0, 0, 0, .16) inset;
-  transition: background .16s, box-shadow .16s, transform .16s;
+.thr-notch span {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
-.thr-notch.on { color: #fff; font-weight: 800; text-shadow: 0 1px 2px rgba(10, 40, 52, .35); }
-.thr-notch.on .thr-tick { background: rgba(255, 255, 255, .95); box-shadow: 0 0 6px rgba(255, 255, 255, .9); transform: scale(1.15); }
+.thr-notch:focus-visible { outline: 2px solid rgba(255, 190, 120, .9); outline-offset: -3px; }
 
-/* 단별 색: 전진=민트/코랄 · 정지=중립 크림 · 후진=스카이/앰버 */
-.throttle[data-gear="2"] .thr-knob {
-  background: linear-gradient(180deg, #ff9a5f, #e85c29); border-color: rgba(255, 226, 202, .9);
-  box-shadow: 0 6px 14px -5px rgba(232, 92, 41, .78), 0 1px 0 rgba(255,255,255,.55) inset, 0 -3px 5px rgba(150,45,10,.28) inset;
-}
-.throttle[data-gear="1"] .thr-knob {
-  background: linear-gradient(180deg, #56cfb0, #1e9178); border-color: rgba(216, 255, 241, .9);
-  box-shadow: 0 6px 14px -5px rgba(30, 145, 120, .72), 0 1px 0 rgba(255,255,255,.5) inset, 0 -3px 5px rgba(10,85,65,.28) inset;
-}
-.throttle[data-gear="-1"] .thr-knob {
-  background: linear-gradient(180deg, #66b9d6, #2c7e9f); border-color: rgba(220, 245, 255, .9);
-  box-shadow: 0 6px 14px -5px rgba(44, 126, 159, .72), 0 1px 0 rgba(255,255,255,.5) inset, 0 -3px 5px rgba(10,60,90,.28) inset;
-}
-.throttle[data-gear="-2"] .thr-knob {
-  background: linear-gradient(180deg, #f7ad42, #c9731a); border-color: rgba(255, 238, 210, .9);
-  box-shadow: 0 6px 14px -5px rgba(201, 115, 26, .78), 0 1px 0 rgba(255,255,255,.55) inset, 0 -3px 5px rgba(120,60,5,.30) inset;
-}
-.throttle[data-gear="0"] .thr-notch.on { color: var(--ink); text-shadow: none; }
-.throttle[data-gear="0"] .thr-notch.on .thr-tick { background: var(--orange); box-shadow: 0 0 0 2px rgba(238, 122, 60, .22); }
-
-.throttle[data-gear="2"] { box-shadow: 0 14px 28px -14px rgba(8, 34, 44, .78), 0 0 18px -4px rgba(255, 130, 70, .50), 0 1px 0 rgba(255,255,255,.85) inset, 0 -10px 16px -12px rgba(140,90,40,.40) inset; }
-.throttle[data-gear="1"] { box-shadow: 0 14px 28px -14px rgba(8, 34, 44, .78), 0 0 18px -4px rgba(60, 200, 165, .45), 0 1px 0 rgba(255,255,255,.85) inset, 0 -10px 16px -12px rgba(140,90,40,.40) inset; }
-.throttle[data-gear="-1"] { box-shadow: 0 14px 28px -14px rgba(8, 34, 44, .78), 0 0 18px -4px rgba(90, 175, 210, .48), 0 1px 0 rgba(255,255,255,.85) inset, 0 -10px 16px -12px rgba(140,90,40,.40) inset; }
-.throttle[data-gear="-2"] { box-shadow: 0 14px 28px -14px rgba(8, 34, 44, .78), 0 0 18px -4px rgba(240, 165, 60, .52), 0 1px 0 rgba(255,255,255,.85) inset, 0 -10px 16px -12px rgba(140,90,40,.40) inset; }
-
-/* 짧은 화면(휴대폰 브라우저 주소창 포함) — 컴팩트 레버 */
-@media (max-height: 700px) {
-  .throttle { width: 72px; padding: 3px 3px 4px; border-radius: 18px; }
-  .thr-head { height: 12px; font-size: 8px; }
-  .thr-notch { height: 29px; font-size: 9px; letter-spacing: -.45px; gap: 3px; }
-  .mini-grid { width: 72px; grid-template-columns: 72px; }
-}
-@media (min-width: 900px) {
-  .throttle { width: 88px; padding: 5px 4px 6px; border-radius: 22px; }
-  .thr-head { height: 15px; font-size: 9px; letter-spacing: .8px; }
-  .thr-notch { height: 40px; font-size: 10.5px; gap: 5px; }
-  .mini-grid { width: 88px; grid-template-columns: 88px; }
-}
-@media (max-width: 370px) {
-  .throttle { width: 70px; }
-  .thr-notch { font-size: 8.5px; letter-spacing: -.55px; gap: 3px; }
-  .mini-grid { width: 70px; grid-template-columns: 70px; }
-}
+/* 짧은 화면(휴대폰 브라우저 주소창 포함)은 :root 변수(84×172)로 자동 비율 축소 */
+@media (max-height: 700px) { .thr-badge { font-size: 8.5px; } }
+@media (min-width: 900px) { .thr-badge { font-size: 9.5px; } .thr-fnr text { font-size: 11px; } .thr-nbtn .n-cap { font-size: 10.5px; } }
+@media (max-width: 370px) { .thr-badge { font-size: 8.5px; } }
+.mini-grid { width: var(--thr-w); grid-template-columns: var(--thr-w); }
