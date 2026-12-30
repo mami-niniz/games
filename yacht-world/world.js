@@ -118,7 +118,7 @@
 
   /* ---------------------------------------------------------------- asset cache-busting + CC0 GLB helpers */
   // Cache-busting query so phone Chrome always fetches the fresh build on a single refresh.
-  const ASSET_V = '20261230-1';
+  const ASSET_V = '20261230-2';
   const assetUrl = (p) => p + '?v=' + ASSET_V;
 
   // linear THREE.Color -> soft matte Ghibli pastel (slightly desaturated, lifted, warm-tinted)
@@ -938,10 +938,43 @@
       return h * ampRef;
     }
 
+    /* ---------- 크롬 반사용 환경맵 (v20261230-2: 노을 하늘 + 바다빛을 은은하게 반사) ---------- */
+    function buildChromeEnv() {
+      try {
+        const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256;
+        const g2 = cv.getContext('2d');
+        const sky = g2.createLinearGradient(0, 0, 0, 132);
+        sky.addColorStop(0, '#93a9c2'); sky.addColorStop(.36, '#dfcbb4'); sky.addColorStop(.72, '#ffd39a'); sky.addColorStop(1, '#fff3da');
+        g2.fillStyle = sky; g2.fillRect(0, 0, 512, 132);
+        const sea = g2.createLinearGradient(0, 132, 0, 256);
+        sea.addColorStop(0, '#3a7c88'); sea.addColorStop(.4, '#1f5d6e'); sea.addColorStop(1, '#0b2b38');
+        g2.fillStyle = sea; g2.fillRect(0, 132, 512, 124);
+        const sun = g2.createRadialGradient(352, 118, 2, 352, 118, 96);
+        sun.addColorStop(0, '#fffdf2'); sun.addColorStop(.32, 'rgba(255,226,168,.80)'); sun.addColorStop(1, 'rgba(255,200,140,0)');
+        g2.fillStyle = sun; g2.fillRect(0, 0, 512, 256);
+        g2.globalAlpha = .15;
+        for (let i = 0; i < 6; i++) { g2.fillStyle = '#fff6e6'; g2.fillRect(0, 20 + i * 40, 512, 6); }
+        g2.globalAlpha = 1;
+        const tex = new T.CanvasTexture(cv);
+        tex.mapping = T.EquirectangularReflectionMapping;
+        if (T.sRGBEncoding) tex.encoding = T.sRGBEncoding;
+        const pm = new T.PMREMGenerator(renderer);
+        if (pm.compileEquirectangularShader) pm.compileEquirectangularShader();
+        const env = pm.fromEquirectangular(tex).texture;
+        tex.dispose(); pm.dispose();
+        return env;
+      } catch (e) { return null; }
+    }
+    const CHROME_ENV = buildChromeEnv();
+    // 환경맵이 없으면(구형 GPU/생성 실패) 밝은 브러시드 실버로 자연스럽게 대체
+    const chromeMat = CHROME_ENV
+      ? new T.MeshStandardMaterial({ color: 0xe2e6ea, metalness: 0.87, roughness: 0.21, envMap: CHROME_ENV, envMapIntensity: 1.3, emissive: 0x232c35, emissiveIntensity: 0.10 })
+      : new T.MeshStandardMaterial({ color: 0xe4e8ec, metalness: 0.45, roughness: 0.30, emissive: 0x2a333c, emissiveIntensity: 0.18 });
+
     /* ---------- materials ---------- */
     const MAT = {
       hull: new T.MeshStandardMaterial({ color: 0xf3efe6, roughness: 0.5, metalness: 0.04 }),
-      chrome: new T.MeshPhongMaterial({ color: 0xd4dbe1, specular: 0xffffff, shininess: 120 }),
+      chrome: chromeMat,
       teak: new T.MeshStandardMaterial({ color: 0xa66e3c, roughness: 0.78 }),
       navy: new T.MeshStandardMaterial({ color: 0x1c3852, roughness: 0.85 }),
       dark: new T.MeshStandardMaterial({ color: 0x1c2c34, roughness: 0.6 }),
@@ -1383,7 +1416,7 @@
       }
 
       // --- foredeck hatch, rope coils, windlass, cleats ---
-      const hatchFrame = new T.Mesh(new T.BoxGeometry(1.36, 0.05, 1.0), new T.MeshStandardMaterial({ color: 0xcfd3d4, roughness: 0.5 }));
+      const hatchFrame = new T.Mesh(new T.BoxGeometry(1.36, 0.05, 1.0), MAT.chrome);
       hatchFrame.position.set(0, DECK_Y + 0.1, -2.55); boat.add(hatchFrame);
       const hatch = new T.Mesh(new T.BoxGeometry(1.18, 0.06, 0.82), MAT.glass);
       hatch.position.set(0, DECK_Y + 0.125, -2.55); boat.add(hatch);
@@ -5337,6 +5370,10 @@
 
       /* lights + fog */
       hemi.color.copy(cur.hemiSky); hemi.groundColor.copy(cur.hemiGround); hemi.intensity = cur.hemiInt;
+      // v20261230-2: 크롬·스테인리스는 낮·노을엔 밝게 반짝이고, 밤엔 반사를 낮춰 어두운 밤 분위기를 지킨다
+      if (CHROME_ENV && MAT.chrome && MAT.chrome.isMeshStandardMaterial) {
+        MAT.chrome.envMapIntensity = 1.34 - clamp(cur.night, 0, 1) * 0.86;
+      }
       const lightDir = cur.night > 0.5 ? moonDir : sunDir;
       sunLight.position.copy(lightDir).multiplyScalar(400);
       sunLight.color.copy(cur.dirColor); sunLight.intensity = cur.dirInt;

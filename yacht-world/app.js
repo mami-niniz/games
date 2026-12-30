@@ -92,14 +92,14 @@
 
   const GUIDE = [
     ['시선 360°', '화면을 드래그해 빙글빙글 둘러봅니다. 더블탭이나 🎯로 정면 복귀.'],
-    ['타륜 조타', '타륜을 좌우로 끌거나 ←/→ 키를 누르면 배가 돌아요.'],
-    ['수직 기어 레버', '왼쪽 세로 레버를 위아래로 끌거나 눈금을 탭하세요. 맨 위가 전진 빠름(최고 속도), 가운데 정지, 맨 아래가 후진 빠름! W/S(↑/↓) 키로도 한 단씩 움직여요.'],
+    ['타륜 조타', '화면 아래 큼직한 크롬 타륜을 좌우로 끌거나 ←/→ 키를 누르면 배가 돌아요.'],
+    ['T자 기어 손잡이', '오른쪽 아래 T자 손잡이를 위로 끌면 전진, 아래로 끌면 후진이에요. 만지는 동안 투명한 5단 패널(빠름·보통·정지·보통·빠름)이 떠서 지금 단이 보이고, 손을 떼면 다시 손잡이만 남아요. 패널을 직접 탭하거나 W/S(↑/↓) 키로도 한 단씩!'],
     ['닻·정박', '항구 근처에서 닻을 내리면 입항! 도장이 찍히고 지도에 영구 저장돼요.'],
     ['낚시', '🎣 낚시 → 민트 구간에서 3번 성공하면 1마리 획득. 놓쳐도 잃는 건 0!'],
     ['수영', '🏊 배 옆 푸른 바다로 다이빙 — 숨 게이지가 바닥나면 자연스럽게 배로 돌아와요.'],
     ['생활', '🧭 생활에서 항해 지도·무전기 예보·요리·사진·수면을 챙겨요.'],
     ['밤바다', '🌙 밤에는 야광 물결과 별빛, 등대 불빛이 반짝여요.'],
-    ['돛 펴기·접기', '⛵ 돛을 펴면 바람을 타고 더 빨라지고, 접으면 느려져요. 레버를 올려도 닻이 내려져 있으면 알아서 올라가요!'],
+    ['돛 펴기·접기', '오른쪽 ⛵ 아이콘을 누르면 돛이 펴지고 접혀요. 손 올리면 말풍선으로 이름이 떠요.'],
     ['섬 상륙 산책', '항구에서 ⚓ 닻을 내리면 🏝️ 내리기 버튼이 나타나요. 내려서 빛나는 링 4곳을 체험하면 지도에 ✕ 정복 도장이 찍혀요!'],
   ];
 
@@ -143,8 +143,7 @@
   const swimChip = $('#swimChip'), oxVal = $('#oxVal'), oxBar = $('#oxBar'), btnBoard = $('#btnBoard'), swimHint = $('#swimHint');
   const hudIsland = $('#hudIsland'), islandChip = $('#islandChip'), islandCoord = $('#islandCoord'), islandNear = $('#islandNear'), islandHint = $('#islandHint'), islandCine = $('#islandCine'), islandPad = $('#islandPad'), btnIslandAction = $('#btnIslandAction'), btnBackBoat = $('#btnBackBoat');
   const dockCta = $('#dockCta'), btnLand = $('#btnLand'), landLabel = $('#landLabel'), btnVictoryReport = $('#btnVictoryReport');
-  const throttleEl = $('#throttle'), thrRail = $('#thrRail'), thrRows = $('#thrRows'), thrKnob = $('#thrKnob');
-  const thrBadgeArrow = $('#thrBadgeArrow'), thrBadgeLabel = $('#thrBadgeLabel'), thrFill = $('#thrFill'), thrNbtn = $('#thrNbtn');
+  const throttleEl = $('#throttle'), thrGrip = $('#thrGrip'), thrPanel = $('#thrPanel'), thrRows = $('#thrRows');
   const evChoices = $('#evChoices');
   const btnArriveLand = $('#btnArriveLand'), btnArriveVictory = $('#btnArriveVictory'), btnVictoryLand = $('#btnVictoryLand');
 
@@ -904,117 +903,153 @@
     milkRun.innerHTML = MILK_RUN.map(m => `<div class="mr-node${m.here ? ' here' : ''}"><i>${m.no}구간</i><b>${m.name}</b><span>${m.sub}</span><i>${m.here ? '지금 항해 중' : (S.visited.chuja && chujaDoneCount() > 0 && m.no === 2 ? '다음 구간' : '예정')}</i></div>`).join('');
   }
 
-  /* ---------------------------------------------------------------- minimap */
+  /* ---------------------------------------------------------------- minimap (내 배 = 늘 정중앙 레이더) */
   function drawMinimap() {
-    const c = minimap; const Wc = c.width, Hc = c.height, cx = Wc / 2, cy = Hc / 2;
-    const k = (Hc * 0.44) / 700;
+    const c = minimap, Wc = c.width, Hc = c.height, cx = Wc / 2, cy = Hc / 2;
+    const R = Hc * 0.47;                       // 원 패널 반지름
+    const VIEW = 235;                          // 가장자리까지의 월드 거리(≈5.2해리)
+    const k = R / VIEW;
     const hR = S.heading * DEG, hc = Math.cos(hR), hs = Math.sin(hR);
-    // ---- Heading-up chart, unified with the compass rose --------------------------------------------
-    // World North is -Z (heading = degrees clockwise from -Z). The compass card rotates by -heading;
-    // the chart rotates by exactly the same -heading around the boat, so the bow always points UP and
-    // the N marker on the rim sits at the same relative angle as the N on the compass above.
-    const ux0 = (S.x - 396) * k, uy0 = (S.z + 330) * k;
-    const bx0 = cx + ux0, by0 = cy + uy0;
+    // 내 배는 언제나 (cx, cy) — 선수 방향이 위. 섬·암초·항적·목표가 배 기준으로 돌아간다.
     const pt = (x, z) => {
-      const ux = (x - 396) * k - ux0, uy = (z + 330) * k - uy0;
-      return [bx0 + ux * hc + uy * hs, by0 - ux * hs + uy * hc];
+      const dx = x - S.x, dz = z - S.z;
+      return [cx + (dx * hc + dz * hs) * k, cy + (-dx * hs + dz * hc) * k];
     };
     const tgt = currentTarget();
     let aligned = false;
+    let tgtInfo = null;
     if (tgt) {
       const bearing = (Math.atan2(tgt.x - S.x, -(tgt.z - S.z)) / DEG + 360) % 360;
       const errDeg = angWrap((bearing - S.heading) * DEG) / DEG;
       aligned = Math.abs(errDeg) <= 15;
+      tgtInfo = { id: tgt.id, name: tgt.name, nm: +(Math.hypot(tgt.x - S.x, tgt.z - S.z) / NM_UNITS).toFixed(2), bearing: +bearing.toFixed(1), onRim: false };
     }
     mm.clearRect(0, 0, Wc, Hc);
     mm.save();
-    mm.beginPath(); mm.arc(cx, cy, Hc * 0.48, 0, Math.PI * 2); mm.clip();
-    const g = mm.createRadialGradient(cx * 0.8, cy * 0.7, 4, cx, cy, Hc * 0.55);
-    g.addColorStop(0, '#1a586a'); g.addColorStop(1, '#082734');
+    mm.beginPath(); mm.arc(cx, cy, R + 1, 0, Math.PI * 2); mm.clip();
+    // 바다
+    const g = mm.createRadialGradient(cx - R * .3, cy - R * .38, 3, cx, cy, R * 1.15);
+    g.addColorStop(0, '#1e6274'); g.addColorStop(1, '#07222e');
     mm.fillStyle = g; mm.fillRect(0, 0, Wc, Hc);
-    // islands (rotate with the chart)
-    for (const p of PORTS) {
-      const [px, py] = pt(p.x, p.z); const v = S.visited[p.id];
-      mm.beginPath(); mm.ellipse(px, py, p.R * k * 1.5, p.R * k * 1.05, -hR, 0, Math.PI * 2);
-      mm.fillStyle = v ? 'rgba(125,227,194,.34)' : 'rgba(125,227,194,.16)';
-      mm.fill();
-      mm.strokeStyle = v ? 'rgba(125,227,194,.85)' : 'rgba(125,227,194,.45)';
-      mm.lineWidth = 1.5; mm.stroke();
+    // 거리 링(내 배基準)
+    for (const f of [0.34, 0.68]) {
+      mm.beginPath(); mm.arc(cx, cy, R * f, 0, Math.PI * 2);
+      mm.strokeStyle = 'rgba(255,255,255,.12)'; mm.lineWidth = 1; mm.stroke();
     }
-    // track
+    // 항적
     if (S.track.length > 1) {
       mm.beginPath();
-      S.track.forEach((p, i) => { const [px, py] = pt(p[0], p[1]); if (i === 0) mm.moveTo(px, py); else mm.lineTo(px, py); });
-      mm.strokeStyle = '#ffb066'; mm.lineWidth = 3; mm.lineJoin = 'round'; mm.lineCap = 'round';
-      mm.shadowColor = 'rgba(255,150,70,.9)'; mm.shadowBlur = 6; mm.stroke(); mm.shadowBlur = 0;
+      let started = false;
+      for (const p of S.track) {
+        const [px, py] = pt(p[0], p[1]);
+        if (Math.hypot(px - cx, py - cy) > R * 2.6) { started = false; continue; }
+        if (!started) { mm.moveTo(px, py); started = true; } else mm.lineTo(px, py);
+      }
+      mm.strokeStyle = 'rgba(255,176,102,.92)'; mm.lineWidth = 2.6; mm.lineJoin = 'round'; mm.lineCap = 'round';
+      mm.shadowColor = 'rgba(255,150,70,.9)'; mm.shadowBlur = 5; mm.stroke(); mm.shadowBlur = 0;
     }
-    // target bearing: DASHED line from the bow to the next port — coral when off course, mint when aligned
+    // 섬
+    for (const p of PORTS) {
+      const [px, py] = pt(p.x, p.z);
+      if (Math.hypot(px - cx, py - cy) > R + p.R * k * 1.6) continue;
+      const v = S.visited[p.id];
+      mm.beginPath(); mm.ellipse(px, py, p.R * k * 1.5, p.R * k * 1.05, -hR, 0, Math.PI * 2);
+      mm.fillStyle = v ? 'rgba(125,227,194,.34)' : 'rgba(125,227,194,.15)';
+      mm.fill();
+      mm.strokeStyle = v ? 'rgba(125,227,194,.85)' : 'rgba(125,227,194,.42)';
+      mm.lineWidth = 1.5; mm.stroke();
+    }
+    // 암초
+    for (const r of REEFS) {
+      const [px, py] = pt(r.x, r.z);
+      if (Math.hypot(px - cx, py - cy) > R - 3) continue;
+      mm.beginPath(); mm.arc(px, py, Math.max(2.1, r.r * k * 1.5), 0, Math.PI * 2);
+      mm.fillStyle = 'rgba(255,122,92,.55)'; mm.fill();
+    }
+    // 목표 항구: 반경 안이면 점선+핀, 밖이면 테두리에 방향 마커 + 거리
     if (tgt) {
       const [tx, ty] = pt(tgt.x, tgt.z);
-      mm.beginPath(); mm.moveTo(bx0, by0); mm.lineTo(tx, ty);
-      if (aligned) {
-        mm.strokeStyle = '#7dffd8'; mm.lineWidth = 2.8; mm.setLineDash([7, 4]);
-        mm.shadowColor = 'rgba(71,214,190,.95)'; mm.shadowBlur = 9;
-      } else {
-        mm.strokeStyle = '#ff6b57'; mm.lineWidth = 2.5; mm.setLineDash([5, 5]);
-        mm.shadowColor = 'rgba(255,80,60,.55)'; mm.shadowBlur = 4;
-      }
-      mm.stroke(); mm.setLineDash([]); mm.shadowBlur = 0;
-    }
-    // port pins (labels stay upright)
-    for (const p of PORTS) {
-      const [px, py] = pt(p.x, p.z); const v = S.visited[p.id];
-      if (v) {
-        mm.beginPath(); mm.arc(px, py, 8.5, 0, Math.PI * 2);
-        mm.fillStyle = '#ff8a3d'; mm.fill();
-        mm.strokeStyle = '#fff4e4'; mm.lineWidth = 2; mm.stroke();
-        mm.font = '700 11px system-ui, sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle';
-        mm.fillStyle = '#fff'; mm.fillText('⚓', px, py + 0.5);
-        mm.font = '800 10px system-ui, sans-serif';
+      const d = Math.hypot(tx - cx, ty - cy);
+      if (d <= R - 13) {
+        mm.beginPath(); mm.moveTo(cx, cy); mm.lineTo(tx, ty);
+        if (aligned) {
+          mm.strokeStyle = '#7dffd8'; mm.lineWidth = 2.6; mm.setLineDash([7, 4]);
+          mm.shadowColor = 'rgba(71,214,190,.95)'; mm.shadowBlur = 8;
+        } else {
+          mm.strokeStyle = '#ff6b57'; mm.lineWidth = 2.4; mm.setLineDash([5, 5]);
+          mm.shadowColor = 'rgba(255,80,60,.55)'; mm.shadowBlur = 4;
+        }
+        mm.stroke(); mm.setLineDash([]); mm.shadowBlur = 0;
+        const v = S.visited[tgt.id];
+        if (v) {
+          mm.beginPath(); mm.arc(tx, ty, 8, 0, Math.PI * 2);
+          mm.fillStyle = '#ff8a3d'; mm.fill();
+          mm.strokeStyle = '#fff4e4'; mm.lineWidth = 2; mm.stroke();
+          mm.font = '700 11px system-ui, sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle';
+          mm.fillStyle = '#fff'; mm.fillText('⚓', tx, ty + 0.5);
+        } else {
+          mm.beginPath(); mm.arc(tx, ty, 6.5, 0, Math.PI * 2);
+          mm.strokeStyle = 'rgba(255,255,255,.78)'; mm.lineWidth = 1.8; mm.setLineDash([3, 3]); mm.stroke(); mm.setLineDash([]);
+          mm.beginPath(); mm.arc(tx, ty, 2, 0, Math.PI * 2); mm.fillStyle = '#fff4e4'; mm.fill();
+        }
+        mm.font = '800 9.5px system-ui, sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle';
         mm.lineWidth = 3; mm.strokeStyle = 'rgba(8,28,38,.85)';
-        mm.strokeText(p.name, px, py + 19); mm.fillStyle = '#fff4e4'; mm.fillText(p.name, px, py + 19);
+        mm.strokeText(tgt.name, tx, ty + 17); mm.fillStyle = '#fff4e4'; mm.fillText(tgt.name, tx, ty + 17);
       } else {
-        mm.beginPath(); mm.arc(px, py, 6.5, 0, Math.PI * 2);
-        mm.strokeStyle = 'rgba(255,255,255,.7)'; mm.lineWidth = 1.8; mm.setLineDash([3, 3]); mm.stroke(); mm.setLineDash([]);
-        mm.font = '700 9px system-ui, sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle';
+        // 반경 밖 — 테두리 방향 마커로만 안내 (귀퉁이로 사라지지 않음)
+        tgtInfo.onRim = true;
+        const a = Math.atan2(ty - cy, tx - cx);
+        const ex = cx + Math.cos(a) * (R - 9), ey = cy + Math.sin(a) * (R - 9);
+        mm.save(); mm.translate(ex, ey); mm.rotate(a + Math.PI / 2);
+        mm.beginPath(); mm.moveTo(0, -7.5); mm.lineTo(5.6, 5.2); mm.lineTo(0, 2.2); mm.lineTo(-5.6, 5.2); mm.closePath();
+        mm.fillStyle = aligned ? '#7dffd8' : '#ff9a64'; mm.fill();
+        mm.strokeStyle = 'rgba(8,28,38,.72)'; mm.lineWidth = 1.2; mm.stroke();
+        mm.restore();
+        const lx = cx + Math.cos(a) * (R - 30) + Math.cos(a + Math.PI / 2) * 15;
+        const ly = cy + Math.sin(a) * (R - 30) + Math.sin(a + Math.PI / 2) * 15 - 2;
+        const txt = tgtInfo.nm.toFixed(0) + '해리';
+        mm.font = '800 9.5px system-ui, sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle';
         mm.lineWidth = 3; mm.strokeStyle = 'rgba(8,28,38,.85)';
-        mm.strokeText(p.name, px, py + 16); mm.fillStyle = 'rgba(255,255,255,.72)'; mm.fillText(p.name, px, py + 16);
+        mm.strokeText(txt, lx, ly); mm.fillStyle = '#ffe4c2'; mm.fillText(txt, lx, ly);
       }
     }
-    // ---- SOLID mint/white line: the boat's actual heading (bow direction = straight UP on this chart) ----
+    // 선수 방향선(늘 위쪽)
     {
-      const len = Hc * 0.40;
-      const ey = by0 - len;
-      mm.beginPath(); mm.moveTo(bx0, by0); mm.lineTo(bx0, ey);
-      mm.strokeStyle = aligned ? '#b9fff0' : '#47d6be'; mm.lineWidth = 3.2; mm.lineCap = 'round';
-      mm.shadowColor = 'rgba(71,214,190,.9)'; mm.shadowBlur = aligned ? 10 : 6; mm.stroke(); mm.shadowBlur = 0;
-      mm.beginPath(); mm.moveTo(bx0, ey - 8); mm.lineTo(bx0 + 6, ey + 2.5); mm.lineTo(bx0, ey - 0.5); mm.lineTo(bx0 - 6, ey + 2.5); mm.closePath();
+      const len = R * 0.52, ey = cy - len;
+      mm.beginPath(); mm.moveTo(cx, cy - 9); mm.lineTo(cx, ey);
+      mm.strokeStyle = aligned ? '#b9fff0' : '#47d6be'; mm.lineWidth = 2.8; mm.lineCap = 'round';
+      mm.shadowColor = 'rgba(71,214,190,.9)'; mm.shadowBlur = aligned ? 9 : 5; mm.stroke(); mm.shadowBlur = 0;
+      mm.beginPath(); mm.moveTo(cx, ey - 7); mm.lineTo(cx + 5, ey + 2); mm.lineTo(cx, ey - 0.5); mm.lineTo(cx - 5, ey + 2); mm.closePath();
       mm.fillStyle = '#ffffff'; mm.fill();
       mm.strokeStyle = 'rgba(8,40,48,.55)'; mm.lineWidth = 1; mm.stroke();
     }
-    // boat — always pointing straight up (heading-up chart)
-    mm.save(); mm.translate(bx0, by0);
-    mm.beginPath(); mm.moveTo(0, -10); mm.lineTo(6.5, 8); mm.lineTo(0, 4.5); mm.lineTo(-6.5, 8); mm.closePath();
-    mm.fillStyle = '#ffffff'; mm.fill(); mm.strokeStyle = '#173c45'; mm.lineWidth = 2; mm.stroke();
+    // 내 배 — 항상 정중앙, 선수는 위
+    mm.save(); mm.translate(cx, cy);
+    mm.beginPath(); mm.arc(0, 0, 10.5, 0, Math.PI * 2);
+    mm.fillStyle = 'rgba(6,40,50,.45)'; mm.fill();
+    mm.beginPath(); mm.moveTo(0, -9.5); mm.lineTo(6, 7.4); mm.lineTo(0, 4.2); mm.lineTo(-6, 7.4); mm.closePath();
+    mm.fillStyle = '#ffffff'; mm.fill(); mm.strokeStyle = '#173c45'; mm.lineWidth = 1.9; mm.stroke();
     mm.restore();
-    // rotating N marker on the rim — same direction as the compass rose N: (-sin h, -cos h)
+    // 회전하는 N 마커 (나침반과 같은 방향)
     {
-      const nx = cx - Math.sin(hR) * Hc * 0.385, ny = cy - Math.cos(hR) * Hc * 0.385;
-      mm.beginPath(); mm.arc(nx, ny, 10, 0, Math.PI * 2); mm.fillStyle = 'rgba(8,34,44,.82)'; mm.fill();
-      mm.strokeStyle = 'rgba(255,255,255,.62)'; mm.lineWidth = 1.4; mm.stroke();
-      mm.font = '800 12px system-ui, sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle';
+      const nx = cx - Math.sin(hR) * R * 0.86, ny = cy - Math.cos(hR) * R * 0.86;
+      mm.beginPath(); mm.arc(nx, ny, 9, 0, Math.PI * 2); mm.fillStyle = 'rgba(8,34,44,.82)'; mm.fill();
+      mm.strokeStyle = 'rgba(255,255,255,.62)'; mm.lineWidth = 1.3; mm.stroke();
+      mm.font = '800 11px system-ui, sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle';
       mm.fillStyle = '#ffd9a8'; mm.fillText('N', nx, ny + 0.5);
     }
-    // aligned: subtle mint ring on the rim
+    // 목적지 정렬 시 테두리 민트 링
     if (aligned) {
-      mm.beginPath(); mm.arc(cx, cy, Hc * 0.45, 0, Math.PI * 2);
-      mm.strokeStyle = 'rgba(125,255,216,.85)'; mm.lineWidth = 3.5;
-      mm.shadowColor = 'rgba(71,214,190,.9)'; mm.shadowBlur = 8; mm.stroke(); mm.shadowBlur = 0;
+      mm.beginPath(); mm.arc(cx, cy, R * 0.96, 0, Math.PI * 2);
+      mm.strokeStyle = 'rgba(125,255,216,.85)'; mm.lineWidth = 3;
+      mm.shadowColor = 'rgba(71,214,190,.9)'; mm.shadowBlur = 7; mm.stroke(); mm.shadowBlur = 0;
     }
     mm.restore();
-    // rim
-    mm.beginPath(); mm.arc(cx, cy, Hc * 0.47, 0, Math.PI * 2);
-    mm.strokeStyle = 'rgba(255,255,255,.24)'; mm.lineWidth = 2; mm.stroke();
+    // 테두리
+    mm.beginPath(); mm.arc(cx, cy, R, 0, Math.PI * 2);
+    mm.strokeStyle = 'rgba(255,255,255,.26)'; mm.lineWidth = 2; mm.stroke();
+    // QA 훅
+    RT.mm = { w: Wc, h: Hc, cx, cy, r: R, view: VIEW, boat: [cx, cy], heading: +S.heading.toFixed(1), target: tgtInfo };
   }
 
   /* ---------------------------------------------------------------- targets & legs */
@@ -1161,28 +1196,28 @@
     if (instant) W.update(0.001, buildWorldState(0.001));
   }
 
-  /* ---------------------------------------------------------------- gears (수직 5단 기어 레버) */
-  // 슬롯 안쪽 진행 게이지: p=0(+2 전진 빠름) … 2(0 정지) … 4(-2 후진 빠름) — 0에서 현재 단까지 발광
-  function paintThrLevel(p) {
-    if (!thrFill) return;
-    const x = (p + 0.5) * 20;
-    if (p < 1.999) {
-      thrFill.classList.add('up'); thrFill.classList.remove('down');
-      thrFill.style.top = x.toFixed(2) + '%'; thrFill.style.height = (50 - x).toFixed(2) + '%';
-      thrFill.classList.add('on');
-    } else if (p > 2.001) {
-      thrFill.classList.add('down'); thrFill.classList.remove('up');
-      thrFill.style.top = '50%'; thrFill.style.height = (x - 50).toFixed(2) + '%';
-      thrFill.classList.add('on');
-    } else {
-      thrFill.classList.remove('on'); thrFill.style.top = '50%'; thrFill.style.height = '0%';
-    }
+  /* ---------------------------------------------------------------- gears (T자 손잡이 + 투명 5단 가상 패널) */
+  const GEAR_TRAVEL = 26;      // 손잡이를 26px 끌 때마다 한 단
+  const PANEL_HOLD = 900;      // 손을 뗀 뒤 패널이 남아 있는 시간(요청: 약 0.9초)
+  const PANEL_FLASH = 980;     // 닻·조우·항구 선택지로 기어가 바뀔 때 짧게 보여 주는 시간
+  let panelTimer = 0;
+
+  function isPanelLive() { return !!(throttleEl && throttleEl.classList.contains('live')); }
+  function showGearPanel(holdMs) {
+    if (!throttleEl) return;
+    throttleEl.classList.add('live');
+    if (panelTimer) { clearTimeout(panelTimer); panelTimer = 0; }
+    if (holdMs > 0) panelTimer = setTimeout(() => { panelTimer = 0; throttleEl.classList.remove('live'); }, holdMs);
   }
+  function hideGearPanel() {
+    if (panelTimer) { clearTimeout(panelTimer); panelTimer = 0; }
+    if (throttleEl) throttleEl.classList.remove('live');
+  }
+
   function renderThrottle() {
     if (!throttleEl) return;
-    if (throttleEl.dataset.gear !== String(S.gear)) throttleEl.dataset.gear = String(S.gear);
-    const idx = 2 - S.gear;
-    if (!RT.thr) { thrKnob.style.top = ((idx + 0.5) * 20).toFixed(2) + '%'; paintThrLevel(idx); }
+    const prev = throttleEl.dataset.gear;
+    if (prev !== String(S.gear)) throttleEl.dataset.gear = String(S.gear);
     $$('.thr-notch', thrRows).forEach(b => {
       const on = +b.dataset.gear === S.gear;
       if (b.classList.contains('on') !== on) b.classList.toggle('on', on);
@@ -1190,14 +1225,18 @@
       if (b.getAttribute('aria-checked') !== ac) b.setAttribute('aria-checked', ac);
     });
     const label = GEAR_LABEL[String(S.gear)] || '';
-    if (thrBadgeLabel && thrBadgeLabel.textContent !== label) thrBadgeLabel.textContent = label;
-    const arr = GEAR_ARROW[String(S.gear)] || '●';
-    if (thrBadgeArrow && thrBadgeArrow.textContent !== arr) thrBadgeArrow.textContent = arr;
-    const aria = `수직 기어 레버 — 현재 ${label}`;
+    const aria = `기어 레버 — 현재 ${label}`;
     if (throttleEl.getAttribute('aria-label') !== aria) throttleEl.setAttribute('aria-label', aria);
+    if (thrGrip) {
+      const ga = `T자 기어 손잡이 — 현재 ${label}. 위로 끌면 전진, 아래로 끌면 후진, 탭하면 5단 패널`;
+      if (thrGrip.getAttribute('aria-label') !== ga) thrGrip.setAttribute('aria-label', ga);
+    }
+    // 기어가 실제로 바뀌면(드래그 중이 아닐 때) 반투명 패널을 짧게 띄워 현재 단을 보여 줌
+    if (prev !== undefined && prev !== null && prev !== String(S.gear) && !RT.thr) showGearPanel(PANEL_FLASH);
   }
+
   function commitGear() {
-    // 레버를 0이 아닌 단으로 올리면 내려져 있던 닻을 자동으로 올리고 출항
+    // 손잡이를 0이 아닌 단으로 올리면 내려져 있던 닻을 자동으로 올리고 출항
     if (S.anchor && S.gear !== 0 && S.phase === 'sail') {
       S.anchor = false;
       SFX.anchor(); SFX.tick();
@@ -1206,6 +1245,7 @@
       SFX.tick();
       showToast(GEAR_TOAST[S.gear] || '', '', 1100);
     }
+    showGearPanel(PANEL_HOLD);
   }
   function setGear(g, silent) {
     g = clamp(Math.round(g), GEAR_MIN, GEAR_MAX);
@@ -1220,68 +1260,57 @@
     if (S.phase !== 'sail') return;
     initAudio();
     setGear(clamp(S.gear + delta, GEAR_MIN, GEAR_MAX));
-  }
-  function gearAtY(cy) {
-    const r = thrRows.getBoundingClientRect();
-    const p = clamp((cy - r.top) / Math.max(1, r.height), 0, 1) * 5 - 0.5;
-    return { p: clamp(p, 0, 4), g: 2 - clamp(Math.round(p), 0, 4) };
+    showGearPanel(PANEL_HOLD);
   }
   function bindThrottle() {
-    if (!thrRail) return;
-    const thrEnd = e => {
+    if (!thrGrip) return;
+    const thrEnd = (e, cancelled) => {
       const T = RT.thr; if (!T || e.pointerId !== T.pid) return;
       RT.thr = null;
       throttleEl.classList.remove('drag');
-      let g = T.tapGear;
-      if (T.moved || g == null) g = gearAtY(e.clientY).g;
-      g = clamp(g, GEAR_MIN, GEAR_MAX);
-      if (g !== S.gear) S.gear = g;
-      if (S.gear !== T.gear0) commitGear();
+      if (T.moved) {
+        if (S.gear !== T.gear0) { if (!cancelled) commitGear(); else renderHud(); }
+        else SFX.tick();
+      } else {
+        SFX.tick();
+      }
       renderHud();
+      showGearPanel(PANEL_HOLD);
     };
-    thrRail.addEventListener('pointerdown', e => {
+    thrGrip.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (S.phase !== 'sail' || RT.paused) return;
-      e.stopPropagation();
+      e.stopPropagation(); e.preventDefault();
       initAudio();
-      const b = e.target && e.target.closest ? e.target.closest('.thr-notch') : null;
-      RT.thr = { pid: e.pointerId, y0: e.clientY, gear0: S.gear, moved: false, tapGear: b ? +b.dataset.gear : null };
+      RT.thr = { pid: e.pointerId, y0: e.clientY, gear0: S.gear, moved: false };
       throttleEl.classList.add('drag');
-      try { thrRail.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      showGearPanel(0);                       // 만지는 순간 패널 페이드인(손 떼기 전까지 유지)
+      try { thrGrip.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     });
-    thrRail.addEventListener('pointermove', e => {
+    thrGrip.addEventListener('pointermove', e => {
       const T = RT.thr; if (!T || e.pointerId !== T.pid) return;
+      const dy = e.clientY - T.y0;
       if (!T.moved) {
-        if (Math.abs(e.clientY - T.y0) < 7) return;
+        if (Math.abs(dy) < 7) return;
         T.moved = true;
       }
-      const { p, g } = gearAtY(e.clientY);
-      thrKnob.style.top = ((p + 0.5) * 20).toFixed(2) + '%';
-      paintThrLevel(p);
+      const g = clamp(T.gear0 + Math.round(-dy / GEAR_TRAVEL), GEAR_MIN, GEAR_MAX);
       if (g !== S.gear) { S.gear = g; SFX.tick(); renderThrottle(); }
     });
-    thrRail.addEventListener('pointerup', thrEnd);
-    thrRail.addEventListener('pointercancel', e => {
-      const T = RT.thr; if (!T || e.pointerId !== T.pid) return;
-      RT.thr = null; throttleEl.classList.remove('drag');
-      if (S.gear !== T.gear0) commitGear();
-      renderHud();
-    });
-    // 키보드로 초점 잡힌 눈금에서 Enter — 그 단으로 이동
-    thrRail.addEventListener('click', e => {
-      if (e.detail !== 0) return; // 마우스/터치는 pointer 이벤트로 처리
-      const b = e.target && e.target.closest ? e.target.closest('.thr-notch') : null;
-      if (b && S.phase === 'sail') { initAudio(); setGear(+b.dataset.gear); }
-    });
-    // 빨간 링 중립(N) 버튼 — 탭하면 정지(0)로
-    if (thrNbtn) {
-      thrNbtn.addEventListener('click', e => {
+    thrGrip.addEventListener('pointerup', e => thrEnd(e, false));
+    thrGrip.addEventListener('pointercancel', e => thrEnd(e, true));
+    // 패널의 5단 라벨 직접 탭 — 탭 후 0.9초 뒤 자동 숨김
+    $$('.thr-notch', thrRows).forEach(b => {
+      b.addEventListener('pointerdown', e => e.stopPropagation());
+      b.addEventListener('click', e => {
         e.stopPropagation();
         if (S.phase !== 'sail' || RT.paused) return;
         initAudio();
-        if (S.gear !== 0) setGear(0, false); else SFX.tick();
+        const g = +b.dataset.gear;
+        showGearPanel(PANEL_HOLD);
+        if (g === S.gear) { SFX.tick(); renderHud(); } else setGear(g);
       });
-    }
+    });
   }
 
   /* ---------------------------------------------------------------- voyage flow */
@@ -2644,6 +2673,15 @@
     btnSound.addEventListener('click', toggleSound);
     btnAnchor.addEventListener('click', toggleAnchor);
     btnMenu.addEventListener('click', () => { initAudio(); SFX.click(); setDrawer(!drawerOpen); });
+    // 아이콘 버튼: 손 올리면(터치·포커스 포함) 말풍선 라벨이 살짝 뜸
+    $$('.icbtn').forEach(b => {
+      b.addEventListener('pointerdown', () => {
+        b.classList.add('show-tip');
+        clearTimeout(b._tipT);
+        b._tipT = setTimeout(() => b.classList.remove('show-tip'), 1400);
+      });
+      b.addEventListener('blur', () => b.classList.remove('show-tip'));
+    });
     btnSail.addEventListener('click', () => { toggleSail(); closeDrawer(); });
     btnTime.addEventListener('click', () => { initAudio(); SFX.click(); S.dayIdx = (S.dayIdx + 1) % 3; onTimeChange(); closeDrawer(); });
     btnFish.addEventListener('click', enterFishing);
@@ -2853,14 +2891,23 @@
       setDay(idx, instant) { setDayIdx(idx, instant); },
       anchor: toggleAnchor, gearUp() { gearStep(1); }, gearDown() { gearStep(-1); }, sail: toggleSail,
       throttleUi() {
+        const pcs = thrPanel ? getComputedStyle(thrPanel) : null;
+        const gcs = thrGrip ? getComputedStyle(thrGrip) : null;
+        let tilt = 0, scale = 1;
+        if (gcs) { const m = new DOMMatrixReadOnly(gcs.transform); tilt = +(Math.atan2(m.b, m.a) / DEG).toFixed(2); scale = +Math.hypot(m.a, m.b).toFixed(3); }
+        const rect = el => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: +r.x.toFixed(1), y: +r.y.toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1), right: +r.right.toFixed(1), bottom: +r.bottom.toFixed(1) }; };
         return {
-          gear: S.gear, label: GEAR_LABEL[String(S.gear)] || '', knobTop: thrKnob.style.top,
-          badgeArrow: thrBadgeArrow ? thrBadgeArrow.textContent : '', badgeLabel: thrBadgeLabel ? thrBadgeLabel.textContent : '',
-          fillOn: thrFill ? thrFill.classList.contains('on') : false, fillTop: thrFill ? thrFill.style.top : '', fillHeight: thrFill ? thrFill.style.height : '',
+          gear: S.gear, label: GEAR_LABEL[String(S.gear)] || '',
+          live: isPanelLive(), panelOpacity: pcs ? +pcs.opacity : 0, panelVisibility: pcs ? pcs.visibility : '',
+          panelRect: rect(thrPanel), gripRect: rect(thrGrip), wheelRect: rect(wheelEl),
+          gripTilt: tilt, gripScale: scale,
+          acc: throttleEl ? getComputedStyle(throttleEl).getPropertyValue('--acc').trim() : '',
           dataGear: throttleEl.dataset.gear,
           notches: $$('.thr-notch', thrRows).map(b => ({ gear: +b.dataset.gear, on: b.classList.contains('on'), checked: b.getAttribute('aria-checked'), text: b.textContent.trim() })),
         };
       },
+      minimap() { return RT.mm || null; },
+      panel(showMs) { if (showMs === 0) hideGearPanel(); else showGearPanel(showMs || PANEL_HOLD); return isPanelLive(); },
       piWhale: triggerPiWhale,
       piInfo: () => W.breachInfo(),
       freeze(v) { RT.freeze = !!v; },
