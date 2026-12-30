@@ -177,6 +177,7 @@
     nightGaze: 0, nightGazedToast: false, nightLogged: false, photoShown: null,
     piCine: { active: false, t: 0, soft: false },
     thr: null,
+    sinceSharkCasts: 0,   // v9: 상어 예약 캐스팅 이후 지나간 캐스팅 수(쿨다운용)
     freeze: false,
     fps: 0, _fpsAcc: 0, _fpsN: 0,
   };
@@ -185,7 +186,10 @@
     active: false, phase: 'idle', fish: null, marker: 0, dir: 1, speed: 0.8,
     zoneStart: 0.4, zoneEnd: 0.62, combo: 0, waitT: 0, t: 0, activeT: 0,
     lookYaw: 0, lookPitch: 0, dip: 0, shark: null, sharkT: 0, sharkLeave: 0, sharkTimer: 0,
+    sharkWillSpawn: false,   // v9: 이번 캐스팅에 상어가 예약됐는지(캐스팅마다 18% 확률·2회 연속 금지)
   };
+  const SHARK_CHANCE = 0.18;            // 캐스팅당 상어 등장 확률(예약 시)
+  const SHARK_MIN_GAP_CASTS = 1;        // 상어가 예약된 캐스팅 뒤 최소 1번은 조용히 지나가야 다음 상어 가능(=연속 2회 금지)
 
   const SWIM = {
     t: 0, roamT: 0, ox: 100, cx: 0, cy: -1.7, cz: 0, ay: 0, yaw: 0, pitch: -0.15, roll: 0,
@@ -1197,8 +1201,8 @@
   }
 
   /* ---------------------------------------------------------------- gears (T자 손잡이 + 투명 5단 가상 패널) */
-  const GEAR_TRAVEL = 24;      // 손잡이를 24px 끌 때마다 한 단 (시각적 한 단 간격 ≈ thr-h*0.13 = 21px @390×844)
-  const GEAR_VIS_STEP = 0.13;  // styles.css --lev-step 과 같은 비율(드래그 추종 클램프 계산용)
+  const GEAR_TRAVEL = 24;      // 손잡이를 24px 끌 때마다 한 단
+  const GEAR_VIS_STEP = 0.115; // styles.css --lev-k 기본값과 같은 비율(드래그 추종 클램프 계산용, pointerdown 에서 --lev-k 를 읽어 실제 값 사용)
   const PANEL_HOLD = 900;      // 손을 뗀 뒤 패널이 남아 있는 시간(요청: 약 0.9초)
   const PANEL_FLASH = 980;     // 닻·조우·항구 선택지로 기어가 바뀔 때 짧게 보여 주는 시간
   let panelTimer = 0;
@@ -1291,7 +1295,8 @@
       e.stopPropagation(); e.preventDefault();
       initAudio();
       const h = throttleEl.getBoundingClientRect().height || 1;
-      const stepPx = h * GEAR_VIS_STEP;
+      const levK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lev-k')) || GEAR_VIS_STEP;
+      const stepPx = h * levK;
       RT.thr = { pid: e.pointerId, y0: e.clientY, gear0: S.gear, moved: false, step: stepPx, max: stepPx * 2 };
       throttleEl.classList.add('drag');
       thrGrip.style.setProperty('--drag-y', '0px');
@@ -2033,7 +2038,11 @@
     const width = FISHING.fish.rarity === 1 ? 0.27 : FISHING.fish.rarity === 2 ? 0.21 : 0.16;
     FISHING.zoneStart = rand(0.26, 0.74 - width); FISHING.zoneEnd = FISHING.zoneStart + width;
     FISHING.marker = Math.random(); FISHING.dir = Math.random() < 0.5 ? 1 : -1;
-    FISHING.shark = null; FISHING.sharkT = 0; FISHING.sharkLeave = 0; FISHING.sharkTimer = rand(1.6, 4.2);
+    FISHING.shark = null; FISHING.sharkT = 0; FISHING.sharkLeave = 0; FISHING.sharkTimer = rand(2.2, 4.5);
+    // v9: 상어는 캐스팅당 18% 확률 — 직전 캐스팅이 상어 예약이었으면 바로 다음 캐스팅은 절대 나오지 않는다(연속 2회 금지)
+    if (FISHING.sharkWillSpawn) RT.sinceSharkCasts = 0;                 // 지난 캐스팅이 상어 예약이었음 → 쿨다운 시작
+    else RT.sinceSharkCasts = Math.min((RT.sinceSharkCasts || 0) + 1, 99);
+    FISHING.sharkWillSpawn = RT.sinceSharkCasts >= SHARK_MIN_GAP_CASTS && Math.random() < SHARK_CHANCE;
     sharkWarn.hidden = true;
     fishResult.hidden = true; btnCast.hidden = true;
     rhythmPanel.hidden = false;
@@ -2090,6 +2099,7 @@
   }
   function spawnShark() {
     FISHING.shark = { leaving: false }; FISHING.sharkT = 0; FISHING.sharkLeave = 0;
+    FISHING.sharkWillSpawn = false; RT.sinceSharkCasts = 0;
     sharkWarn.hidden = false;
     showToast('🦈 상어 지느러미가 보여요 — 놓아주면 조용히 물러나요', 'warn', 2600);
     SFX.warn();
@@ -2131,8 +2141,8 @@
       if (FISHING.marker < 0) { FISHING.marker = -FISHING.marker; FISHING.dir = 1; }
       rhythmMarker.style.left = (FISHING.marker * 100).toFixed(1) + '%';
       FISHING.dip = Math.sin(FISHING.activeT * 7) * 0.12;
-      // shark interference
-      if (!FISHING.shark && FISHING.combo >= 1) {
+      // shark interference — v9: 이번 캐스팅이 상어 예약(sharkWillSpawn)이고 콤보 2 이상일 때만 카운트다운
+      if (!FISHING.shark && FISHING.sharkWillSpawn && FISHING.combo >= 2) {
         FISHING.sharkTimer -= dt;
         if (FISHING.sharkTimer <= 0) spawnShark();
       }
@@ -2905,7 +2915,7 @@
       trackLen: S.track.length, trackHead: S.track.length ? S.track[S.track.length - 1] : null,
       friends: Object.assign({}, S.friends), specials: Object.assign({}, S.specials), logs: S.logs.length, photos: S.photos,
       lookYaw: +S.lookYaw.toFixed(3), lookPitch: +S.lookPitch.toFixed(3),
-      fishing: { active: FISHING.active, phase: FISHING.phase, marker: +FISHING.marker.toFixed(3), zoneStart: +FISHING.zoneStart.toFixed(3), zoneEnd: +FISHING.zoneEnd.toFixed(3), combo: FISHING.combo, fishId: FISHING.fish ? FISHING.fish.id : null, shark: !!FISHING.shark },
+      fishing: { active: FISHING.active, phase: FISHING.phase, marker: +FISHING.marker.toFixed(3), zoneStart: +FISHING.zoneStart.toFixed(3), zoneEnd: +FISHING.zoneEnd.toFixed(3), combo: FISHING.combo, fishId: FISHING.fish ? FISHING.fish.id : null, shark: !!FISHING.shark, sharkWillSpawn: !!FISHING.sharkWillSpawn, sinceSharkCasts: RT.sinceSharkCasts },
       swim: { t: +SWIM.t.toFixed(2), cx: +SWIM.cx.toFixed(2), cy: +SWIM.cy.toFixed(2), cz: +SWIM.cz.toFixed(2), yaw: +SWIM.yaw.toFixed(3), ox: +SWIM.ox.toFixed(1), turtleMet: SWIM.turtleMet },
       cam: { x: +W.camera.position.x.toFixed(2), y: +W.camera.position.y.toFixed(2), z: +W.camera.position.z.toFixed(2) },
       modal: RT.modalOpen, bigTab: RT.bigTab, lifeOpen: RT.lifeOpen, paused: RT.paused,

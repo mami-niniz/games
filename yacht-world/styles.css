@@ -688,6 +688,11 @@ button:active { transform: translateY(1px); }
 }
 
 /* =========================================================
+   v20261230-9 — T자 기어봉을 타륜 윗림보다 낮게: --wheel-crop -0.38→-0.30(70% 노출), --thr-bottom -6px(기어 상자 바닥을 화면 아래로),
+   --lev-k 0.115(짧은 화면 0.10)로 이동폭 축소, 짧은 화면(≤680h)·넓고 낮은 화면(≥700w & ≤860h)·가로/짧은 창(≤500h & ≥2/3)에서 우측 컬럼 compact →
+   중립(0)에서 T바 윗변이 타륜 윗림보다 항상 아래, +2단에서도 ⚓ 버튼과 세로 여유 확보
+   ========================================================= */
+/* =========================================================
    v20261230-4 — 투명 곡선 윈드실드 · 대형 핸들/T자 기어 · 폴드·짧은 화면 겹침 0
    · 하단 조종석 존: 핸들(왼쪽 ~66-68%) + T자 기어(오른쪽 끝 ~30-32%) 나란히 꽉
    · 그 위를 곡선 투명 유리 윈드실드(미러 크롬 몰딩 + 하늘빛 림)가 아치로 감쌈
@@ -700,7 +705,9 @@ button:active { transform: translateY(1px); }
   --thr-w: min(31.2vw, 26vh, 240px);                          /* T자 기어 폭: 390→121.7 · 480→149.8 · 600→187 · 768→234 */
   --thr-h: calc(var(--thr-w) * 1.34);                         /* T자 기어 높이(SVG 75:100 비율 유지) */
   --wd: min(calc(100vw - var(--thr-w) - 8px), 522px, 56vh);   /* 타륜 지름: 390→260.3(66.7%) · 480→322.2 · 600→404.8 · 768→504 */
-  --wheel-crop: -0.38;                                        /* 아래 38% 크롭 → 62% 노출 */
+  --wheel-crop: -0.30;                                        /* v9: 아래 30% 크롭 → 70% 노출 (타륜 윗림이 기어봉 T바보다 위에 오도록) */
+  --thr-bottom: -6px;                                         /* v9: 기어 상자 바닥을 화면 아래 6px로 내림 → T바가 타륜 윗림·우측 컬럼보다 확실히 낮게 */
+  --lev-k: 0.115;                                             /* v9: 기어 한 단 비율(--thr-h 대비, JS GEAR_VIS_STEP 이 이 값을 읽음) */
   --pair-gap: 6px;
   --pair-w: calc(var(--wd) + var(--thr-w) + var(--pair-gap));
   --pair-x: calc(50vw - var(--pair-w) / 2);
@@ -820,11 +827,11 @@ button:active { transform: translateY(1px); }
    · 샤프트는 어떤 단(2단~-2단)에서도 화면 맨 아래(bottom:0)를 넘어 계속 이어져 끝·밑동이 화면에 뜨지 않는다 */
 .throttle {
   --acc: #ff6a55; --acc-glow: rgba(255, 106, 85, .8);
-  --lev-step: calc(var(--thr-h) * 0.13);
-  --lev-max: calc(var(--thr-h) * 0.26);
+  --lev-step: calc(var(--thr-h) * var(--lev-k));
+  --lev-max: calc(var(--thr-h) * var(--lev-k) * 2);
   --lev-rot: 0deg; --lev-scale: 1; --lev-dy: 0px; --lev-dx: 0px;
   position: absolute; left: calc(var(--pair-x) + var(--wd) + var(--pair-gap)); right: auto;
-  bottom: calc(8px + var(--safe-bottom));
+  bottom: calc(var(--thr-bottom) + var(--safe-bottom));
   width: var(--thr-w); height: var(--thr-h); z-index: 24;
   display: block; touch-action: none;
   pointer-events: auto;
@@ -839,7 +846,7 @@ button:active { transform: translateY(1px); }
    · 그림자 필터는 이 창에 건다(창 아래 끝 = 화면 맨 아래라 뷰포트 안 보이는 부분이 전부 필터 영역 안에 든다) */
 .thr-clip {
   position: absolute; left: 0; right: 0; top: calc(var(--thr-h) * -0.30);
-  bottom: calc(-8px - var(--safe-bottom));
+  bottom: calc(-1 * var(--thr-bottom) - var(--safe-bottom));   /* 클립 아래 끝 = 언제나 화면 맨 아래(뷰포트 바닥) */
   overflow: hidden; pointer-events: none; z-index: 3;
   filter: drop-shadow(0 1px 2px rgba(2, 8, 12, .55));
 }
@@ -950,12 +957,25 @@ button:active { transform: translateY(1px); }
   :root { --cp: 66px; --mm: 92px; --icbtn: 48px; --icgap: 8px; --col-gap: 14px; --rcol-right: 20px; }
 }
 
-/* 짧은 화면(≤620px): 480×600 · 412×560 · 320×568 — 컴팩트 */
-@media (max-height: 620px) {
+/* v9: 넓지만 낮은 화면(노트북 1280×800 · 태블릿 1024×768 · 800×700 등) — 우측 컬럼을 compact 하게
+   세로 예산을 확보해 +2단(전진 빠름)에서도 T바가 ⚓ 버튼 아래로 완전히 분리되게 */
+@media (min-width: 700px) and (max-height: 860px) {
   :root {
-    --cp: 44px; --mm: 62px; --icbtn: 34px; --icgap: 5px;
-    --col-gap: 10px; --panel-w: 104px;
-    --rcol-top: calc(var(--safe-top) + 54px);
+    --cp: 52px; --mm: 72px; --icbtn: 40px; --icgap: 5px;
+    --col-gap: 10px; --rcol-top: calc(var(--safe-top) + 54px); --rcol-right: 16px;
+  }
+  .thr-panel { width: 128px; padding: 6px 8px 5px; }
+  .thr-notch { height: 24px; font-size: 11.5px; grid-template-columns: 9px 1fr 32px; }
+  .tp-cap { font-size: 9.5px; }
+}
+
+/* 짧은 화면(≤680px): 480×600 · 412×560 · 480×680 · 500×640 · 600×640 · 320×568 · 폴드 커버(416×516) — 컴팩트 (v9: 620→680 확장·한 단 더 조임) */
+@media (max-height: 680px) {
+  :root {
+    --thr-w: min(29vw, 24vh, 240px); --lev-k: 0.10;
+    --cp: 38px; --mm: 52px; --icbtn: 31px; --icgap: 4px;
+    --col-gap: 8px; --panel-w: 104px;
+    --rcol-top: calc(var(--safe-top) + 46px);
   }
   .compass-read { padding: 1px 6px; font-size: 8.5px; }
   .compass-read b { font-size: 10.5px; }
@@ -968,9 +988,14 @@ button:active { transform: translateY(1px); }
   .sail-drawer { width: 76px; padding: 4px; gap: 3px; }
   .sail-drawer .pill { height: 34px; font-size: 9px; }
 }
+/* v9: 아주 좀은 폰(폭≤400)에서는 짧은 화면이어도 우측 컬럼을 기준 위치(54px)에 두어 상단 칩 바·나침반 간섭을 기존보다 늘리지 않음 */
+@media (min-width: 320px) and (max-width: 400px) and (max-height: 680px) {
+  :root { --rcol-top: calc(var(--safe-top) + 54px); }
+}
 
-/* 가로 폰(높이≤480 · 4:3 이상 가로): 우측 컬럼을 가로 배치(계기판 옆에 아이콘 열) 로 세로 예산 확보 */
-@media (max-height: 480px) and (min-aspect-ratio: 4/3) {
+/* 가로/짧은 창(높이≤500 · 가로가 세로의 2/3 이상): 우측 컬럼을 가로 배치(계기판 옆에 아이콘 열) 로 세로 예산 확보
+   v9: 480px·4/3 → 500px·2/3 로 확장 — 400×480·480×400·480×480·700×484 같은 반듯한/짧은 창에서도 +2단 기어봉이 ⚓ 아래로 분리 */
+@media (max-height: 500px) and (min-aspect-ratio: 2/3) {
   :root {
     --cp: 40px; --mm: 54px; --icbtn: 30px; --icgap: 4px;
     --col-gap: 8px; --panel-w: 104px;
@@ -982,6 +1007,16 @@ button:active { transform: translateY(1px); }
   .sail-drawer .pill { height: 30px; font-size: 8.5px; }
   .compass-read { padding: 1px 6px; font-size: 8px; }
   .compass-read b { font-size: 10px; }
+}
+
+/* v9: 좁은 폭에서 가로 배치(위 블록)일 때의 상단 칩 바 보호
+   · 높이 420~500: 우측 컬럼 전체를 칩 바 아래(rcol-top 70px)로 내림 (가로 배치는 계기판이 오른쪽에 오므로)
+   · 높이 <420(320×360 등 아주 낮은 창): 세로 예산을 아끼려고 컬럼은 그대로 두고 아이콘 열만 24px 내림 */
+@media (max-width: 540px) and (min-height: 420px) and (max-height: 500px) and (min-aspect-ratio: 2/3) {
+  :root { --rcol-top: calc(var(--safe-top) + 70px); }
+}
+@media (max-width: 540px) and (max-height: 419px) and (min-aspect-ratio: 2/3) {
+  .right-col .ctl-r { margin-top: 24px; }
 }
 
 /* 패널이 뜬 동안 겹칠 자리면 우측 계기를 잠시 숨김 (390×844·1280×800 등 넉넉한 화면은 그대로 보임)
