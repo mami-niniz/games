@@ -6,7 +6,7 @@
   <title>요트로 세계여행 · 3D</title>
   <meta name="description" content="제주항에서 성산포, 추자도까지 — 360° 1인칭 3D 요트 항해, 낚시, 수영, 밤바다 힐링">
   <meta name="theme-color" content="#0e3b46">
-  <link rel="stylesheet" href="styles.css?v=20261230-3">
+  <link rel="stylesheet" href="styles.css?v=20261230-4">
 </head>
 <body>
 <div class="page">
@@ -14,6 +14,68 @@
     <canvas id="gl" aria-label="3D 바다와 요트"></canvas>
     <div class="vignette" aria-hidden="true"></div>
     <div class="flash" id="flash" aria-hidden="true"></div>
+
+    <!-- ============ CURVED TRANSPARENT GLASS WINDSHIELD (v20261230-4) ============ -->
+    <div class="windshield" id="windshield" aria-hidden="true">
+      <svg class="ws-frame" viewBox="0 0 1000 260" preserveAspectRatio="none" focusable="false" aria-hidden="true">
+        <defs>
+          <linearGradient id="wsGlass" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#eafaff" stop-opacity=".24"/>
+            <stop offset=".22" stop-color="#c9eff7" stop-opacity=".09"/>
+            <stop offset=".6" stop-color="#a9e2ee" stop-opacity=".05"/>
+            <stop offset="1" stop-color="#dff6fb" stop-opacity=".16"/>
+          </linearGradient>
+          <linearGradient id="wsSheen" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+            <stop offset=".16" stop-color="#ffffff" stop-opacity="0"/>
+            <stop offset=".23" stop-color="#ffffff" stop-opacity=".26"/>
+            <stop offset=".27" stop-color="#ffffff" stop-opacity=".03"/>
+            <stop offset=".34" stop-color="#e6fbff" stop-opacity="0"/>
+            <stop offset=".55" stop-color="#d6f6ff" stop-opacity="0"/>
+            <stop offset=".61" stop-color="#d6f6ff" stop-opacity=".21"/>
+            <stop offset=".64" stop-color="#ffffff" stop-opacity=".02"/>
+            <stop offset=".72" stop-color="#ffffff" stop-opacity="0"/>
+            <stop offset=".84" stop-color="#ffffff" stop-opacity=".12"/>
+            <stop offset=".90" stop-color="#ffffff" stop-opacity="0"/>
+            <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="wsChrome" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#8ea3ac"/>
+            <stop offset=".08" stop-color="#e9e2d4"/>
+            <stop offset=".2" stop-color="#ffffff"/>
+            <stop offset=".32" stop-color="#b6cbd4"/>
+            <stop offset=".45" stop-color="#fdf6e8"/>
+            <stop offset=".58" stop-color="#ffffff"/>
+            <stop offset=".72" stop-color="#c7b9a2"/>
+            <stop offset=".86" stop-color="#f8fbff"/>
+            <stop offset="1" stop-color="#8ea3ac"/>
+          </linearGradient>
+          <linearGradient id="wsSkyRim" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#bfeaff" stop-opacity="0"/>
+            <stop offset=".22" stop-color="#d7f4ff" stop-opacity=".55"/>
+            <stop offset=".5" stop-color="#ffffff" stop-opacity=".90"/>
+            <stop offset=".78" stop-color="#d7f4ff" stop-opacity=".55"/>
+            <stop offset="1" stop-color="#bfeaff" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="wsShadow" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#031c26" stop-opacity=".40"/>
+            <stop offset="1" stop-color="#031c26" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <!-- 맑은 유리 패널: 곡선 아치(가장자리 높이 86% · 중앙 정점 100%, 양어깨만 부드럽게 굽는 넓은 아치) -->
+        <path d="M0 36 C120 0 380 0 500 0 C620 0 880 0 1000 36 L1000 260 L0 260 Z" fill="url(#wsGlass)"/>
+        <path d="M0 36 C120 0 380 0 500 0 C620 0 880 0 1000 36 L1000 260 L0 260 Z" fill="url(#wsSheen)"/>
+        <!-- 몰딩 아래 은은한 유리 그림자 + 하늘빛 하이라이트 림 -->
+        <path d="M0 36 C120 0 380 0 500 0 C620 0 880 0 1000 36 L1000 92 L0 92 Z" fill="url(#wsShadow)" opacity=".60" transform="translate(0 5)"/>
+        <path d="M0 36 C120 0 380 0 500 0 C620 0 880 0 1000 36" fill="none" stroke="url(#wsSkyRim)" stroke-width="4" vector-effect="non-scaling-stroke" transform="translate(0 4.5)" opacity=".78"/>
+        <!-- 미러 크롬 몰딩: 어두운 베이스 → 크롬 → 흰 스펙큘러 -->
+        <path d="M0 36 C120 0 380 0 500 0 C620 0 880 0 1000 36" fill="none" stroke="rgba(8,36,46,.58)" stroke-width="6.6" vector-effect="non-scaling-stroke"/>
+        <path d="M0 36 C120 0 380 0 500 0 C620 0 880 0 1000 36" fill="none" stroke="url(#wsChrome)" stroke-width="4.2" vector-effect="non-scaling-stroke"/>
+        <path d="M0 36 C120 0 380 0 500 0 C620 0 880 0 1000 36" fill="none" stroke="#ffffff" stroke-opacity=".92" stroke-width="1.15" vector-effect="non-scaling-stroke" transform="translate(0 -1.2)"/>
+        <!-- 옅은 청록 내부 반사선 -->
+        <path d="M46 62 C170 24 370 12 500 12 C630 12 830 24 954 62" fill="none" stroke="rgba(205,244,252,.30)" stroke-width="1.1" vector-effect="non-scaling-stroke"/>
+      </svg>
+    </div>
 
     <!-- ============ SLIM TOP BAR ============ -->
     <header class="topbar" id="topbar">
@@ -30,34 +92,6 @@
         <span class="chip" id="chipDist">14.2 해리</span>
       </div>
     </header>
-
-    <!-- ============ RIGHT INSTRUMENTS ============ -->
-    <aside class="instruments" id="instruments">
-      <div class="compass" id="compass" aria-hidden="true">
-        <svg viewBox="0 0 100 100">
-          <circle cx="50" cy="50" r="47" class="cp-face"/>
-          <circle cx="50" cy="50" r="47" class="cp-rim"/>
-          <g id="cpCard">
-            <g id="cpTicks"></g>
-            <text x="50" y="27" class="cp-n" text-anchor="middle">N</text>
-            <text x="78" y="54" class="cp-card" text-anchor="middle">E</text>
-            <text x="50" y="80" class="cp-card" text-anchor="middle">S</text>
-            <text x="22" y="54" class="cp-card" text-anchor="middle">W</text>
-          </g>
-          <g id="cpNeedle">
-            <path d="M50 16 L58 52 L50 46 L42 52 Z" class="cp-needle"/>
-            <path d="M50 84 L55 50 L50 55 L45 50 Z" class="cp-needle-tail"/>
-          </g>
-          <circle cx="50" cy="50" r="5" class="cp-hub"/>
-        </svg>
-      </div>
-      <div class="compass-read"><b id="headingText">102°</b><span id="windText">바람 11kt</span></div>
-      <div class="course-hint" id="courseHint" hidden></div>
-      <button class="minimap-btn" id="btnMinimap" type="button" aria-label="탑뷰 미니맵 — 내 배가 늘 가운데, 탭해서 항해 지도 열기">
-        <canvas id="minimap" width="192" height="192"></canvas>
-      </button>
-      <span class="mm-cap" aria-hidden="true">NAVI</span>
-    </aside>
 
     <!-- ============ EVENT / BOND PROMPT ============ -->
     <div class="eventbar" id="eventBar" hidden>
@@ -197,18 +231,47 @@
         </div>
       </div>
 
-      <div class="ctl-r">
-        <div class="sail-drawer" id="sailDrawer" hidden aria-label="항해 메뉴">
-          <button class="pill" id="btnSwim" type="button"><span class="ic">🏊</span><span>수영</span></button>
-          <button class="pill" id="btnFish" type="button"><span class="ic">🎣</span><span>낚시</span></button>
-          <button class="pill" id="btnTime" type="button"><span class="ic" id="timeIcon">🔥</span><span id="timeLabel">노을</span></button>
-          <button class="pill" id="btnCodex" type="button"><span class="ic">📖</span><span>도감</span></button>
-          <button class="pill" id="btnLife" type="button"><span class="ic">🧭</span><span>생활</span></button>
-          <button class="pill" id="btnSound" type="button" aria-pressed="true"><span class="ic" id="soundIcon">🔊</span><span>소리</span></button>
+      <!-- v20261230-4: 계기판(나침반·NAVI) + 아이콘(☰·⛵·⚓) 을 겹침 불가능한 단일 우측 flex 컬럼으로 -->
+      <div class="right-col" id="rightCol">
+        <aside class="instruments" id="instruments">
+          <div class="compass" id="compass" aria-hidden="true">
+          <svg viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="47" class="cp-face"/>
+          <circle cx="50" cy="50" r="47" class="cp-rim"/>
+          <g id="cpCard">
+          <g id="cpTicks"></g>
+          <text x="50" y="27" class="cp-n" text-anchor="middle">N</text>
+          <text x="78" y="54" class="cp-card" text-anchor="middle">E</text>
+          <text x="50" y="80" class="cp-card" text-anchor="middle">S</text>
+          <text x="22" y="54" class="cp-card" text-anchor="middle">W</text>
+          </g>
+          <g id="cpNeedle">
+          <path d="M50 16 L58 52 L50 46 L42 52 Z" class="cp-needle"/>
+          <path d="M50 84 L55 50 L50 55 L45 50 Z" class="cp-needle-tail"/>
+          </g>
+          <circle cx="50" cy="50" r="5" class="cp-hub"/>
+          </svg>
+          </div>
+          <div class="compass-read"><b id="headingText">102°</b><span id="windText">바람 11kt</span></div>
+          <div class="course-hint" id="courseHint" hidden></div>
+          <button class="minimap-btn" id="btnMinimap" type="button" aria-label="탑뷰 미니맵 — 내 배가 늘 가운데, 탭해서 항해 지도 열기">
+          <canvas id="minimap" width="192" height="192"></canvas>
+          </button>
+          <span class="mm-cap" aria-hidden="true">NAVI</span>
+        </aside>
+        <div class="ctl-r">
+          <div class="sail-drawer" id="sailDrawer" hidden aria-label="항해 메뉴">
+            <button class="pill" id="btnSwim" type="button"><span class="ic">🏊</span><span>수영</span></button>
+            <button class="pill" id="btnFish" type="button"><span class="ic">🎣</span><span>낚시</span></button>
+            <button class="pill" id="btnTime" type="button"><span class="ic" id="timeIcon">🔥</span><span id="timeLabel">노을</span></button>
+            <button class="pill" id="btnCodex" type="button"><span class="ic">📖</span><span>도감</span></button>
+            <button class="pill" id="btnLife" type="button"><span class="ic">🧭</span><span>생활</span></button>
+            <button class="pill" id="btnSound" type="button" aria-pressed="true"><span class="ic" id="soundIcon">🔊</span><span>소리</span></button>
+          </div>
+          <button class="icbtn" id="btnMenu" type="button" aria-expanded="false" aria-controls="sailDrawer" aria-label="메뉴"><span class="ic" id="menuIcon">☰</span><span class="tip" id="menuLabel">메뉴</span></button>
+          <button class="icbtn" id="btnSail" type="button" aria-pressed="true" aria-label="돛"><span class="ic">⛵</span><span class="tip" id="sailLabel">돛</span></button>
+          <button class="icbtn" id="btnAnchor" type="button" aria-pressed="false" aria-label="닻"><span class="ic">⚓</span><span class="tip">닻</span></button>
         </div>
-        <button class="icbtn" id="btnMenu" type="button" aria-expanded="false" aria-controls="sailDrawer" aria-label="메뉴"><span class="ic" id="menuIcon">☰</span><span class="tip" id="menuLabel">메뉴</span></button>
-        <button class="icbtn" id="btnSail" type="button" aria-pressed="true" aria-label="돛"><span class="ic">⛵</span><span class="tip" id="sailLabel">돛</span></button>
-        <button class="icbtn" id="btnAnchor" type="button" aria-pressed="false" aria-label="닻"><span class="ic">⚓</span><span class="tip">닻</span></button>
       </div>
     </section>
 
@@ -412,7 +475,7 @@
 
 <script src="vendor/three.min.js?v=20261229-2"></script>
 <script src="vendor/GLTFLoader.js?v=20261229-2"></script>
-<script src="world.js?v=20261230-3"></script>
-<script src="app.js?v=20261230-3"></script>
+<script src="world.js?v=20261230-4"></script>
+<script src="app.js?v=20261230-4"></script>
 </body>
 </html>

@@ -688,27 +688,45 @@ button:active { transform: translateY(1px); }
 }
 
 /* =========================================================
-   v20261230-2 — 우측 미니멀 조종석 (손그림 레이아웃 그대로)
-   · 좌하단 완전 비움 → 바다·갑판·섬 시야 100% 개방
-   · 우측 상단: 나침반 + NAVI(내 배 = 늘 정중앙 레이더)
-   · 우측 중단: 글자 없는 아이콘 3개(☰ · ⛵ · ⚓), 손 올리면 말풍선
-   · 우측 하단: 5스포크 미러 크롬 타륜(아래 절반 크롭) + 그 오른쪽 위 T자 손잡이
-   · T자 손잡이: 평소엔 손잡이만 → 만지면 반투명 5단 가상 기어 패널 페이드인
+   v20261230-4 — 투명 곡선 윈드실드 · 대형 핸들/T자 기어 · 폴드·짧은 화면 겹침 0
+   · 하단 조종석 존: 핸들(왼쪽 ~66-68%) + T자 기어(오른쪽 끝 ~30-32%) 나란히 꽉
+   · 그 위를 곡선 투명 유리 윈드실드(미러 크롬 몰딩 + 하늘빛 림)가 아치로 감쌈
+   · 우측 계기판(나침반·NAVI) + 아이콘(☰·⛵·⚓) = 단일 flex 컬럼(.right-col) → 겹침 불가능
+   · .hint 는 윈드실드 정점 위 + 패널 폭을 비킨 중앙 → 어떤 비율에서도 잘림·겹침 0
    ========================================================= */
 
-/* v20261230-3: 하단 전체를 타륜(왼쪽~중오른쪽) + T자 기어(오른쪽 끝)가 나란히 꽉 채움 */
+/* ---------- (1) 조종석 치수: --pair-x 로 양쪽 끝까지/가운데 정렬 자동 ---------- */
 :root {
-  --thr-w: clamp(110px, 30.26vw, 150px);            /* T자 기어 손잡이 폭 (390px → 118px) */
-  --thr-h: 160px;                                    /* 손잡이 높이 */
-  --thr-r: 2px;                                      /* 기어 오른쪽 끝 여백 */
-  --wheel-x: -4px;                                   /* 타륜 왼쪽 끝 */
-  --wd: min(340px, calc(100vw - var(--thr-w) - 4px)); /* 타륜 지름 (390px → 268px) */
-  --wheel-crop: -0.38;                               /* 아래 38%만 크롭 → 62% 노출 */
+  --thr-w: min(31.2vw, 26vh, 240px);                          /* T자 기어 폭: 390→121.7 · 480→149.8 · 600→187 · 768→234 */
+  --thr-h: calc(var(--thr-w) * 1.34);                         /* T자 기어 높이(SVG 75:100 비율 유지) */
+  --wd: min(calc(100vw - var(--thr-w) - 8px), 522px, 56vh);   /* 타륜 지름: 390→260.3(66.7%) · 480→322.2 · 600→404.8 · 768→504 */
+  --wheel-crop: -0.38;                                        /* 아래 38% 크롭 → 62% 노출 */
+  --pair-gap: 6px;
+  --pair-w: calc(var(--wd) + var(--thr-w) + var(--pair-gap));
+  --pair-x: calc(50vw - var(--pair-w) / 2);
+  --ws-h: calc(var(--thr-h) * 1.20 + 18px);                   /* 윈드실드 아치 정점(화면 하단 기준) — 기어·핸들 꼭대기보다 위 */
+  --panel-w: 140px;                                           /* 기어 패널 폭(=hint 가 피할 오른쪽 띠 폭) */
+  --cp: 60px; --mm: 84px; --icbtn: 44px; --icgap: 6px;        /* 우측 컬럼 구성요소 */
+  --col-gap: 12px;                                            /* NAVI ↔ ☰ 최소 여유 */
+  --rcol-top: calc(var(--safe-top) + 62px);
+  --rcol-right: 8px;
 }
 
-/* ---------- 타륜: 훨씬 크게, 왼쪽 끝에 붙이고 아래 38%만 화면 밖으로 ---------- */
+/* ---------- (2) 투명 곡선 윈드실드 ---------- */
+.windshield {
+  position: absolute; left: 0; right: 0; bottom: 0; height: var(--ws-h);
+  z-index: 8; pointer-events: none;
+}
+.ws-frame { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.stage[data-phase="title"] .windshield,
+.stage[data-phase="fishing"] .windshield,
+.stage[data-phase="swim"] .windshield,
+.stage[data-phase="island"] .windshield { display: none; }
+
+/* ---------- (3) 타륜: 왼쪽~68% 폭, 아래 38%만 화면 밖으로 ---------- */
 .wheel-dock {
-  left: var(--wheel-x); bottom: calc(var(--wd) * var(--wheel-crop) + var(--safe-bottom));
+  left: var(--pair-x); right: auto;
+  bottom: calc(var(--wd) * var(--wheel-crop) + var(--safe-bottom));
   transform: none; pointer-events: none;
 }
 .wheel-hit { width: var(--wd); height: var(--wd); }
@@ -717,20 +735,38 @@ button:active { transform: translateY(1px); }
   background: radial-gradient(circle at 50% 30%, rgba(255, 249, 232, .18), rgba(8, 34, 44, .20) 74%);
 }
 
-/* ---------- 우측 중단: 아이콘 버튼 3개 (메뉴 · 돛 · 닻) — 커진 기어·패널 위로 올림 ---------- */
+/* ---------- (4) 우측 단일 flex 컬럼: 계기판 + 아이콘 3개(☰·⛵·⚓) ---------- */
+.right-col {
+  position: absolute; top: var(--rcol-top); right: var(--rcol-right); z-index: 22;
+  display: flex; flex-direction: column; align-items: center;
+  gap: var(--col-gap); pointer-events: none;
+}
+.instruments {
+  position: static; top: auto; right: auto; transform: none; z-index: auto;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  pointer-events: auto;
+}
+.compass { width: var(--cp); height: var(--cp); }
+.minimap-btn { width: var(--mm); height: var(--mm); box-shadow: 0 8px 18px -8px rgba(0, 20, 30, .7), inset 0 0 0 1px rgba(255, 255, 255, .16); }
+.mm-cap {
+  font-size: 8.5px; font-weight: 900; letter-spacing: .16em;
+  color: rgba(255, 248, 236, .9); text-shadow: 0 1px 3px rgba(0, 20, 30, .85);
+  margin-top: -2px;
+}
 .ctl-r {
-  position: absolute; right: 10px; top: calc(50% - 98px); z-index: 22;
-  display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: auto;
+  position: relative; right: auto; top: auto; z-index: auto;
+  display: flex; flex-direction: column; align-items: center; gap: var(--icgap); pointer-events: auto;
+  transition: opacity .15s ease;
 }
 .icbtn {
-  position: relative; width: 46px; height: 46px; border-radius: 16px;
+  position: relative; width: var(--icbtn); height: var(--icbtn); border-radius: calc(var(--icbtn) * .34);
   display: flex; align-items: center; justify-content: center;
   background: rgba(10, 38, 50, .30); border: 1px solid rgba(255, 255, 255, .45);
   backdrop-filter: blur(10px) saturate(1.1); -webkit-backdrop-filter: blur(10px) saturate(1.1);
   box-shadow: 0 10px 20px -14px rgba(2, 16, 22, .9), inset 0 1px 0 rgba(255, 255, 255, .35);
   transition: background .18s, border-color .18s, transform .12s;
 }
-.icbtn .ic { font-size: 20px; line-height: 1; filter: drop-shadow(0 1px 2px rgba(0, 20, 30, .55)); }
+.icbtn .ic { font-size: calc(var(--icbtn) * .43); line-height: 1; filter: drop-shadow(0 1px 2px rgba(0, 20, 30, .55)); }
 .icbtn.on, .icbtn.accent {
   background: linear-gradient(180deg, rgba(255, 176, 104, .92), rgba(238, 122, 60, .92));
   border-color: rgba(255, 247, 233, .85);
@@ -752,42 +788,43 @@ button:active { transform: translateY(1px); }
   opacity: 1; transform: translateY(-50%);
 }
 
-/* 메뉴 드로어: 아이콘 왼쪽으로 펼침 */
-.sail-drawer { position: absolute; right: calc(100% + 10px); bottom: 0; width: 84px; z-index: 2; }
+/* 메뉴 드로어: 아이콘 왼쪽으로 펼침 (ctl-r 기준) */
+.sail-drawer {
+  position: absolute; right: calc(100% + 10px); bottom: 0; width: 84px; z-index: 2;
+  display: flex; flex-direction: column; gap: 4px; padding: 5px;
+  border-radius: 16px; background: rgba(255, 249, 239, .70); border: 1px solid var(--line);
+  box-shadow: var(--shadow); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  animation: drawerIn .16s ease-out;
+}
+.sail-drawer[hidden] { display: none !important; }
+.sail-drawer .pill { height: 40px; width: 100%; font-size: 9.5px; border-radius: 12px; background: rgba(255, 251, 244, .82); box-shadow: none; }
+.sail-drawer .pill .ic { font-size: 14px; }
+.sail-drawer .pill.on { background: linear-gradient(180deg, #ff9147, var(--orange)); color: #fff; border-color: rgba(255,255,255,.55); }
+@keyframes drawerIn { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
 
-/* ---------- 정박 CTA: 커진 타륜 바로 위 중앙(타륜 중심에 정렬) ---------- */
+/* ---------- (5) 정박 CTA: 힌트·윈드실드 위, 타륜 중심 정렬 ---------- */
 .dock-cta {
-  position: absolute; left: calc(var(--wheel-x) + var(--wd) / 2); transform: translateX(-50%);
-  bottom: calc(var(--wd) * 0.62 + 18px + var(--safe-bottom));
+  position: absolute; left: calc(var(--pair-x) + var(--wd) / 2); transform: translateX(-50%);
+  bottom: calc(var(--ws-h) + 46px + var(--safe-bottom));
   display: flex; flex-direction: column; align-items: center; gap: 5px;
   width: max-content; pointer-events: auto; z-index: 23;
 }
 
-/* ---------- NAVI 캡션 + 미니맵 ---------- */
-.mm-cap {
-  font-size: 8.5px; font-weight: 900; letter-spacing: .16em;
-  color: rgba(255, 248, 236, .9); text-shadow: 0 1px 3px rgba(0, 20, 30, .85);
-  margin-top: -2px;
-}
-.minimap-btn { width: 96px; height: 96px; box-shadow: 0 8px 18px -8px rgba(0, 20, 30, .7), inset 0 0 0 1px rgba(255, 255, 255, .16); }
-.compass { width: 70px; height: 70px; }
-
-/* =========================================================
-   T자 손잡이 스로틀
-   ========================================================= */
+/* ---------- (6) T자 손잡이 스로틀: 오른쪽 끝~31% 폭, 핸들과 나란히 ---------- */
 .throttle {
   --acc: #ff6a55; --acc-glow: rgba(255, 106, 85, .8);
   --lev-rot: 0deg; --lev-scale: 1; --lev-dy: 0px; --lev-dx: 0px;
-  position: absolute; right: var(--thr-r); bottom: calc(8px + var(--safe-bottom));
+  position: absolute; left: calc(var(--pair-x) + var(--wd) + var(--pair-gap)); right: auto;
+  bottom: calc(8px + var(--safe-bottom));
   width: var(--thr-w); height: var(--thr-h); z-index: 24;
   display: flex; align-items: flex-end; justify-content: center;
   pointer-events: none;
 }
-.throttle[data-gear="2"] { --acc: #ff7a45; --acc-glow: rgba(255, 122, 69, .9);  --lev-rot: -11deg; --lev-scale: .94;  --lev-dy: -5px; }
-.throttle[data-gear="1"] { --acc: #4fe3ba; --acc-glow: rgba(79, 227, 186, .85); --lev-rot: -6deg;  --lev-scale: .975; --lev-dy: -2px; }
-.throttle[data-gear="0"] { --acc: #ff6a55; --acc-glow: rgba(255, 106, 85, .85); --lev-rot: 0deg;   --lev-scale: 1;    --lev-dy: 0px; }
-.throttle[data-gear="-1"] { --acc: #63c4ee; --acc-glow: rgba(99, 196, 238, .85); --lev-rot: 6deg;  --lev-scale: 1.02; --lev-dy: 2px; }
-.throttle[data-gear="-2"] { --acc: #ffb03a; --acc-glow: rgba(255, 176, 58, .9);  --lev-rot: 11deg;  --lev-scale: 1.05; --lev-dy: 5px; }
+.throttle[data-gear="2"] { --acc: #ff7a45; --acc-glow: rgba(255, 122, 69, .9);  --lev-rot: -11deg; --lev-scale: .94;  --lev-dy: -5px; --lev-dx: 0px; }
+.throttle[data-gear="1"] { --acc: #4fe3ba; --acc-glow: rgba(79, 227, 186, .85); --lev-rot: -6deg;  --lev-scale: .975; --lev-dy: -2px; --lev-dx: calc(var(--thr-w) * -0.03); }
+.throttle[data-gear="0"] { --acc: #ff6a55; --acc-glow: rgba(255, 106, 85, .85); --lev-rot: 0deg;   --lev-scale: 1;    --lev-dy: 0px;  --lev-dx: 0px; }
+.throttle[data-gear="-1"] { --acc: #63c4ee; --acc-glow: rgba(99, 196, 238, .85); --lev-rot: 6deg;  --lev-scale: 1.02; --lev-dy: 2px; --lev-dx: calc(var(--thr-w) * -0.14); }
+.throttle[data-gear="-2"] { --acc: #ffb03a; --acc-glow: rgba(255, 176, 58, .9);  --lev-rot: 11deg; --lev-scale: 1.05; --lev-dy: 5px; --lev-dx: calc(var(--thr-w) * -0.25); }
 
 .thr-grip {
   position: relative; width: 100%; height: 100%; padding: 0; display: block;
@@ -810,7 +847,7 @@ button:active { transform: translateY(1px); }
 /* ---------- 반투명 프로스트 글래스 5단 가상 기어 패널 ---------- */
 .thr-panel {
   position: absolute; right: 4px; bottom: calc(100% + 8px);
-  width: 140px; padding: 6px 8px 6px; border-radius: 17px;
+  width: var(--panel-w); padding: 6px 8px 6px; border-radius: 17px;
   background: linear-gradient(168deg, rgba(255, 255, 255, .16), rgba(6, 24, 34, .36));
   border: 1px solid rgba(255, 255, 255, .52);
   backdrop-filter: blur(12px) saturate(1.22); -webkit-backdrop-filter: blur(12px) saturate(1.22);
@@ -850,49 +887,98 @@ button:active { transform: translateY(1px); }
 .thr-notch.on .tp-tick { background: var(--acc); box-shadow: 0 0 8px var(--acc-glow); }
 .thr-notch:active { background: rgba(255, 255, 255, .24); }
 
-/* ---------- 안내 문구(.hint): 커진 타륜·기어 위로 ---------- */
-.hint { bottom: calc(var(--wd) * 0.62 + 74px + var(--safe-bottom)); }
-.ctl-r { transition: opacity .15s ease; }
-
-/* ---------- 반응형 ---------- */
-/* 좁은 모바일: 오른쪽 끝 기어가 뒤로 젖혀도 화면 밖으로 잘리지 않게 좌우 보정 */
-@media (max-width: 699px) {
-  .throttle[data-gear="-1"] { --lev-dx: -14px; }
-  .throttle[data-gear="-2"] { --lev-dx: -28px; }
+/* ---------- (7) 안내 문구(.hint): 윈드실드 정점 위 · 가운데(패널이 뜬 동안만 패널 폭을 비켜 왼쪽으로) ---------- */
+.hint {
+  z-index: 21;
+  left: 50%;
+  bottom: calc(var(--ws-h) + 10px + var(--safe-bottom));
+  transform: translateX(-50%);
+  transition: opacity .8s, transform .22s ease;
 }
-@media (max-width: 370px) {
-  .ctl-r { right: 6px; }
+.stage:has(#throttle.live) .hint {
+  transform: translateX(calc(-50% - (var(--panel-w) + 16px) / 2));
 }
 
-/* 넓은 화면(태블릿·데스크톱): 타륜 + 기어를 한 쌍으로 하단 중앙에 나란히 */
-@media (min-width: 700px) {
-  :root { --thr-w: 160px; --thr-h: 214px; --wd: 420px; --pair-w: calc(var(--wd) + var(--thr-w) + 8px); }
-  .wheel-dock { left: calc(50% - var(--pair-w) / 2); }
-  .throttle { right: calc(50% - var(--pair-w) / 2); }
-  .dock-cta { left: calc(50% - var(--pair-w) / 2 + var(--wd) / 2); }
-  .ctl-r { right: 20px; gap: 10px; top: calc(50% - 112px); }
-  .icbtn { width: 52px; height: 52px; border-radius: 18px; }
-  .icbtn .ic { font-size: 23px; }
-  .icbtn .tip { font-size: 12px; padding: 4px 11px; }
-  .thr-panel { width: 158px; padding: 8px 9px 7px; }
-  .thr-notch { height: 29px; font-size: 13px; grid-template-columns: 10px 1fr 40px; }
-  .tp-cap { font-size: 10.5px; }
-}
+/* =========================================================
+   반응형 — 우측 컬럼 높이 예산에 맞춘 단계별 축소
+   ========================================================= */
 
-/* 짧은 화면(가로 폰 포함): 조금 작게 */
-@media (max-height: 700px) {
-  :root { --thr-w: clamp(88px, 26vw, 120px); --thr-h: 126px; --wd: min(300px, calc(100vw - var(--thr-w) - 4px)); }
-  .instruments { transform: scale(.72); }
-  .ctl-r { top: calc(50% - 122px); gap: 7px; }
-  .icbtn { width: 40px; height: 40px; border-radius: 14px; }
-  .icbtn .ic { font-size: 17px; }
-  .thr-panel { width: 136px; padding: 5px 7px 5px; border-radius: 15px; }
+/* 중간 높이(≤760px): 600×720 · 600×700 · 360×640 */
+@media (max-height: 760px) {
+  :root {
+    --cp: 50px; --mm: 70px; --icbtn: 38px; --icgap: 5px;
+    --col-gap: 10px; --panel-w: 116px;
+    --rcol-top: calc(var(--safe-top) + 58px);
+  }
+  .thr-panel { width: var(--panel-w); padding: 5px 7px 5px; border-radius: 15px; }
   .thr-notch { height: 22px; font-size: 11px; grid-template-columns: 9px 1fr 28px; }
   .tp-cap { font-size: 9px; }
-  .hint { bottom: calc(var(--wd) * 0.62 + 66px + var(--safe-bottom)); }
 }
 
-/* 아주 짧은 화면: 기어 패널이 아이콘 열 위로 겹치지 않게 패널이 뜬 동안만 아이콘을 잠시 숨김 */
+/* 넓은 화면(태블릿·데스크톱, 폭≥700): 크게 */
+@media (min-width: 700px) {
+  :root {
+    --cp: 64px; --mm: 88px; --icbtn: 46px; --icgap: 6px;
+    --col-gap: 12px; --panel-w: 140px;
+    --rcol-top: calc(var(--safe-top) + 66px);
+    --rcol-right: 18px;
+  }
+  .icbtn .tip { font-size: 12px; padding: 4px 11px; }
+  .thr-panel { width: var(--panel-w); padding: 8px 9px 7px; }
+  .thr-notch { height: 29px; font-size: 13px; grid-template-columns: 10px 1fr 40px; }
+  .tp-cap { font-size: 10.5px; }
+  .sail-drawer { width: 76px; gap: 5px; }
+  .sail-drawer .pill { height: 44px; font-size: 10.5px; }
+}
+@media (min-width: 900px) {
+  :root { --cp: 66px; --mm: 92px; --icbtn: 48px; --icgap: 8px; --col-gap: 14px; --rcol-right: 20px; }
+  .throttle[data-gear="1"], .throttle[data-gear="-1"] { --lev-dx: 0px; }
+  .throttle[data-gear="-2"] { --lev-dx: 0px; }
+}
+
+/* 짧은 화면(≤620px): 480×600 · 412×560 · 320×568 — 컴팩트 */
 @media (max-height: 620px) {
-  .throttle.live ~ .ctl-r { opacity: 0; pointer-events: none; }
+  :root {
+    --cp: 44px; --mm: 62px; --icbtn: 34px; --icgap: 5px;
+    --col-gap: 10px; --panel-w: 104px;
+    --rcol-top: calc(var(--safe-top) + 54px);
+  }
+  .compass-read { padding: 1px 6px; font-size: 8.5px; }
+  .compass-read b { font-size: 10.5px; }
+  .mm-cap { font-size: 8px; }
+  .thr-panel { width: var(--panel-w); padding: 4px 5px; border-radius: 14px; }
+  .thr-notch { height: 19px; font-size: 10px; grid-template-columns: 8px 1fr 20px; gap: 3px; padding: 0 4px; border-radius: 8px; }
+  .tp-cap { font-size: 8px; }
+  .tp-cap b { font-size: 7px; }
+  .tp-rows { gap: 1px; margin: 2px 0; }
+  .sail-drawer { width: 76px; padding: 4px; gap: 3px; }
+  .sail-drawer .pill { height: 34px; font-size: 9px; }
+}
+
+/* 가로 폰(높이≤480 · 4:3 이상 가로): 우측 컬럼을 가로 배치(계기판 옆에 아이콘 열) 로 세로 예산 확보 */
+@media (max-height: 480px) and (min-aspect-ratio: 4/3) {
+  :root {
+    --cp: 40px; --mm: 54px; --icbtn: 30px; --icgap: 4px;
+    --col-gap: 8px; --panel-w: 104px;
+    --rcol-top: calc(var(--safe-top) + 48px);
+    --rcol-right: 10px;
+  }
+  .right-col { flex-direction: row-reverse; align-items: flex-start; }
+  .sail-drawer { top: 0; bottom: auto; width: 72px; padding: 4px; gap: 3px; }
+  .sail-drawer .pill { height: 30px; font-size: 8.5px; }
+  .compass-read { padding: 1px 6px; font-size: 8px; }
+  .compass-read b { font-size: 10px; }
+}
+
+/* 패널이 뜬 동안 아이콘 열이 패널과 겹칠 자리면 아이콘만 잠시 숨김 (390×844·768×1024·1280×800 등 넉넉한 화면은 그대로 보임) */
+@media (max-width: 699px) and (max-height: 800px) {
+  .hud-sail:has(#throttle.live) .ctl-r { opacity: 0; pointer-events: none; }
+}
+@media (min-width: 700px) and (max-width: 899px) and (max-height: 970px) {
+  .hud-sail:has(#throttle.live) .ctl-r { opacity: 0; pointer-events: none; }
+}
+
+/* 아주 좁은 폰: 힌트·기어가 좌우로 닿지 않게 */
+@media (max-width: 380px) {
+  .hint { font-size: 10.5px; padding: 5px 10px; }
 }
