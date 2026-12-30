@@ -811,13 +811,13 @@ button:active { transform: translateY(1px); }
   width: max-content; pointer-events: auto; z-index: 23;
 }
 
-/* ---------- (6) 다크 건메탈·크롬 요트 스로틀 콘솔: 오른쪽 끝~31% 폭, 핸들과 나란히 ----------
-   v20261230-6: 유리 위에 뜬 막대기 → 화면 하단에 안착한 건메탈 콘솔 하우징(#36414b→#1f272f→#141a20)
-   + 상단 미러 크롬 베벨 림 + 육각 볼트 4개 + 깊게 파인 블랙 리세스 슬롯(#05080b) + 5단 보석 LED·F/N/R 각인
-   + 미러 크롬 엔드캡·다크 슬레이트 러버 인서트 T바 + 크롬 슬롯 부츠
-   · 한 단 = --thr-h * 0.13 (390×844 기준 21.2px), 최대 ±26% (±42.4px) — 좌표 계약은 v5 그대로
+/* ---------- (6) T자 기어봉만: 오른쪽 끝~31% 폭, 옆 타륜처럼 아래가 화면 밖으로 잘림 ----------
+   v20261230-7: 콘솔 하우징·블랙 슬롯·볼트·LED·F/N/R 각인·크롬 부츠·눈금 전부 제거
+   · 화면에 남는 것은 미러 크롬 엔드캡·다크 슬레이트 러버 그립 T바 + 화면 하단 밖까지 길게 뻗은 브러시드 스틸 샤프트뿐
+   · 한 단 = --thr-h * 0.13 (390×844 기준 21.2px), 최대 ±26% (±42.4px) — 좌표 계약은 v5·v6 그대로
    · 원근감: 전진(위)일수록 작게(0.94) → 후진(아래)일수록 크게(1.06)
-   · 드래그 중에는 인라인 --drag-y 로 손가락을 실시간 추종, 놓으면 노치로 찰칵 스냅 */
+   · 드래그 중에는 인라인 --drag-y 로 손가락을 실시간 추종, 놓으면 노치로 찰칵 스냅
+   · 샤프트는 어떤 단(2단~-2단)에서도 화면 맨 아래(bottom:0)를 넘어 계속 이어져 끝·밑동이 화면에 뜨지 않는다 */
 .throttle {
   --acc: #ff6a55; --acc-glow: rgba(255, 106, 85, .8);
   --lev-step: calc(var(--thr-h) * 0.13);
@@ -835,93 +835,16 @@ button:active { transform: translateY(1px); }
 .throttle[data-gear="-1"]{ --acc: #63c4ee; --acc-glow: rgba(99, 196, 238, .85); --lev-rot: 0deg; --lev-scale: 1.03; --lev-dy: var(--lev-step);             --lev-dx: 0px; }
 .throttle[data-gear="-2"]{ --acc: #ffb03a; --acc-glow: rgba(255, 176, 58, .9);  --lev-rot: 0deg; --lev-scale: 1.06; --lev-dy: var(--lev-max);              --lev-dx: 0px; }
 
-/* 화면 하단 끝까지 안착하는 건메탈 콘솔 하우징(8px 블리드) — 상단 미러 크롬 베벨 림 · 브러시드 바디 · 육각 볼트 4개 */
-.thr-console {
-  position: absolute; left: 0; top: 0; width: 100%;
-  height: calc(100% + 8px + var(--safe-bottom));
-  z-index: 0; pointer-events: none;
-  filter: drop-shadow(0 -2px 6px rgba(2, 9, 14, .5));
-}
-.thr-console svg { width: 100%; height: 100%; display: block; }
-
-/* 깊게 파인 블랙 리세스 슬롯(홈): 콘솔 상단 입구에서 크롬 부츠까지 — 레버 기둥이 이 안을 미끄러진다 */
-.thr-track {
-  position: absolute; left: 50%; top: 0; height: 89.5%; width: 27%;
-  transform: translateX(-50%); z-index: 1; pointer-events: none;
-  border-radius: 2px 2px 11px 11px;
-  background: linear-gradient(180deg, #0b1218 0%, #05080b 9%, #05080b 74%, #010305 100%);
-  box-shadow:
-    inset 0 2px 3px rgba(0, 0, 0, .95),
-    inset 4px 0 6px -2px rgba(0, 0, 0, .9), inset -4px 0 6px -2px rgba(0, 0, 0, .9),
-    inset 0 -9px 10px -5px rgba(0, 0, 0, .95),
-    0 0 0 1px rgba(166, 186, 200, .26),
-    0 0 0 2px rgba(4, 8, 11, .85),
-    0 1px 0 2px rgba(210, 228, 240, .10);
-}
-/* 슬롯 양쪽 내벽의 크롬 반사(왼쪽 밝게 · 오른쪽 어둡게) */
-.thr-track::before, .thr-track::after {
-  content: ''; position: absolute; top: 2px; bottom: 3px; width: 1.4px; border-radius: 1px; pointer-events: none;
-}
-.thr-track::before { left: 1.2px; background: linear-gradient(180deg, rgba(236, 246, 252, .6), rgba(140, 165, 180, .22) 28%, rgba(196, 220, 234, .42) 66%, rgba(90, 110, 124, .16)); }
-.thr-track::after { right: 1.2px; background: linear-gradient(180deg, rgba(128, 148, 163, .34), rgba(38, 52, 62, .18) 38%, rgba(158, 182, 197, .28) 74%, rgba(60, 78, 90, .14)); }
-
-/* 5단 보석형 LED 도트 + 레이저 각인 F/N/R + 눈금 헤어라인 (슬롯 왼쪽 콘솔 판에 내장)
-   도트 중심 y = 손잡이 중심 y와 같은 22.5 / 36.25 / 50 / 63.75 / 77.5% */
-.tt-tick {
-  --led: #ff6a55; --led-glow: rgba(255, 106, 85, .9);
-  position: absolute; left: 20%; width: calc(var(--thr-w) * 0.07); height: calc(var(--thr-w) * 0.07);
-  transform: translate(-50%, -50%); z-index: 2; pointer-events: none;
-  border-radius: 50%;
-  background: radial-gradient(circle at 36% 30%, #33414c 0%, #131a20 62%, #070b0f 100%);
-  box-shadow:
-    0 0 0 1px rgba(4, 8, 11, .95),
-    0 0 0 2px rgba(150, 172, 186, .26),
-    0 0 0 3px rgba(3, 6, 9, .7),
-    inset 0 1px 1.4px rgba(0, 0, 0, .9),
-    0 1px 0 rgba(255, 255, 255, .08);
-  transition: background .2s, box-shadow .2s;
-}
-.tt-tick[data-gear="2"]  { --led: #ff7a45; --led-glow: rgba(255, 122, 69, .95); top: 22.5%; }
-.tt-tick[data-gear="1"]  { --led: #4fe3ba; --led-glow: rgba(79, 227, 186, .9);  top: 36.25%; }
-.tt-tick[data-gear="0"]  { --led: #ff6a55; --led-glow: rgba(255, 106, 85, .92); top: 50%; }
-.tt-tick[data-gear="-1"] { --led: #63c4ee; --led-glow: rgba(99, 196, 238, .9);  top: 63.75%; }
-.tt-tick[data-gear="-2"] { --led: #ffb03a; --led-glow: rgba(255, 176, 58, .95); top: 77.5%; }
-/* 레이저 각인 F / F / N / R / R */
-.tt-tick::before {
-  position: absolute; right: calc(100% + 4px); top: 50%; transform: translateY(-50%);
-  font-size: calc(var(--thr-w) * 0.072); font-weight: 800; line-height: 1; letter-spacing: .02em;
-  color: rgba(196, 212, 223, .5);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, .85), 0 -1px 0 rgba(255, 255, 255, .07);
-  transition: color .2s, text-shadow .2s;
-}
-.tt-tick[data-gear="2"]::before, .tt-tick[data-gear="1"]::before { content: 'F'; }
-.tt-tick[data-gear="0"]::before { content: 'N'; }
-.tt-tick[data-gear="-1"]::before, .tt-tick[data-gear="-2"]::before { content: 'R'; }
-/* 도트 → 슬롯 방향 레이저 눈금 헤어라인 */
-.tt-tick::after {
-  content: ''; position: absolute; left: calc(100% + 3px); top: 50%; width: calc(var(--thr-w) * 0.075); height: 1px;
-  transform: translateY(-50%);
-  background: linear-gradient(90deg, rgba(190, 212, 226, .42), rgba(190, 212, 226, .16) 70%, rgba(190, 212, 226, 0));
-  box-shadow: 0 1px 0 rgba(0, 0, 0, .55);
-  transition: background .2s, box-shadow .2s;
-}
-.tt-tick.on {
-  background: radial-gradient(circle at 36% 30%, #ffffff 0%, var(--led) 42%, var(--led) 70%, #21160d 100%);
-  box-shadow:
-    0 0 0 1px rgba(4, 8, 11, .95),
-    0 0 0 2px rgba(190, 212, 226, .42),
-    0 0 0 3px rgba(3, 6, 9, .7),
-    0 0 4px 1px var(--led-glow),
-    0 0 11px 2px var(--led-glow),
-    inset 0 -1px 2px rgba(0, 0, 0, .4);
-}
-.tt-tick.on::before { color: var(--led); text-shadow: 0 0 6px var(--led-glow), 0 1px 0 rgba(0, 0, 0, .9); }
-.tt-tick.on::after { background: linear-gradient(90deg, var(--led), rgba(190, 212, 226, .2) 80%, rgba(190, 212, 226, 0)); box-shadow: 0 0 6px var(--led-glow); }
-
-/* 손잡이 클립 창: 위로 솟는 T 그립은 담고, 아래는 크롬 부츠 입구에서 잘라 샤프트가 슬롯으로 들어가게 */
+/* 손잡이 클립 창: 위로 솟는 T 그립은 담고, 아래는 화면 맨 아래 끝(뷰포트 밖)까지 열어 샤프트가 화면 밖으로 잘려 내려가게
+   · 그림자 필터는 이 창에 건다(창 아래 끝 = 화면 맨 아래라 뷰포트 안 보이는 부분이 전부 필터 영역 안에 든다) */
 .thr-clip {
-  position: absolute; left: 0; right: 0; top: calc(var(--thr-h) * -0.30); bottom: calc(var(--thr-h) * 0.10);
+  position: absolute; left: 0; right: 0; top: calc(var(--thr-h) * -0.30);
+  bottom: calc(-8px - var(--safe-bottom));
   overflow: hidden; pointer-events: none; z-index: 3;
+  filter: drop-shadow(0 1px 2px rgba(2, 8, 12, .55));
+}
+.throttle.live .thr-clip {
+  filter: drop-shadow(0 3px 5px rgba(2, 8, 12, .6)) drop-shadow(0 0 7px var(--acc-glow));
 }
 .thr-grip {
   position: absolute; left: 0; top: calc(var(--thr-h) * 0.30); width: 100%; height: var(--thr-h);
@@ -934,20 +857,8 @@ button:active { transform: translateY(1px); }
 }
 .throttle.drag .thr-grip { transition: none; }   /* v20261230-6: 드래그 중에는 --drag-y 를 지연 없이 그대로 추종(합이 연속이라 튐 없음) */
 .thr-grip:active { transform: translate(var(--lev-dx), calc(var(--lev-dy) + var(--drag-y, 0px))) rotate(var(--lev-rot)) scale(var(--lev-scale)); }
-.thr-grip svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 1px 2px rgba(2, 8, 12, .6)); }
+.thr-grip svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .thr-grip:focus-visible { outline: 2px solid rgba(255, 190, 120, .9); outline-offset: 3px; border-radius: 14px; }
-
-/* 고정 크롬 슬롯 부츠(플랜지 + 크롬 칼라 + 슬롯 입구) + 슬림 활성 단 인디케이터 */
-.thr-base {
-  position: absolute; inset: 0; z-index: 4; pointer-events: none;
-}
-.thr-base svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 1px 2px rgba(1, 5, 8, .55)); }
-.thr-led-dot { fill: var(--acc); transition: fill .2s; filter: drop-shadow(0 0 2px var(--acc-glow)); }
-.thr-led-ring { stroke: var(--acc); stroke-opacity: .3; stroke-width: .7; transition: stroke .2s, stroke-opacity .2s; }
-.throttle.live .thr-led-ring { stroke-opacity: .85; }
-.throttle.live .thr-grip svg {
-  filter: drop-shadow(0 3px 5px rgba(2, 8, 12, .6)) drop-shadow(0 0 7px var(--acc-glow));
-}
 
 /* ---------- 반투명 프로스트 글래스 5단 가상 기어 패널 ---------- */
 .thr-panel {
