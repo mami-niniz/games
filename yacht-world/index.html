@@ -6,7 +6,7 @@
   <title>요트로 세계여행 · 3D</title>
   <meta name="description" content="제주항에서 성산포, 추자도까지 — 360° 1인칭 3D 요트 항해, 낚시, 수영, 밤바다 힐링">
   <meta name="theme-color" content="#0e3b46">
-  <link rel="stylesheet" href="styles.css?v=20261230-5">
+  <link rel="stylesheet" href="styles.css?v=20261230-6">
 </head>
 <body>
 <div class="page">
@@ -108,7 +108,7 @@
         <button class="land-btn" id="btnLand" type="button"><span class="ic">🏝️</span><span id="landLabel">섬 내리기</span></button>
         <button class="land-mini" id="btnVictoryReport" type="button" hidden>🎉 1구간 완주 보기</button>
       </div>
-        <!-- v20261230-5: T자 기어 손잡이 — 직선 위아래 슬라이드(5단 노치) + 세로 슬롯 트랙, 베이스 허브 고정 -->
+        <!-- v20261230-6: 다크 건메탈·크롬 요트 스로틀 콘솔 — 화면 하단에 안착한 하우징 + 깊은 블랙 슬롯 + 5단 보석 LED·F/N/R 각인 + 크롬/러버 T자 핸들 -->
         <div class="throttle" id="throttle" role="radiogroup" aria-label="기어 레버 — 전진 빠름 · 전진 보통 · 정지 · 후진 보통 · 후진 빠름" data-gear="0">
           <div class="thr-panel" id="thrPanel">
             <div class="tp-cap tp-fwd"><b>▲</b><span>전진</span></div>
@@ -121,56 +121,157 @@
             </div>
             <div class="tp-cap tp-rev"><b>▼</b><span>후진</span></div>
           </div>
-          <!-- 뒤에 깔리는 얇은 반투명 세로 슬롯 트랙 + 5단 노치 눈금 (손잡이 이동 위치를 그대로 따라감) -->
-          <div class="thr-track" aria-hidden="true"><i class="tt-rail"></i></div>
+          <!-- 다크 건메탈 콘솔 하우징: 화면 하단 끝에 안착(8px 블리드) · 상단 미러 크롬 베벨 림 · 브러시드 바디 · 모서리 육각 볼트 4개 -->
+          <div class="thr-console" aria-hidden="true">
+            <svg viewBox="0 0 120 170" preserveAspectRatio="none" focusable="false">
+              <defs>
+                <linearGradient id="tcRim" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#2f3a44"/><stop offset=".08" stop-color="#8a98a4"/><stop offset=".2" stop-color="#eef6fb"/>
+                  <stop offset=".33" stop-color="#8695a1"/><stop offset=".48" stop-color="#596672"/><stop offset=".64" stop-color="#c3d0d9"/>
+                  <stop offset=".79" stop-color="#f7fcff"/><stop offset=".92" stop-color="#7d8b97"/><stop offset="1" stop-color="#2c3640"/>
+                </linearGradient>
+                <linearGradient id="tcBody" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#3a4650"/><stop offset=".12" stop-color="#313c46"/><stop offset=".4" stop-color="#222a32"/>
+                  <stop offset=".76" stop-color="#181f26"/><stop offset="1" stop-color="#0e1419"/>
+                </linearGradient>
+                <linearGradient id="tcFoot" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".55"/>
+                </linearGradient>
+                <linearGradient id="tcEdgeL" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#ffffff" stop-opacity=".2"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+                </linearGradient>
+                <linearGradient id="tcEdgeR" x1="1" y1="0" x2="0" y2="0">
+                  <stop offset="0" stop-color="#000000" stop-opacity=".5"/><stop offset="1" stop-color="#000000" stop-opacity="0"/>
+                </linearGradient>
+                <radialGradient id="tcBolt" cx=".34" cy=".28" r=".85">
+                  <stop offset="0" stop-color="#f2f8fb"/><stop offset=".42" stop-color="#a7b5c0"/><stop offset=".82" stop-color="#5d6a75"/><stop offset="1" stop-color="#2b343d"/>
+                </radialGradient>
+                <pattern id="tcBrush" width="6" height="1.5" patternUnits="userSpaceOnUse">
+                  <rect width="6" height=".55" fill="#ffffff" opacity=".03"/>
+                  <rect y=".85" width="6" height=".45" fill="#000000" opacity=".08"/>
+                </pattern>
+                <clipPath id="tcClip"><path d="M0 170 V13 Q0 0 13 0 H107 Q120 0 120 13 V170 Z"/></clipPath>
+              </defs>
+              <g clip-path="url(#tcClip)">
+                <path d="M0 170 V13 Q0 0 13 0 H107 Q120 0 120 13 V170 Z" fill="url(#tcRim)"/>
+                <path d="M1.1 170 V14 Q1.1 6.6 9.6 6.6 H110.4 Q118.9 6.6 118.9 14 V170 Z" fill="url(#tcBody)"/>
+                <rect x="1" y="6.6" width="118" height="163.4" fill="url(#tcBrush)"/>
+                <rect x="1.1" y="6.6" width="5" height="163.4" fill="url(#tcEdgeL)"/>
+                <rect x="113.9" y="6.6" width="5" height="163.4" fill="url(#tcEdgeR)"/>
+                <path d="M2.4 14 Q2.4 8 9.6 8 H110.4 Q117.6 8 117.6 14" fill="none" stroke="rgba(255,255,255,.26)" stroke-width=".5"/>
+                <path d="M1.1 20.4 H118.9" stroke="rgba(0,0,0,.45)" stroke-width=".6"/>
+                <path d="M1.1 21" stroke="rgba(255,255,255,.06)" stroke-width=".5"/>
+                <g transform="translate(8.6 12.6)">
+                  <polygon points="0.00,2.70 2.34,1.35 2.34,-1.35 0.00,-2.70 -2.34,-1.35 -2.34,1.35" fill="#05090d"/>
+                  <polygon points="0.00,2.15 1.86,1.07 1.86,-1.08 0.00,-2.15 -1.86,-1.08 -1.86,1.07" fill="url(#tcBolt)" stroke="#0b1015" stroke-width=".28"/>
+                  <polygon points="0.00,1.00 0.87,0.50 0.87,-0.50 0.00,-1.00 -0.87,-0.50 -0.87,0.50" fill="#1b242c" stroke="#04070a" stroke-width=".28"/>
+                  <circle cx="-.62" cy="-.72" r=".34" fill="#ffffff" opacity=".5"/>
+                </g>
+                <g transform="translate(111.4 12.6)">
+                  <polygon points="0.00,2.70 2.34,1.35 2.34,-1.35 0.00,-2.70 -2.34,-1.35 -2.34,1.35" fill="#05090d"/>
+                  <polygon points="0.00,2.15 1.86,1.07 1.86,-1.08 0.00,-2.15 -1.86,-1.08 -1.86,1.07" fill="url(#tcBolt)" stroke="#0b1015" stroke-width=".28"/>
+                  <polygon points="0.00,1.00 0.87,0.50 0.87,-0.50 0.00,-1.00 -0.87,-0.50 -0.87,0.50" fill="#1b242c" stroke="#04070a" stroke-width=".28"/>
+                  <circle cx="-.62" cy="-.72" r=".34" fill="#ffffff" opacity=".5"/>
+                </g>
+                <g transform="translate(8.6 155.4)">
+                  <polygon points="0.00,2.70 2.34,1.35 2.34,-1.35 0.00,-2.70 -2.34,-1.35 -2.34,1.35" fill="#05090d"/>
+                  <polygon points="0.00,2.15 1.86,1.07 1.86,-1.08 0.00,-2.15 -1.86,-1.08 -1.86,1.07" fill="url(#tcBolt)" stroke="#0b1015" stroke-width=".28"/>
+                  <polygon points="0.00,1.00 0.87,0.50 0.87,-0.50 0.00,-1.00 -0.87,-0.50 -0.87,0.50" fill="#1b242c" stroke="#04070a" stroke-width=".28"/>
+                  <circle cx="-.62" cy="-.72" r=".34" fill="#ffffff" opacity=".5"/>
+                </g>
+                <g transform="translate(111.4 155.4)">
+                  <polygon points="0.00,2.70 2.34,1.35 2.34,-1.35 0.00,-2.70 -2.34,-1.35 -2.34,1.35" fill="#05090d"/>
+                  <polygon points="0.00,2.15 1.86,1.07 1.86,-1.08 0.00,-2.15 -1.86,-1.08 -1.86,1.07" fill="url(#tcBolt)" stroke="#0b1015" stroke-width=".28"/>
+                  <polygon points="0.00,1.00 0.87,0.50 0.87,-0.50 0.00,-1.00 -0.87,-0.50 -0.87,0.50" fill="#1b242c" stroke="#04070a" stroke-width=".28"/>
+                  <circle cx="-.62" cy="-.72" r=".34" fill="#ffffff" opacity=".5"/>
+                </g>
+                <rect x="0" y="148" width="120" height="22" fill="url(#tcFoot)"/>
+              </g>
+            </svg>
+          </div>
+          <!-- 깊게 파인 블랙 리세스 슬롯(홈): 콘솔 상단 입구에서 크롬 슬롯 부츠까지 — T자 레버 기둥이 이 안을 미끄러진다 -->
+          <div class="thr-track" aria-hidden="true"></div>
+          <!-- 5단 보석형 LED 도트 + 레이저 각인 F/N/R + 눈금 헤어라인 (슬롯 왼쪽 콘솔 판) -->
           <span class="tt-tick" data-gear="2" aria-hidden="true"></span>
           <span class="tt-tick" data-gear="1" aria-hidden="true"></span>
           <span class="tt-tick on" data-gear="0" aria-hidden="true"></span>
           <span class="tt-tick" data-gear="-1" aria-hidden="true"></span>
           <span class="tt-tick" data-gear="-2" aria-hidden="true"></span>
-          <!-- 움직이는 손잡이(T 그립 + 길어진 샤프트): 클립 창 안에서 위아래 직선 슬라이드 -->
+          <!-- 움직이는 T자 손잡이(미러 크롬 엔드캡 + 다크 슬레이트 러버 인서트 + 브러시드 스틸 샤프트): 클립 창 안에서 위아래 직선 슬라이드 -->
           <div class="thr-clip" aria-hidden="true">
             <button class="thr-grip" id="thrGrip" type="button" aria-label="T자 기어 손잡이 — 위로 끌면 전진, 아래로 끌면 후진, 탭하면 5단 패널">
               <svg viewBox="0 0 75 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
                 <defs>
-                  <linearGradient id="tGripV" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stop-color="#fffdf6"/><stop offset=".16" stop-color="#f7efdd"/><stop offset=".38" stop-color="#dfd4bf"/>
-                    <stop offset=".52" stop-color="#c2d4da"/><stop offset=".70" stop-color="#efe6d4"/><stop offset=".86" stop-color="#c3b29a"/>
-                    <stop offset="1" stop-color="#8d8170"/>
+                  <linearGradient id="tgChrome" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#ffffff"/><stop offset=".08" stop-color="#e9f4fa"/><stop offset=".24" stop-color="#a7bac6"/>
+                    <stop offset=".42" stop-color="#4b5965"/><stop offset=".52" stop-color="#28323b"/><stop offset=".62" stop-color="#6f808c"/>
+                    <stop offset=".8" stop-color="#d3e0e8"/><stop offset=".92" stop-color="#f7fbfe"/><stop offset="1" stop-color="#5d6c78"/>
                   </linearGradient>
-                  <linearGradient id="tShaft" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0" stop-color="#8b8274"/><stop offset=".24" stop-color="#f6eeda"/><stop offset=".50" stop-color="#d6cbb6"/>
-                    <stop offset=".76" stop-color="#a9bcc2"/><stop offset="1" stop-color="#7e7669"/>
+                  <linearGradient id="tgRubber" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#525e6a"/><stop offset=".16" stop-color="#39434e"/><stop offset=".52" stop-color="#242c34"/>
+                    <stop offset=".86" stop-color="#161c22"/><stop offset="1" stop-color="#2c3640"/>
                   </linearGradient>
+                  <linearGradient id="tgShaft" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stop-color="#1a2128"/><stop offset=".18" stop-color="#5a6772"/><stop offset=".36" stop-color="#d6dfe6"/>
+                    <stop offset=".5" stop-color="#8b99a4"/><stop offset=".68" stop-color="#4a5661"/><stop offset=".86" stop-color="#262f37"/><stop offset="1" stop-color="#11161b"/>
+                  </linearGradient>
+                  <linearGradient id="tgCollar" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stop-color="#1b2229"/><stop offset=".28" stop-color="#a9bac5"/><stop offset=".5" stop-color="#f4fafe"/><stop offset=".72" stop-color="#7e8e9a"/><stop offset="1" stop-color="#1d242b"/>
+                  </linearGradient>
+                  <radialGradient id="tgCast" cx=".5" cy=".5" r=".5">
+                    <stop offset="0" stop-color="#02070b" stop-opacity=".8"/><stop offset=".5" stop-color="#02070b" stop-opacity=".42"/><stop offset="1" stop-color="#02070b" stop-opacity="0"/>
+                  </radialGradient>
                 </defs>
-                <!-- 샤프트(아래로 길게 — 베이스 허브 뒤로 미끄러져 들어감) -->
-                <path d="M32.6 22 L42.4 22 L45.2 136 L29.8 136 Z" fill="url(#tShaft)" stroke="#7c7364" stroke-width=".55"/>
-                <path d="M35.6 25 L32.9 128" stroke="#fffdf4" stroke-width="2.2" stroke-linecap="round" opacity=".85" fill="none"/>
-                <path d="M40.2 26 L43.4 128" stroke="#5c5449" stroke-width="1.1" stroke-linecap="round" opacity=".32" fill="none"/>
-                <!-- T 그립(원통 크롬) -->
-                <rect x="2.5" y="1.5" width="70" height="21" rx="10.5" fill="url(#tGripV)" stroke="#6d6459" stroke-width=".6"/>
-                <rect x="9.5" y="4.6" width="56" height="3.6" rx="1.8" fill="#ffffff" opacity=".92"/>
-                <rect x="12" y="10.6" width="47" height="1.6" rx=".8" fill="#fff9ea" opacity=".5"/>
-                <rect x="5" y="19" width="65" height="1.8" rx=".9" fill="#fff2d6" opacity=".4"/>
+                <!-- 손잡이가 콘솔 판에 떨어뜨리는 은은한 그림자 -->
+                <ellipse cx="37.5" cy="25.4" rx="18" ry="4.2" fill="url(#tgCast)"/>
+                <!-- 브러시드 스틸 샤프트 (아래로 갈수록 두꺼워지는 원근) -->
+                <path d="M33.5 18 L41.5 18 L44.6 136 L30.4 136 Z" fill="url(#tgShaft)" stroke="#070b0f" stroke-width=".5"/>
+                <path d="M35.3 22 L33.7 130" stroke="#f4fafe" stroke-width="1.5" stroke-linecap="round" opacity=".5" fill="none"/>
+                <path d="M37.5 22 L37.5 132" stroke="#0a0f14" stroke-width=".45" opacity=".5" fill="none"/>
+                <path d="M39.5 22 L40.6 131" stroke="#d5dfe6" stroke-width=".7" stroke-linecap="round" opacity=".33" fill="none"/>
+                <!-- T바–샤프트 연결 크롬 칼라(페룰) -->
+                <path d="M32.4 18.6 L42.6 18.6 L43.4 24.4 L31.6 24.4 Z" fill="url(#tgCollar)" stroke="#060a0e" stroke-width=".45"/>
+                <path d="M31.9 23.5 H43.1" stroke="#05080b" stroke-width="1.3" opacity=".72" fill="none"/>
+                <!-- T자 손잡이 실루엣: 미러 크롬 캡슐 (이 svg의 첫 rect = QA tbarRect) -->
+                <rect x="19.5" y="3" width="36" height="16" rx="8" fill="url(#tgChrome)" stroke="#070b0f" stroke-width=".6"/>
+                <path d="M26.6 3.7 V18.3 M47.4 3.7 V18.3" stroke="#080c10" stroke-width="1" opacity=".85" fill="none"/>
+                <path d="M27.6 4.1 V17.9 M46.4 4.1 V17.9" stroke="#ffffff" stroke-width=".4" opacity=".4" fill="none"/>
+                <path d="M21 6.4 Q21.6 4.4 23.8 4.4" stroke="#ffffff" stroke-width=".9" stroke-linecap="round" fill="none" opacity=".95"/>
+                <path d="M52 4.4 Q54.2 4.4 54.8 6.4" stroke="#ffffff" stroke-width=".9" stroke-linecap="round" fill="none" opacity=".9"/>
+                <path d="M20.8 15.4 H26.3 M48.7 15.4 H54.2" stroke="#0a1015" stroke-width=".8" stroke-linecap="round" opacity=".45" fill="none"/>
+                <!-- 상단 부드러운 하이라이트 (크롬에만 남고 러버가 가운데를 덮음) -->
+                <rect x="21.6" y="4.05" width="31.8" height="1.7" rx=".85" fill="#ffffff" opacity=".82"/>
+                <!-- 중앙 다크 슬레이트 러버 그립 인서트 -->
+                <rect x="26.8" y="4.4" width="20.4" height="13.2" rx="3.2" fill="url(#tgRubber)" stroke="#06090d" stroke-width=".45"/>
+                <path d="M29.2 6.9 H44.8 M28.9 9 H45.1 M28.9 11.1 H45.1 M28.9 13.2 H45.1 M29.2 15.3 H44.8" stroke="#0a0e13" stroke-width=".55" opacity=".85" fill="none"/>
+                <path d="M29.4 6.1 H44.6" stroke="#9fb1bd" stroke-width=".45" opacity=".42" fill="none"/>
+                <path d="M21.4 17.3 H53.6" stroke="#e6f2f9" stroke-width=".9" stroke-linecap="round" opacity=".32" fill="none"/>
               </svg>
             </button>
           </div>
-          <!-- 고정 베이스 허브 + 현재 단 LED (손잡이가 위아래로 지나가도 바닥 기준점은 그대로) -->
+          <!-- 크롬 슬롯 부츠 + 슬림 활성 단 인디케이터 (샤프트가 슬롯 입구로 꽂혀 들어가는 자리) -->
           <div class="thr-base" id="thrBase" aria-hidden="true">
             <svg viewBox="0 0 75 100" preserveAspectRatio="xMidYMid meet" focusable="false">
               <defs>
-                <radialGradient id="tBase" cx=".36" cy=".30" r=".9">
-                  <stop offset="0" stop-color="#fffdf5"/><stop offset=".36" stop-color="#e7ddca"/><stop offset=".72" stop-color="#b3a58d"/><stop offset="1" stop-color="#6e6658"/>
+                <radialGradient id="tbShadow" cx=".5" cy=".5" r=".5">
+                  <stop offset="0" stop-color="#010406" stop-opacity=".78"/><stop offset=".62" stop-color="#010406" stop-opacity=".36"/><stop offset="1" stop-color="#010406" stop-opacity="0"/>
                 </radialGradient>
-                <radialGradient id="tShadow" cx=".5" cy=".5" r=".5">
-                  <stop offset="0" stop-color="#04121a" stop-opacity=".55"/><stop offset=".6" stop-color="#04121a" stop-opacity=".2"/><stop offset="1" stop-color="#04121a" stop-opacity="0"/>
-                </radialGradient>
+                <linearGradient id="tbFlange" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#46525d"/><stop offset=".35" stop-color="#2a333c"/><stop offset=".75" stop-color="#171e25"/><stop offset="1" stop-color="#0c1116"/>
+                </linearGradient>
+                <linearGradient id="tbCollar" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#f6fbff"/><stop offset=".16" stop-color="#c3d1db"/><stop offset=".36" stop-color="#596773"/>
+                  <stop offset=".52" stop-color="#2a333c"/><stop offset=".72" stop-color="#93a3af"/><stop offset=".9" stop-color="#e3edf4"/><stop offset="1" stop-color="#5e6d79"/>
+                </linearGradient>
               </defs>
-              <ellipse cx="37.5" cy="96" rx="27" ry="4.6" fill="url(#tShadow)"/>
-              <ellipse class="thr-led-ring" cx="37.5" cy="90" rx="19.5" ry="9.2" fill="none"/>
-              <ellipse cx="37.5" cy="90" rx="16" ry="7.4" fill="url(#tBase)" stroke="#7d7568" stroke-width=".55"/>
-              <ellipse cx="37.5" cy="90" rx="7" ry="3.2" fill="#8b8173" opacity=".6"/>
-              <circle class="thr-led-dot" cx="37.5" cy="90" r="2.6"/>
+              <ellipse cx="37.5" cy="93.2" rx="19" ry="4" fill="url(#tbShadow)"/>
+              <ellipse cx="37.5" cy="88.5" rx="15.6" ry="7.2" fill="url(#tbFlange)" stroke="#04070a" stroke-width=".6"/>
+              <ellipse cx="37.5" cy="88.2" rx="14.6" ry="6.5" fill="none" stroke="rgba(190,210,222,.22)" stroke-width=".4"/>
+              <ellipse class="thr-led-ring" cx="37.5" cy="87.8" rx="13.6" ry="6.4" fill="none" stroke-width=".7"/>
+              <ellipse cx="37.5" cy="87.8" rx="12.4" ry="5.6" fill="url(#tbCollar)" stroke="#060a0e" stroke-width=".45"/>
+              <ellipse cx="37.5" cy="86.6" rx="8.4" ry="3.9" fill="#03060a"/>
+              <path d="M29.6 86.2 Q37.5 82.6 45.4 86.2" fill="none" stroke="rgba(255,255,255,.16)" stroke-width=".5"/>
+              <rect class="thr-led-dot" x="32.2" y="91.4" width="10.6" height="1.5" rx=".75"/>
             </svg>
           </div>
         </div>
@@ -491,7 +592,7 @@
 
 <script src="vendor/three.min.js?v=20261229-2"></script>
 <script src="vendor/GLTFLoader.js?v=20261229-2"></script>
-<script src="world.js?v=20261230-5"></script>
-<script src="app.js?v=20261230-5"></script>
+<script src="world.js?v=20261230-6"></script>
+<script src="app.js?v=20261230-6"></script>
 </body>
 </html>
