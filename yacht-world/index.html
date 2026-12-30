@@ -6,7 +6,7 @@
   <title>요트로 세계여행 · 3D</title>
   <meta name="description" content="제주항에서 성산포, 추자도까지 — 360° 1인칭 3D 요트 항해, 낚시, 수영, 밤바다 힐링">
   <meta name="theme-color" content="#0e3b46">
-  <link rel="stylesheet" href="styles.css?v=20261230-4">
+  <link rel="stylesheet" href="styles.css?v=20261230-5">
 </head>
 <body>
 <div class="page">
@@ -62,16 +62,16 @@
             <stop offset="1" stop-color="#031c26" stop-opacity="0"/>
           </linearGradient>
         </defs>
-        <!-- 맑은 유리 패널: 곡선 아치(가장자리 높이 86% · 중앙 정점 100%, 양어깨만 부드럽게 굽는 넓은 아치) -->
-        <path d="M0 36 C120 0 380 0 500 0 C620 0 880 0 1000 36 L1000 260 L0 260 Z" fill="url(#wsGlass)"/>
-        <path d="M0 36 C120 0 380 0 500 0 C620 0 880 0 1000 36 L1000 260 L0 260 Z" fill="url(#wsSheen)"/>
+        <!-- 맑은 유리 패널: 넓은 곡선 아치(양 끝 처짐 최소 — 기어 2단 손잡이가 아치 아래에 머물도록 평평하게) -->
+        <path d="M0 4 C120 0 380 0 500 0 C620 0 880 0 1000 4 L1000 260 L0 260 Z" fill="url(#wsGlass)"/>
+        <path d="M0 4 C120 0 380 0 500 0 C620 0 880 0 1000 4 L1000 260 L0 260 Z" fill="url(#wsSheen)"/>
         <!-- 몰딩 아래 은은한 유리 그림자 + 하늘빛 하이라이트 림 -->
-        <path d="M0 36 C120 0 380 0 500 0 C620 0 880 0 1000 36 L1000 92 L0 92 Z" fill="url(#wsShadow)" opacity=".60" transform="translate(0 5)"/>
-        <path d="M0 36 C120 0 380 0 500 0 C620 0 880 0 1000 36" fill="none" stroke="url(#wsSkyRim)" stroke-width="4" vector-effect="non-scaling-stroke" transform="translate(0 4.5)" opacity=".78"/>
+        <path d="M0 4 C120 0 380 0 500 0 C620 0 880 0 1000 4 L1000 92 L0 92 Z" fill="url(#wsShadow)" opacity=".60" transform="translate(0 5)"/>
+        <path d="M0 4 C120 0 380 0 500 0 C620 0 880 0 1000 4" fill="none" stroke="url(#wsSkyRim)" stroke-width="4" vector-effect="non-scaling-stroke" transform="translate(0 4.5)" opacity=".78"/>
         <!-- 미러 크롬 몰딩: 어두운 베이스 → 크롬 → 흰 스펙큘러 -->
-        <path d="M0 36 C120 0 380 0 500 0 C620 0 880 0 1000 36" fill="none" stroke="rgba(8,36,46,.58)" stroke-width="6.6" vector-effect="non-scaling-stroke"/>
-        <path d="M0 36 C120 0 380 0 500 0 C620 0 880 0 1000 36" fill="none" stroke="url(#wsChrome)" stroke-width="4.2" vector-effect="non-scaling-stroke"/>
-        <path d="M0 36 C120 0 380 0 500 0 C620 0 880 0 1000 36" fill="none" stroke="#ffffff" stroke-opacity=".92" stroke-width="1.15" vector-effect="non-scaling-stroke" transform="translate(0 -1.2)"/>
+        <path d="M0 4 C120 0 380 0 500 0 C620 0 880 0 1000 4" fill="none" stroke="rgba(8,36,46,.58)" stroke-width="6.6" vector-effect="non-scaling-stroke"/>
+        <path d="M0 4 C120 0 380 0 500 0 C620 0 880 0 1000 4" fill="none" stroke="url(#wsChrome)" stroke-width="4.2" vector-effect="non-scaling-stroke"/>
+        <path d="M0 4 C120 0 380 0 500 0 C620 0 880 0 1000 4" fill="none" stroke="#ffffff" stroke-opacity=".92" stroke-width="1.15" vector-effect="non-scaling-stroke" transform="translate(0 -1.2)"/>
         <!-- 옅은 청록 내부 반사선 -->
         <path d="M46 62 C170 24 370 12 500 12 C630 12 830 24 954 62" fill="none" stroke="rgba(205,244,252,.30)" stroke-width="1.1" vector-effect="non-scaling-stroke"/>
       </svg>
@@ -108,7 +108,7 @@
         <button class="land-btn" id="btnLand" type="button"><span class="ic">🏝️</span><span id="landLabel">섬 내리기</span></button>
         <button class="land-mini" id="btnVictoryReport" type="button" hidden>🎉 1구간 완주 보기</button>
       </div>
-        <!-- v20261230-2: 미니멀 T자 손잡이 — 만질 때만 반투명 5단 가상 기어 패널이 떠오름 -->
+        <!-- v20261230-5: T자 기어 손잡이 — 직선 위아래 슬라이드(5단 노치) + 세로 슬롯 트랙, 베이스 허브 고정 -->
         <div class="throttle" id="throttle" role="radiogroup" aria-label="기어 레버 — 전진 빠름 · 전진 보통 · 정지 · 후진 보통 · 후진 빠름" data-gear="0">
           <div class="thr-panel" id="thrPanel">
             <div class="tp-cap tp-fwd"><b>▲</b><span>전진</span></div>
@@ -121,18 +121,44 @@
             </div>
             <div class="tp-cap tp-rev"><b>▼</b><span>후진</span></div>
           </div>
-          <button class="thr-grip" id="thrGrip" type="button" aria-label="T자 기어 손잡이 — 위로 끌면 전진, 아래로 끌면 후진, 탭하면 5단 패널">
-            <svg viewBox="0 0 75 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+          <!-- 뒤에 깔리는 얇은 반투명 세로 슬롯 트랙 + 5단 노치 눈금 (손잡이 이동 위치를 그대로 따라감) -->
+          <div class="thr-track" aria-hidden="true"><i class="tt-rail"></i></div>
+          <span class="tt-tick" data-gear="2" aria-hidden="true"></span>
+          <span class="tt-tick" data-gear="1" aria-hidden="true"></span>
+          <span class="tt-tick on" data-gear="0" aria-hidden="true"></span>
+          <span class="tt-tick" data-gear="-1" aria-hidden="true"></span>
+          <span class="tt-tick" data-gear="-2" aria-hidden="true"></span>
+          <!-- 움직이는 손잡이(T 그립 + 길어진 샤프트): 클립 창 안에서 위아래 직선 슬라이드 -->
+          <div class="thr-clip" aria-hidden="true">
+            <button class="thr-grip" id="thrGrip" type="button" aria-label="T자 기어 손잡이 — 위로 끌면 전진, 아래로 끌면 후진, 탭하면 5단 패널">
+              <svg viewBox="0 0 75 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+                <defs>
+                  <linearGradient id="tGripV" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#fffdf6"/><stop offset=".16" stop-color="#f7efdd"/><stop offset=".38" stop-color="#dfd4bf"/>
+                    <stop offset=".52" stop-color="#c2d4da"/><stop offset=".70" stop-color="#efe6d4"/><stop offset=".86" stop-color="#c3b29a"/>
+                    <stop offset="1" stop-color="#8d8170"/>
+                  </linearGradient>
+                  <linearGradient id="tShaft" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stop-color="#8b8274"/><stop offset=".24" stop-color="#f6eeda"/><stop offset=".50" stop-color="#d6cbb6"/>
+                    <stop offset=".76" stop-color="#a9bcc2"/><stop offset="1" stop-color="#7e7669"/>
+                  </linearGradient>
+                </defs>
+                <!-- 샤프트(아래로 길게 — 베이스 허브 뒤로 미끄러져 들어감) -->
+                <path d="M32.6 22 L42.4 22 L45.2 136 L29.8 136 Z" fill="url(#tShaft)" stroke="#7c7364" stroke-width=".55"/>
+                <path d="M35.6 25 L32.9 128" stroke="#fffdf4" stroke-width="2.2" stroke-linecap="round" opacity=".85" fill="none"/>
+                <path d="M40.2 26 L43.4 128" stroke="#5c5449" stroke-width="1.1" stroke-linecap="round" opacity=".32" fill="none"/>
+                <!-- T 그립(원통 크롬) -->
+                <rect x="2.5" y="1.5" width="70" height="21" rx="10.5" fill="url(#tGripV)" stroke="#6d6459" stroke-width=".6"/>
+                <rect x="9.5" y="4.6" width="56" height="3.6" rx="1.8" fill="#ffffff" opacity=".92"/>
+                <rect x="12" y="10.6" width="47" height="1.6" rx=".8" fill="#fff9ea" opacity=".5"/>
+                <rect x="5" y="19" width="65" height="1.8" rx=".9" fill="#fff2d6" opacity=".4"/>
+              </svg>
+            </button>
+          </div>
+          <!-- 고정 베이스 허브 + 현재 단 LED (손잡이가 위아래로 지나가도 바닥 기준점은 그대로) -->
+          <div class="thr-base" id="thrBase" aria-hidden="true">
+            <svg viewBox="0 0 75 100" preserveAspectRatio="xMidYMid meet" focusable="false">
               <defs>
-                <linearGradient id="tGripV" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#fffdf6"/><stop offset=".16" stop-color="#f7efdd"/><stop offset=".38" stop-color="#dfd4bf"/>
-                  <stop offset=".52" stop-color="#c2d4da"/><stop offset=".70" stop-color="#efe6d4"/><stop offset=".86" stop-color="#c3b29a"/>
-                  <stop offset="1" stop-color="#8d8170"/>
-                </linearGradient>
-                <linearGradient id="tShaft" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0" stop-color="#8b8274"/><stop offset=".24" stop-color="#f6eeda"/><stop offset=".50" stop-color="#d6cbb6"/>
-                  <stop offset=".76" stop-color="#a9bcc2"/><stop offset="1" stop-color="#7e7669"/>
-                </linearGradient>
                 <radialGradient id="tBase" cx=".36" cy=".30" r=".9">
                   <stop offset="0" stop-color="#fffdf5"/><stop offset=".36" stop-color="#e7ddca"/><stop offset=".72" stop-color="#b3a58d"/><stop offset="1" stop-color="#6e6658"/>
                 </radialGradient>
@@ -141,22 +167,12 @@
                 </radialGradient>
               </defs>
               <ellipse cx="37.5" cy="96" rx="27" ry="4.6" fill="url(#tShadow)"/>
-              <!-- 샤프트 -->
-              <path d="M32.6 22 L42.4 22 L44.4 82 Q44.4 88 37.5 88 Q30.6 88 30.6 82 Z" fill="url(#tShaft)" stroke="#7c7364" stroke-width=".55"/>
-              <path d="M35.6 25 L33.8 81" stroke="#fffdf4" stroke-width="2.2" stroke-linecap="round" opacity=".85" fill="none"/>
-              <path d="M40.2 26 L42.4 80" stroke="#5c5449" stroke-width="1.1" stroke-linecap="round" opacity=".32" fill="none"/>
-              <!-- T 그립(원통 크롬) -->
-              <rect x="2.5" y="1.5" width="70" height="21" rx="10.5" fill="url(#tGripV)" stroke="#6d6459" stroke-width=".6"/>
-              <rect x="9.5" y="4.6" width="56" height="3.6" rx="1.8" fill="#ffffff" opacity=".92"/>
-              <rect x="12" y="10.6" width="47" height="1.6" rx=".8" fill="#fff9ea" opacity=".5"/>
-              <rect x="5" y="19" width="65" height="1.8" rx=".9" fill="#fff2d6" opacity=".4"/>
-              <!-- 베이스 힌지 + 현재 단 색 표시 -->
               <ellipse class="thr-led-ring" cx="37.5" cy="90" rx="19.5" ry="9.2" fill="none"/>
               <ellipse cx="37.5" cy="90" rx="16" ry="7.4" fill="url(#tBase)" stroke="#7d7568" stroke-width=".55"/>
               <ellipse cx="37.5" cy="90" rx="7" ry="3.2" fill="#8b8173" opacity=".6"/>
               <circle class="thr-led-dot" cx="37.5" cy="90" r="2.6"/>
             </svg>
-          </button>
+          </div>
         </div>
 
       <div class="wheel-dock">
@@ -475,7 +491,7 @@
 
 <script src="vendor/three.min.js?v=20261229-2"></script>
 <script src="vendor/GLTFLoader.js?v=20261229-2"></script>
-<script src="world.js?v=20261230-4"></script>
-<script src="app.js?v=20261230-4"></script>
+<script src="world.js?v=20261230-5"></script>
+<script src="app.js?v=20261230-5"></script>
 </body>
 </html>

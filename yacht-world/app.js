@@ -143,7 +143,7 @@
   const swimChip = $('#swimChip'), oxVal = $('#oxVal'), oxBar = $('#oxBar'), btnBoard = $('#btnBoard'), swimHint = $('#swimHint');
   const hudIsland = $('#hudIsland'), islandChip = $('#islandChip'), islandCoord = $('#islandCoord'), islandNear = $('#islandNear'), islandHint = $('#islandHint'), islandCine = $('#islandCine'), islandPad = $('#islandPad'), btnIslandAction = $('#btnIslandAction'), btnBackBoat = $('#btnBackBoat');
   const dockCta = $('#dockCta'), btnLand = $('#btnLand'), landLabel = $('#landLabel'), btnVictoryReport = $('#btnVictoryReport');
-  const throttleEl = $('#throttle'), thrGrip = $('#thrGrip'), thrPanel = $('#thrPanel'), thrRows = $('#thrRows');
+  const throttleEl = $('#throttle'), thrGrip = $('#thrGrip'), thrBase = $('#thrBase'), thrPanel = $('#thrPanel'), thrRows = $('#thrRows');
   const evChoices = $('#evChoices');
   const btnArriveLand = $('#btnArriveLand'), btnArriveVictory = $('#btnArriveVictory'), btnVictoryLand = $('#btnVictoryLand');
 
@@ -170,7 +170,7 @@
     wake: [], wakeAcc: 0, wakeOut: [],
     shake: 0, impactCd: 0, reefWarnT: 0,
     modalOpen: false, lifeOpen: false, bigTab: 'codex',
-    lookDrag: null, wheelDragging: false, wheelSide: 0, wheelY0: 0, wheelR0: 0, keys: { left: false, right: false },
+    lookDrag: null, wheelDragging: false, wheelY0: 0, wheelR0: 0, keys: { left: false, right: false },
     recenter: false, doubleTap: 0,
     hintTimer: 0, saveTimer: 0, hudAcc: 0, mapAcc: 0, trackAcc: 0,
     warnWater: false, warnFood: false, anchorHint: false, lastBoundToast: -9,
@@ -1197,7 +1197,8 @@
   }
 
   /* ---------------------------------------------------------------- gears (T자 손잡이 + 투명 5단 가상 패널) */
-  const GEAR_TRAVEL = 26;      // 손잡이를 26px 끌 때마다 한 단
+  const GEAR_TRAVEL = 24;      // 손잡이를 24px 끌 때마다 한 단 (시각적 한 단 간격 ≈ thr-h*0.13 = 21px @390×844)
+  const GEAR_VIS_STEP = 0.13;  // styles.css --lev-step 과 같은 비율(드래그 추종 클램프 계산용)
   const PANEL_HOLD = 900;      // 손을 뗀 뒤 패널이 남아 있는 시간(요청: 약 0.9초)
   const PANEL_FLASH = 980;     // 닻·조우·항구 선택지로 기어가 바뀔 때 짧게 보여 주는 시간
   let panelTimer = 0;
@@ -1223,6 +1224,10 @@
       if (b.classList.contains('on') !== on) b.classList.toggle('on', on);
       const ac = String(on);
       if (b.getAttribute('aria-checked') !== ac) b.setAttribute('aria-checked', ac);
+    });
+    $$('.tt-tick').forEach(t => {
+      const on = +t.dataset.gear === S.gear;
+      if (t.classList.contains('on') !== on) t.classList.toggle('on', on);
     });
     const label = GEAR_LABEL[String(S.gear)] || '';
     const aria = `기어 레버 — 현재 ${label}`;
@@ -1263,11 +1268,13 @@
     showGearPanel(PANEL_HOLD);
   }
   function bindThrottle() {
-    if (!thrGrip) return;
+    if (!throttleEl || !thrGrip) return;
+    const clearDragY = () => { if (thrGrip) thrGrip.style.removeProperty('--drag-y'); };
     const thrEnd = (e, cancelled) => {
       const T = RT.thr; if (!T || e.pointerId !== T.pid) return;
       RT.thr = null;
       throttleEl.classList.remove('drag');
+      clearDragY();
       if (T.moved) {
         if (S.gear !== T.gear0) { if (!cancelled) commitGear(); else renderHud(); }
         else SFX.tick();
@@ -1277,28 +1284,39 @@
       renderHud();
       showGearPanel(PANEL_HOLD);
     };
-    thrGrip.addEventListener('pointerdown', e => {
+    throttleEl.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.target && e.target.closest && e.target.closest('.thr-panel')) return; // 5단 패널은 자체 탭 처리
       if (S.phase !== 'sail' || RT.paused) return;
       e.stopPropagation(); e.preventDefault();
       initAudio();
-      RT.thr = { pid: e.pointerId, y0: e.clientY, gear0: S.gear, moved: false };
+      const h = throttleEl.getBoundingClientRect().height || 1;
+      const stepPx = h * GEAR_VIS_STEP;
+      RT.thr = { pid: e.pointerId, y0: e.clientY, gear0: S.gear, moved: false, step: stepPx, max: stepPx * 2 };
       throttleEl.classList.add('drag');
+      thrGrip.style.setProperty('--drag-y', '0px');
       showGearPanel(0);                       // 만지는 순간 패널 페이드인(손 떼기 전까지 유지)
-      try { thrGrip.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      try { throttleEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     });
-    thrGrip.addEventListener('pointermove', e => {
+    throttleEl.addEventListener('pointermove', e => {
       const T = RT.thr; if (!T || e.pointerId !== T.pid) return;
       const dy = e.clientY - T.y0;
       if (!T.moved) {
         if (Math.abs(dy) < 7) return;
         T.moved = true;
       }
+      // 놓칠 때까지 손가락을 그대로 따라오는 실시간 위치(px, 음수=위) — 슬롯 끝에서 클램프
+      const off0 = -T.gear0 * T.step;
+      const pos = clamp(off0 + dy, -T.max, T.max);
       const g = clamp(T.gear0 + Math.round(-dy / GEAR_TRAVEL), GEAR_MIN, GEAR_MAX);
       if (g !== S.gear) { S.gear = g; SFX.tick(); renderThrottle(); }
+      // CSS 노치(--lev-dy = -g*step)는 이미 새 단으로 점프하므로, 남는 차이만 --drag-y 로 보정해 합을 연속으로
+      const dragY = pos + g * T.step;
+      thrGrip.style.setProperty('--drag-y', dragY.toFixed(2) + 'px');
     });
-    thrGrip.addEventListener('pointerup', e => thrEnd(e, false));
-    thrGrip.addEventListener('pointercancel', e => thrEnd(e, true));
+    throttleEl.addEventListener('pointerup', e => thrEnd(e, false));
+    throttleEl.addEventListener('pointercancel', e => thrEnd(e, true));
+    throttleEl.addEventListener('lostpointercapture', e => { if (RT.thr && e.pointerId === RT.thr.pid) thrEnd(e, true); });
     // 패널의 5단 라벨 직접 탭 — 탭 후 0.9초 뒤 자동 숨김
     $$('.thr-notch', thrRows).forEach(b => {
       b.addEventListener('pointerdown', e => e.stopPropagation());
@@ -2606,17 +2624,12 @@
     }, { passive: false });
   }
 
-  const WHEEL_TRAVEL = 115;   // 세로로 115px 끌 때마다 조타 ±1 (직관적인 위아래 조타)
+  const WHEEL_TRAVEL = 110;   // 세로로 110px 끌 때마다 조타 ±1 (핸들 어디를 잡아도 한 방향)
   function bindWheel() {
-    const center = () => { const r = wheelEl.getBoundingClientRect(); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; };
     wheelEl.addEventListener('pointerdown', e => {
       if (S.phase !== 'sail') return;
       e.preventDefault(); initAudio();
       RT.wheelDragging = true; RT.wheelPid = e.pointerId;
-      const { cx } = center();
-      // 잡은 쪽을 고정: 오른쪽을 잡고 아래로 = 시계방향 우회전(+), 위로 = 좌회전(-)
-      //                   왼쪽을 잡고 위로 = 시계방향 우회전(+), 아래로 = 좌회전(-)
-      RT.wheelSide = (e.clientX >= cx) ? 1 : -1;
       RT.wheelY0 = e.clientY; RT.wheelR0 = S.rudder;
       try { wheelEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
       wheelEl.classList.add('drag'); SFX.tick();
@@ -2624,12 +2637,13 @@
     wheelEl.addEventListener('pointermove', e => {
       if (!RT.wheelDragging || e.pointerId !== RT.wheelPid) return;
       const dy = e.clientY - RT.wheelY0;
-      S.rudder = clamp(RT.wheelR0 + (RT.wheelSide * dy) / WHEEL_TRAVEL, -1, 1);
+      // 핸들 좌/중/우 어디를 잡든 통일: 위로 밀면 시계방향 우회전(rudder +), 아래로 당기면 반시계 좌회전(rudder -)
+      S.rudder = clamp(RT.wheelR0 + (-dy) / WHEEL_TRAVEL, -1, 1);
     });
-    const end = e => { if (e.pointerId !== RT.wheelPid) return; RT.wheelDragging = false; RT.wheelPid = null; RT.wheelSide = 0; wheelEl.classList.remove('drag'); };
+    const end = e => { if (e.pointerId !== RT.wheelPid) return; RT.wheelDragging = false; RT.wheelPid = null; wheelEl.classList.remove('drag'); };
     wheelEl.addEventListener('pointerup', end);
     wheelEl.addEventListener('pointercancel', end);
-    wheelEl.addEventListener('lostpointercapture', e => { if (e.pointerId === RT.wheelPid) { RT.wheelDragging = false; RT.wheelPid = null; RT.wheelSide = 0; wheelEl.classList.remove('drag'); } });
+    wheelEl.addEventListener('lostpointercapture', e => { if (e.pointerId === RT.wheelPid) { RT.wheelDragging = false; RT.wheelPid = null; wheelEl.classList.remove('drag'); } });
     wheelEl.addEventListener('keydown', e => {
       if (e.key === 'ArrowLeft') { S.rudder = clamp(S.rudder - 0.25, -1, 1); e.preventDefault(); }
       if (e.key === 'ArrowRight') { S.rudder = clamp(S.rudder + 0.25, -1, 1); e.preventDefault(); }
@@ -2898,11 +2912,26 @@
         let tilt = 0, scale = 1;
         if (gcs) { const m = new DOMMatrixReadOnly(gcs.transform); tilt = +(Math.atan2(m.b, m.a) / DEG).toFixed(2); scale = +Math.hypot(m.a, m.b).toFixed(3); }
         const rect = el => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: +r.x.toFixed(1), y: +r.y.toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1), right: +r.right.toFixed(1), bottom: +r.bottom.toFixed(1) }; };
+        const tcs = throttleEl ? getComputedStyle(throttleEl) : null;
+        const gRect = rect(thrGrip);
+        const clipEl = thrGrip ? thrGrip.parentElement : null;
+        const cRect = rect(clipEl);
+        const gVis = (gRect && cRect) ? { x: +Math.max(gRect.x, cRect.x).toFixed(1), y: +Math.max(gRect.y, cRect.y).toFixed(1), right: +Math.min(gRect.right, cRect.right).toFixed(1), bottom: +Math.min(gRect.bottom, cRect.bottom).toFixed(1) } : null;
+        const tr = gcs ? new DOMMatrixReadOnly(gcs.transform) : null;
         return {
           gear: S.gear, label: GEAR_LABEL[String(S.gear)] || '',
           live: isPanelLive(), panelOpacity: pcs ? +pcs.opacity : 0, panelVisibility: pcs ? pcs.visibility : '',
-          panelRect: rect(thrPanel), gripRect: rect(thrGrip), wheelRect: rect(wheelEl),
+          panelRect: rect(thrPanel), gripRect: gRect, gripVisible: gVis, clipRect: cRect,
+          tbarRect: rect(thrGrip ? thrGrip.querySelector('svg rect') : null),
+          baseRect: rect(thrBase ? thrBase.querySelector('svg ellipse:nth-of-type(2)') : null),
+          trackRect: rect($('.thr-track')),
+          tickRects: $$('.tt-tick').map(e => ({ gear: +e.dataset.gear, on: e.classList.contains('on'), ...rect(e) })),
+          wheelRect: rect(wheelEl),
           gripTilt: tilt, gripScale: scale,
+          gripTranslateY: tr ? +tr.f.toFixed(2) : 0, gripTranslateX: tr ? +tr.e.toFixed(2) : 0,
+          dragYVar: gcs ? gcs.getPropertyValue('--drag-y').trim() : '',
+          levDyVar: tcs ? tcs.getPropertyValue('--lev-dy').trim() : '',
+          thrH: throttleEl ? +throttleEl.getBoundingClientRect().height.toFixed(1) : 0,
           acc: throttleEl ? getComputedStyle(throttleEl).getPropertyValue('--acc').trim() : '',
           dataGear: throttleEl.dataset.gear,
           notches: $$('.thr-notch', thrRows).map(b => ({ gear: +b.dataset.gear, on: b.classList.contains('on'), checked: b.getAttribute('aria-checked'), text: b.textContent.trim() })),
