@@ -92,7 +92,7 @@
 
   const GUIDE = [
     ['시선 360°', '화면을 드래그해 빙글빙글 둘러봅니다. 더블탭이나 🎯로 정면 복귀.'],
-    ['타륜 조타', '화면 아래 큼직한 크롬 타륜을 좌우로 끌거나 ←/→ 키를 누르면 배가 돌아요.'],
+    ['타륜 조타', '타륜을 실제 핸들처럼 빙글 돌리거나 ←/→ 키를 누르면 배가 돌아요 — 시계방향(오른쪽)으로 돌리면 우회전, 반시계(왼쪽)로 돌리면 좌회전!'],
     ['T자 기어 손잡이', '오른쪽 아래 T자 손잡이를 위로 끌면 전진, 아래로 끌면 후진이에요. 만지는 동안 투명한 5단 패널(빠름·보통·정지·보통·빠름)이 떠서 지금 단이 보이고, 손을 떼면 다시 손잡이만 남아요. 패널을 직접 탭하거나 W/S(↑/↓) 키로도 한 단씩!'],
     ['닻·정박', '항구 근처에서 닻을 내리면 입항! 도장이 찍히고 지도에 영구 저장돼요.'],
     ['낚시', '🎣 낚시 → 민트 구간에서 3번 성공하면 1마리 획득. 놓쳐도 잃는 건 0!'],
@@ -170,7 +170,7 @@
     wake: [], wakeAcc: 0, wakeOut: [],
     shake: 0, impactCd: 0, reefWarnT: 0,
     modalOpen: false, lifeOpen: false, bigTab: 'codex',
-    lookDrag: null, wheelDragging: false, wheelY0: 0, wheelR0: 0, keys: { left: false, right: false },
+    lookDrag: null, wheelDragging: false, wheelMode: null, wheelCx: 0, wheelCy: 0, wheelPrevAng: 0, wheelX0: 0, wheelR0: 0, keys: { left: false, right: false },
     recenter: false, doubleTap: 0,
     hintTimer: 0, saveTimer: 0, hudAcc: 0, mapAcc: 0, trackAcc: 0,
     warnWater: false, warnFood: false, anchorHint: false, lastBoundToast: -9,
@@ -2624,26 +2624,47 @@
     }, { passive: false });
   }
 
-  const WHEEL_TRAVEL = 110;   // 세로로 110px 끌 때마다 조타 ±1 (핸들 어디를 잡아도 한 방향)
+  const WHEEL_LOCK_DEG = 135;   // 타륜을 135° 돌리면 조타 ±1 — 화면 속 타륜 회전각(rudder×135°)과 손가락이 1:1
+  const WHEEL_TRAVEL = 110;     // 중심 허브를 잡았을 때: 좌우로 110px 끌면 조타 ±1
+  const WHEEL_HUB_R = 22;       // 허브(중심) 반지름 px — 이 안을 잡으면 원형 각도 대신 좌우 dx로 부드럽게 조타
   function bindWheel() {
+    const stopWheel = () => { RT.wheelDragging = false; RT.wheelPid = null; RT.wheelMode = null; wheelEl.classList.remove('drag'); };
     wheelEl.addEventListener('pointerdown', e => {
       if (S.phase !== 'sail') return;
       e.preventDefault(); initAudio();
       RT.wheelDragging = true; RT.wheelPid = e.pointerId;
-      RT.wheelY0 = e.clientY; RT.wheelR0 = S.rudder;
+      RT.wheelX0 = e.clientX; RT.wheelR0 = S.rudder;
+      const r = wheelEl.getBoundingClientRect();
+      RT.wheelCx = r.left + r.width / 2; RT.wheelCy = r.top + r.height / 2;
+      const dx0 = e.clientX - RT.wheelCx, dy0 = e.clientY - RT.wheelCy;
+      if (Math.hypot(dx0, dy0) < WHEEL_HUB_R) {
+        RT.wheelMode = 'hub';    // 중심 허브: 각도가 불안정하니 좌우 dx 폴백
+      } else {
+        RT.wheelMode = 'ring';   // 림(핸들 살): 실제 원형 회전 — 이전 각도에서 최단 각도 차를 누적
+        RT.wheelPrevAng = Math.atan2(dy0, dx0);
+      }
       try { wheelEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
       wheelEl.classList.add('drag'); SFX.tick();
     });
     wheelEl.addEventListener('pointermove', e => {
       if (!RT.wheelDragging || e.pointerId !== RT.wheelPid) return;
-      const dy = e.clientY - RT.wheelY0;
-      // 핸들 좌/중/우 어디를 잡든 통일: 위로 밀면 시계방향 우회전(rudder +), 아래로 당기면 반시계 좌회전(rudder -)
-      S.rudder = clamp(RT.wheelR0 + (-dy) / WHEEL_TRAVEL, -1, 1);
+      if (RT.wheelMode === 'hub') {
+        // 허브 폴백: 오른쪽(+)으로 끌면 시계방향 우회전, 왼쪽(-)으로 끌면 반시계 좌회전
+        S.rudder = clamp(RT.wheelR0 + (e.clientX - RT.wheelX0) / WHEEL_TRAVEL, -1, 1);
+        return;
+      }
+      // 화면 y는 아래로 증가 → atan2 각도가 커지는 방향 = 시계방향 = 우회전(rudder +)
+      const dx = e.clientX - RT.wheelCx, dy = e.clientY - RT.wheelCy;
+      if (dx * dx + dy * dy < 9) return;   // 중심을 딱 지날 때 각도가 180° 튀는 것 방지
+      const curAng = Math.atan2(dy, dx);
+      const dAng = angWrap(curAng - RT.wheelPrevAng);   // 최단 각도 차 (-π..π)
+      RT.wheelPrevAng = curAng;
+      S.rudder = clamp(S.rudder + dAng / (WHEEL_LOCK_DEG * DEG), -1, 1);
     });
-    const end = e => { if (e.pointerId !== RT.wheelPid) return; RT.wheelDragging = false; RT.wheelPid = null; wheelEl.classList.remove('drag'); };
+    const end = e => { if (e.pointerId !== RT.wheelPid) return; stopWheel(); };
     wheelEl.addEventListener('pointerup', end);
     wheelEl.addEventListener('pointercancel', end);
-    wheelEl.addEventListener('lostpointercapture', e => { if (e.pointerId === RT.wheelPid) { RT.wheelDragging = false; RT.wheelPid = null; wheelEl.classList.remove('drag'); } });
+    wheelEl.addEventListener('lostpointercapture', e => { if (e.pointerId === RT.wheelPid) stopWheel(); });
     wheelEl.addEventListener('keydown', e => {
       if (e.key === 'ArrowLeft') { S.rudder = clamp(S.rudder - 0.25, -1, 1); e.preventDefault(); }
       if (e.key === 'ArrowRight') { S.rudder = clamp(S.rudder + 0.25, -1, 1); e.preventDefault(); }
