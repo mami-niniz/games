@@ -170,7 +170,7 @@
     wake: [], wakeAcc: 0, wakeOut: [],
     shake: 0, impactCd: 0, reefWarnT: 0,
     modalOpen: false, lifeOpen: false, bigTab: 'codex',
-    lookDrag: null, wheelDragging: false, keys: { left: false, right: false },
+    lookDrag: null, wheelDragging: false, wheelSide: 0, wheelY0: 0, wheelR0: 0, keys: { left: false, right: false },
     recenter: false, doubleTap: 0,
     hintTimer: 0, saveTimer: 0, hudAcc: 0, mapAcc: 0, trackAcc: 0,
     warnWater: false, warnFood: false, anchorHint: false, lastBoundToast: -9,
@@ -2606,28 +2606,30 @@
     }, { passive: false });
   }
 
+  const WHEEL_TRAVEL = 115;   // 세로로 115px 끌 때마다 조타 ±1 (직관적인 위아래 조타)
   function bindWheel() {
     const center = () => { const r = wheelEl.getBoundingClientRect(); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; };
     wheelEl.addEventListener('pointerdown', e => {
       if (S.phase !== 'sail') return;
       e.preventDefault(); initAudio();
       RT.wheelDragging = true; RT.wheelPid = e.pointerId;
-      const { cx, cy } = center();
-      RT.wheelA0 = Math.atan2(e.clientY - cy, e.clientX - cx); RT.wheelR0 = S.rudder;
+      const { cx } = center();
+      // 잡은 쪽을 고정: 오른쪽을 잡고 아래로 = 시계방향 우회전(+), 위로 = 좌회전(-)
+      //                   왼쪽을 잡고 위로 = 시계방향 우회전(+), 아래로 = 좌회전(-)
+      RT.wheelSide = (e.clientX >= cx) ? 1 : -1;
+      RT.wheelY0 = e.clientY; RT.wheelR0 = S.rudder;
       try { wheelEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
       wheelEl.classList.add('drag'); SFX.tick();
     });
     wheelEl.addEventListener('pointermove', e => {
       if (!RT.wheelDragging || e.pointerId !== RT.wheelPid) return;
-      const { cx, cy } = center();
-      let a = Math.atan2(e.clientY - cy, e.clientX - cx) - RT.wheelA0;
-      while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2;
-      S.rudder = clamp(RT.wheelR0 + a / (Math.PI * 0.72), -1, 1);
+      const dy = e.clientY - RT.wheelY0;
+      S.rudder = clamp(RT.wheelR0 + (RT.wheelSide * dy) / WHEEL_TRAVEL, -1, 1);
     });
-    const end = e => { if (e.pointerId !== RT.wheelPid) return; RT.wheelDragging = false; RT.wheelPid = null; wheelEl.classList.remove('drag'); };
+    const end = e => { if (e.pointerId !== RT.wheelPid) return; RT.wheelDragging = false; RT.wheelPid = null; RT.wheelSide = 0; wheelEl.classList.remove('drag'); };
     wheelEl.addEventListener('pointerup', end);
     wheelEl.addEventListener('pointercancel', end);
-    wheelEl.addEventListener('lostpointercapture', e => { if (e.pointerId === RT.wheelPid) { RT.wheelDragging = false; RT.wheelPid = null; wheelEl.classList.remove('drag'); } });
+    wheelEl.addEventListener('lostpointercapture', e => { if (e.pointerId === RT.wheelPid) { RT.wheelDragging = false; RT.wheelPid = null; RT.wheelSide = 0; wheelEl.classList.remove('drag'); } });
     wheelEl.addEventListener('keydown', e => {
       if (e.key === 'ArrowLeft') { S.rudder = clamp(S.rudder - 0.25, -1, 1); e.preventDefault(); }
       if (e.key === 'ArrowRight') { S.rudder = clamp(S.rudder + 0.25, -1, 1); e.preventDefault(); }
