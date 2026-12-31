@@ -28,6 +28,20 @@
     // near Chujado
     { x: 445, z: -750, r: 4.0 }, { x: 500, z: -810, r: 3.4 }, { x: 300, z: -790, r: 4.4 }, { x: 420, z: -915, r: 4.0 },
   ];
+  /* ---- 2구간 · 오키나와 (stage 2) — real lat/lon (나하항 → 자마미섬 → 이시가키섬), sailing world laid out
+     in its own far-away stretch of ocean (x ≈ 18600–20500) so Jeju and Okinawa never share water. ---- */
+  const OKINAWA_PORTS = [
+    { id: 'naha', name: '나하항', x: 20400, z: 600, R: 112, H: 9, dockR: 168, lat: 26.2124, lon: 127.6792 },
+    { id: 'zamami', name: '자마미섬', x: 19590, z: 490, R: 92, H: 7, dockR: 165, lat: 26.2312, lon: 127.3028 },
+    { id: 'ishigaki', name: '이시가키섬', x: 18570, z: 1210, R: 108, H: 10, dockR: 168, lat: 24.3407, lon: 124.1556 },
+  ];
+  const OKINAWA_REEFS = [
+    { x: 20120, z: 760, r: 4.2 }, { x: 19880, z: 330, r: 3.6 }, { x: 19230, z: 800, r: 4.0 }, { x: 18840, z: 960, r: 4.4 },
+    { x: 19020, z: 1350, r: 4.0 }, { x: 18240, z: 1120, r: 4.2 }, { x: 20010, z: 560, r: 3.4 }, { x: 18790, z: 1480, r: 3.6 },
+  ];
+  const REGION_PORTS = { jeju: PORTS, okinawa: OKINAWA_PORTS };
+  const REGION_REEFS = { jeju: REEFS, okinawa: OKINAWA_REEFS };
+  const REGION_BOUND = { jeju: { x: 372, z: -386, r: 1150 }, okinawa: { x: 19520, z: 770, r: 1150 } };
   const WAVES = [
     [0.96, 0.28, 0.055, 62],
     [0.70, 0.71, 0.060, 38],
@@ -90,6 +104,26 @@
       uwFog: '#4d9da6', uwDeep: '#2e7c8c', uwShallow: '#a6e6da', uwSun: '#fff4d8', uwHemi: 0.44, uwDir: 0.42,
     },
   };
+  /* ---- 오키나와 아열대 바다: 제주 청록 바다를 에메랄드 여울 + 코발트 깊은 바다 투톤으로 (낮·노을·밤 모두) ---- */
+  const OKI_OVERRIDE = {
+    sunset: {
+      oceanDeep: '#0a3b8c', oceanShallow: '#3fe2c6', oceanFoam: '#fff4e4', oceanGlow: '#7dffe8', fogColor: '#e6b78e',
+      uwFog: '#35b9bd', uwDeep: '#1d7fae', uwShallow: '#a8f7e6', uwSun: '#ffeccb',
+    },
+    dawn: {
+      oceanDeep: '#0b3e96', oceanShallow: '#43e5c9', oceanFoam: '#fff5e6', oceanGlow: '#80ffe8', fogColor: '#e8bb92',
+      uwFog: '#38bec0', uwDeep: '#2083b2', uwShallow: '#adf8e8', uwSun: '#fff0d0',
+    },
+    night: {
+      oceanDeep: '#03182e', oceanShallow: '#0e9a98', oceanFoam: '#bff2ee', oceanGlow: '#63ffe6', fogColor: '#09203a',
+      uwFog: '#10415e', uwDeep: '#0a2d4a', uwShallow: '#4aa8bc', uwSun: '#e2eeff',
+    },
+    day: {
+      oceanDeep: '#0c53ac', oceanShallow: '#3ff0cf', oceanFoam: '#ffffff', oceanGlow: '#7dffe6', fogColor: '#a9e6f2',
+      uwFog: '#2cc8c8', uwDeep: '#1589b8', uwShallow: '#b8fcec', uwSun: '#fff6dc',
+    },
+  };
+  for (const k of Object.keys(OKI_OVERRIDE)) { PAL[k + 'Oki'] = Object.assign({}, PAL[k], OKI_OVERRIDE[k]); }
   const COLOR_KEYS = ['skyTop', 'skyMid', 'skyHorizon', 'skyWarm', 'skyBottom', 'cloudLit', 'cloudDark', 'sunColor', 'moonColor', 'fogColor', 'oceanDeep', 'oceanShallow', 'oceanFoam', 'oceanGlow', 'hemiSky', 'hemiGround', 'dirColor', 'uwFog', 'uwDeep', 'uwShallow', 'uwSun'];
   const NUM_KEYS = ['cloudAmt', 'sunGlow', 'sunSize', 'sunAz', 'sunEl', 'moonAmt', 'moonAz', 'moonEl', 'stars', 'hemiInt', 'dirInt', 'horizonWarm', 'night', 'winGlow', 'beam', 'exposure', 'uwHemi', 'uwDir'];
 
@@ -208,7 +242,7 @@
     return 'winter';                           // 12–2월
   }
   function autoSeason() { return seasonFromMonth(new Date().getMonth()); }
-  let seasonOverride = null, regionOverride = null, applySpeciesHook = null;
+  let seasonOverride = null, regionOverride = null, applySpeciesHook = null, worldRegionHook = null;
   function resolveSeason() { return seasonOverride || autoSeason(); }
   function resolveRegion() { return regionOverride || 'jeju'; }
   function allSeasons(def) { return { spring: def, summer: def, autumn: def, winter: def }; }
@@ -274,15 +308,18 @@
     okinawa: {
       label: '오키나와 · 동중국해 산호초', climate: '아열대 산호초',
       seasons: allSeasons({
-        title: '오키나와 — 노랑양쏨(yellow tang)·만다린피시',
-        species: ['노랑양쏨(yellow tang)', '만다린피시', '다금바리'],
+        title: '오키나와 — 노랑양쏨(yellow tang)·거북복(cowfish)·만다린피시·줄무늬 열대어 떼',
+        species: ['노랑양쏨(yellow tang)', '거북복(cowfish)', '만다린피시', '노랑·주황 줄무늬 열대어 떼', '다금바리'],
         wildlife: ['turtle'],
         schools: [
-          ['yellow-tang', 8, 11.5, -3.2, 0.14, 0.4, 1, 0.60, {}],
-          ['mandarinfish', 6, 7.4, -2.6, 0.19, 4.1, 1, 0.42, {}],
-          ['coral-grouper', 4, 13.0, -2.4, 0.16, 1.2, -1, 0.95, {}],
+          ['yellow-tang', 12, 11.5, -3.0, 0.14, 0.4, 1, 0.60, {}],
+          ['yellow-tang', 8, 18.5, -4.2, 0.10, 3.3, -1, 0.54, {}],
+          ['cowfish', 4, 14.0, -3.6, 0.11, 2.1, -1, 0.55, {}],
+          ['mandarinfish', 7, 7.4, -2.4, 0.19, 4.1, 1, 0.42, {}],
+          ['cardinalfish', 14, 16.0, -3.2, 0.18, 2.6, -1, 0.46, {}],
+          ['coral-grouper', 3, 13.0, -2.4, 0.16, 1.2, -1, 0.85, {}],
         ],
-        bobber: [['yellow-tang', 2, 0.60], ['mandarinfish', 1, 0.44]],
+        bobber: [['yellow-tang', 2, 0.60], ['cowfish', 1, 0.55], ['mandarinfish', 1, 0.44]],
       }),
     },
     southeast_asia: {
@@ -339,6 +376,7 @@
     if (r == null) regionOverride = null;
     else if (REGION_SEASON_SPECIES[r]) regionOverride = r;
     if (applySpeciesHook) applySpeciesHook();
+    if (worldRegionHook) worldRegionHook(resolveRegion());
     return resolveRegion();
   };
 
@@ -999,8 +1037,9 @@
     const islandGroup = new T.Group(); scene.add(islandGroup);
     const treeSlots = [];     // every procedural tree spot -> replaced by CC0 GLB trees when loaded
     const treeProc = [];      // procedural blob-tree handles to hide after GLB swap
-    const rowboatSpots = [    // moored CC0 rowboats near Jeju / Seongsanpo piers: [x, z, rotY]
+    const rowboatSpots = [    // moored CC0 rowboats near Jeju / Seongsanpo / Okinawa piers: [x, z, rotY]
       [96, 41, -0.5], [87, 71, 0.8], [676, 149, -0.9],
+      [20538, 512, -0.6], [20472, 700, 0.9], [19656, 532, 0.5], [18662, 1290, -0.5],
     ];
     const windowMats = [];
     const beaconSprites = [];
@@ -1095,13 +1134,13 @@
       return { bodies, roofs, pts };
     }
 
-    function buildTrees(parent, seed, cx, cz, count, rx, rz, groundH, islandIdx) {
+    function buildTrees(parent, seed, cx, cz, count, rx, rz, groundH, islandIdx, oki) {
       let s = seed; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
       const geo = new T.IcosahedronGeometry(1, 1);
       const mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
       const mesh = new T.InstancedMesh(geo, mat, count);
       const dummy = new T.Object3D();
-      const cols = ['#3f6b45', '#4b7a4a', '#35603f', '#588450'];
+      const cols = oki ? ['#3f8a52', '#4b9a56', '#357a4a', '#5aa862'] : ['#3f6b45', '#4b7a4a', '#35603f', '#588450'];
       const oranges = [];
       for (let i = 0; i < count; i++) {
         const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd());
@@ -1111,9 +1150,9 @@
         dummy.position.set(x, y0 + sc * 0.8, z); dummy.rotation.set(0, rnd() * 6, 0); dummy.scale.set(sc, sc * 1.05, sc); dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
         mesh.setColorAt(i, new T.Color(cols[Math.floor(rnd() * cols.length)]));
-        const orangeHere = rnd() < 0.6;
+        const orangeHere = !oki && rnd() < 0.6;
         if (orangeHere) oranges.push(x + (rnd() - 0.5) * sc, y0 + sc * 1.1 + rnd() * sc * 0.4, z + sc * 0.5);
-        treeSlots.push({ x, y0, z, sc, island: islandIdx || 0, rot: rnd() * Math.PI * 2, pick: rnd(), pick2: rnd() });
+        treeSlots.push({ x, y0, z, sc, island: islandIdx || 0, rot: rnd() * Math.PI * 2, pick: rnd(), pick2: rnd(), oki: !!oki });
       }
       mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       parent.add(mesh);
@@ -1265,14 +1304,74 @@
       makeLighthouse(cx + 4, cz + 88, 9, 0xe2503c, g);
     }
 
-    /* ---------- reef rocks (hazards, visible) ---------- */
+    /* ---------- OKINAWA (2구간) — subtropical emerald islands in their own far sea ---------- */
+    const okiGroup = new T.Group();
+    okiGroup.visible = false;
+    scene.add(okiGroup);
     {
-      const g = new T.Group(); islandGroup.add(g);
+      // NAHA — harbor town with white-red lighthouse, wide coral-sand beach, dense palms
+      const P = OKINAWA_PORTS[0]; const cx = P.x, cz = P.z, R = P.R, H = P.H;
+      const g = new T.Group(); okiGroup.add(g);
+      const land = makeLand(R, H, '#62aa58', '#2f7d58', 4.9); land.position.set(cx, -1.8, cz); g.add(land);
+      const beach = new T.Mesh(new T.CylinderGeometry(R * 1.05, R * 1.09, 1.8, 44, 1, true), new T.MeshStandardMaterial({ color: 0xf6efda, roughness: 1, side: T.DoubleSide }));
+      beach.position.set(cx, -0.8, cz); g.add(beach);
+      const gh = landHeightFn(cx, cz, R, H); islandH.push(gh);
+      const hill1 = makeLand(54, 26, '#6aae5c', '#3d8660', 6.1); hill1.position.set(cx - 78, -2.2, cz - 42); g.add(hill1);
+      const hill2 = makeLand(40, 18, '#69aa5c', '#3b8262', 8.3); hill2.position.set(cx + 96, -2.2, cz + 58); g.add(hill2);
+      // breakwater curving west toward harbor mouth
+      buildRocks(g, 11, [[56, 56], [70, 40], [66, 24], [50, 12], [34, 6], [20, 3]], 80, 11, 2.8, 5.4, 0.3);
+      const pier = new T.Mesh(new T.BoxGeometry(24, 1.8, 8), new T.MeshStandardMaterial({ color: 0xd9d2c2, roughness: 0.9 }));
+      pier.position.set(30, 0.9, 46); pier.rotation.y = -0.4; g.add(pier);
+      makeLighthouse(48, 26, 20, 0xf6f2e9, g);
+      makeLighthouse(88, 60, 11, 0xe2503c, g);
+      buildVillage(g, 51, 4, 56, 40, 46, 36, gh);
+      buildTrees(g, 61, cx + 4, cz + 4, 52, R * 0.78, R * 0.78, gh, 3, true);
+      // white coral sand islet offshore
+      const isletA = makeLand(34, 4.5, '#f0e8d0', '#8fc98a', 11.2); isletA.position.set(cx - 40, -1.4, cz + 168); g.add(isletA);
+
+      // ZAMAMI — small coral island, many palms, rocky cape, quiet pier
+      const P2 = OKINAWA_PORTS[1]; const cx2 = P2.x, cz2 = P2.z, R2 = P2.R, H2 = P2.H;
+      const g2 = new T.Group(); okiGroup.add(g2);
+      const land2 = makeLand(R2, H2, '#65b05a', '#33845c', 7.2); land2.position.set(cx2, -1.8, cz2); g2.add(land2);
+      const beach2 = new T.Mesh(new T.CylinderGeometry(R2 * 1.07, R2 * 1.12, 1.8, 44, 1, true), new T.MeshStandardMaterial({ color: 0xf8f2df, roughness: 1, side: T.DoubleSide }));
+      beach2.position.set(cx2, -0.8, cz2); g2.add(beach2);
+      const gh2 = landHeightFn(cx2, cz2, R2, H2); islandH.push(gh2);
+      const cape = makeLand(36, 20, '#6eab5e', '#3f8662', 9.9); cape.position.set(cx2 - 54, -2.2, cz2 - 34); g2.add(cape);
+      const isletB = makeLand(30, 8, '#6aa95c', '#3a8160', 12.4); isletB.position.set(cx2 + 118, -2.0, cz2 + 46); g2.add(isletB);
+      buildRocks(g2, 23, [[cx2 + 34, cz2 + 50], [cx2 + 44, cz2 + 34], [cx2 + 40, cz2 + 16]], 46, 9, 2.6, 5.0, 0.3);
+      const pier2 = new T.Mesh(new T.BoxGeometry(18, 1.6, 6), new T.MeshStandardMaterial({ color: 0xd9d2c2, roughness: 0.9 }));
+      pier2.position.set(cx2 + 16, 0.8, cz2 + 42); pier2.rotation.y = 0.3; g2.add(pier2);
+      makeLighthouse(cx2 + 30, cz2 + 40, 14, 0xf6f2e9, g2);
+      buildVillage(g2, 53, cx2 + 6, cz2 + 44, 18, 30, 24, gh2);
+      buildTrees(g2, 63, cx2, cz2, 46, R2 * 0.8, R2 * 0.8, gh2, 4, true);
+
+      // ISHIGAKI — largest island: green hills, lighthouse, village, palm groves, long white beach
+      const P3 = OKINAWA_PORTS[2]; const cx3 = P3.x, cz3 = P3.z, R3 = P3.R, H3 = P3.H;
+      const g3 = new T.Group(); okiGroup.add(g3);
+      const land3 = makeLand(R3, H3, '#5ea656', '#2c7a55', 5.6); land3.position.set(cx3, -1.8, cz3); g3.add(land3);
+      const beach3 = new T.Mesh(new T.CylinderGeometry(R3 * 1.06, R3 * 1.10, 1.8, 44, 1, true), new T.MeshStandardMaterial({ color: 0xf7f1dd, roughness: 1, side: T.DoubleSide }));
+      beach3.position.set(cx3, -0.8, cz3); g3.add(beach3);
+      const gh3 = landHeightFn(cx3, cz3, R3, H3); islandH.push(gh3);
+      const mt1 = makeLand(66, 44, '#5f9e6a', '#3a7f66', 7.7); mt1.position.set(cx3 - 34, -2.4, cz3 - 44); g3.add(mt1);
+      const mt2 = makeLand(48, 28, '#63a45c', '#3a8360', 10.5); mt2.position.set(cx3 + 70, -2.2, cz3 - 30); g3.add(mt2);
+      buildRocks(g3, 31, [[cx3 + 30, cz3 + 66], [cx3 + 46, cz3 + 54], [cx3 + 52, cz3 + 34], [cx3 + 40, cz3 + 18]], 56, 10, 2.8, 5.6, 0.3);
+      const pier3 = new T.Mesh(new T.BoxGeometry(22, 1.8, 7), new T.MeshStandardMaterial({ color: 0xd9d2c2, roughness: 0.9 }));
+      pier3.position.set(cx3 + 18, 0.9, cz3 + 46); pier3.rotation.y = 0.35; g3.add(pier3);
+      makeLighthouse(cx3 + 40, cz3 + 44, 18, 0xf6f2e9, g3);
+      makeLighthouse(cx3 - 60, cz3 + 70, 10, 0xe2503c, g3);
+      buildVillage(g3, 55, cx3 + 10, cz3 + 50, 30, 38, 30, gh3);
+      buildTrees(g3, 65, cx3 - 4, cz3 + 2, 54, R3 * 0.78, R3 * 0.78, gh3, 5, true);
+      const coralCay = makeLand(30, 3.6, '#f2ead4', '#8ed0a0', 13.6); coralCay.position.set(cx3 - 96, -1.4, cz3 + 120); g3.add(coralCay);
+    }
+
+    /* ---------- reef rocks (hazards, visible) ---------- */
+    function buildReefRocks(list, parent) {
+      const g = new T.Group(); parent.add(g);
       const geo = new T.DodecahedronGeometry(1, 0);
       const mat = new T.MeshStandardMaterial({ color: 0x4a4744, roughness: 0.95 });
-      const mesh = new T.InstancedMesh(geo, mat, REEFS.length * 3);
+      const mesh = new T.InstancedMesh(geo, mat, list.length * 3);
       const dummy = new T.Object3D();
-      REEFS.forEach((r, i) => {
+      list.forEach((r, i) => {
         for (let k = 0; k < 3; k++) {
           const off = k === 0 ? [0, 0] : [-r.r * 0.9 + k * r.r * 0.9, (k - 1.5) * r.r * 0.7];
           dummy.position.set(r.x + off[0], k === 0 ? 1.2 : 0.3, r.z + off[1]);
@@ -1285,6 +1384,8 @@
       mesh.instanceMatrix.needsUpdate = true;
       g.add(mesh);
     }
+    buildReefRocks(REEFS, islandGroup);
+    buildReefRocks(OKINAWA_REEFS, okiGroup);
 
     /* ---------- buoys ---------- */
     const buoys = [];
@@ -1292,6 +1393,7 @@
       const defs = [
         [70, 82, 0xd94a36], [38, -38, 0x3d9a6a], [668, 236, 0xd94a36], [660, 96, 0x3d9a6a],
         [452, -752, 0xd94a36], [320, -770, 0x3d9a6a],
+        [20250, 660, 0xd94a36], [19940, 470, 0x3d9a6a], [19040, 860, 0xd94a36], [18780, 1090, 0x3d9a6a],
       ];
       defs.forEach(([x, z, col]) => {
         const g = new T.Group();
@@ -2709,6 +2811,7 @@
 
     // --- sea turtle + reef garden (underwater) ---
     const reefGroup = new T.Group(); reefGroup.visible = false; scene.add(reefGroup);
+    let uwRegionTint = null;   // { sandMat, coralMat, sandUni } — re-tinted per region (Okinawa brighter coral sand)
     let turtle, turtleParts, jellyGroups = [], jellyMats = [], kelpTimeU = { value: 0 }, sandUni = null,
       bubblesPts, bubbleData, planktonPts, planktonMat, shafts = [], fishShapes = null, fishSchools = [],
       glbFishSets = [], glbBobberSets = [], glbBobberGroup = null, glbFishActive = false,
@@ -3220,6 +3323,7 @@
       const coralMesh = new T.Mesh(mergeGeos(CORAL), coralMat);
       coralMesh.frustumCulled = false;
       reefGroup.add(coralMesh);
+      uwRegionTint = { sandMat, coralMat, sandUni };
 
       /* ================= swaying kelp / seagrass ================= */
       const KELP = [];
@@ -3812,29 +3916,41 @@
       const avail = Object.keys(GLB.treeGeos);
       if (!avail.length) return;
       GLB.treeMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, emissive: new T.Color('#3f5c4c'), emissiveIntensity: 0.15 });
-      const buckets = {};
+      const buckets = {};       // jeju tree slots (islandGroup)
+      const okiBuckets = {};    // okinawa tree slots (okiGroup) — palms only, dense tropical groves
       for (const s of treeSlots) {
         let key;
+        if (s.oki) {
+          key = s.pick < 0.52 ? 'palm-curved' : 'palm-tall';
+          if (!GLB.treeGeos[key]) key = 'palm-tall' in GLB.treeGeos ? 'palm-tall' : (GLB.treeGeos['palm-curved'] ? 'palm-curved' : avail[0]);
+          (okiBuckets[key] || (okiBuckets[key] = [])).push(s);
+          continue;
+        }
         if (s.y0 < 4.2) key = s.pick < 0.52 ? 'palm-curved' : 'palm-tall';
         else if (s.pick < 0.40) key = 'oak'; else if (s.pick < 0.78) key = 'pine-round'; else key = 'pine';
         if (!GLB.treeGeos[key]) key = avail[Math.floor(s.pick2 * avail.length) % avail.length];
         (buckets[key] || (buckets[key] = [])).push(s);
       }
       let totalTrees = 0;
-      for (const key in buckets) {
-        const arr = buckets[key], geo = GLB.treeGeos[key];
-        const im = new T.InstancedMesh(geo, GLB.treeMat, arr.length);
-        im.frustumCulled = false;
-        arr.forEach((s, i) => {
-          let h = 7.0 + (s.sc - 2.2) * 2.1;                 // ~7.0 – 12.2 m
-          if (key === 'palm-tall') h *= 1.10; else if (key === 'oak') h *= 0.92; else if (key === 'pine-round') h *= 0.95;
-          const w = h * (0.92 + s.r2 * 0.22);
-          im.setMatrixAt(i, glbComposeMatrix(s.x, s.y0 - 0.28, s.z, 0, s.rot, 0, w, h, w));
-          totalTrees++;
-        });
-        im.instanceMatrix.needsUpdate = true;
-        islandGroup.add(im);
+      function placeTreeBuckets(bk, parent, oki) {
+        for (const key in bk) {
+          const arr = bk[key], geo = GLB.treeGeos[key]; if (!geo) continue;
+          const im = new T.InstancedMesh(geo, GLB.treeMat, arr.length);
+          im.frustumCulled = false;
+          arr.forEach((s, i) => {
+            let h = 7.0 + (s.sc - 2.2) * 2.1;                 // ~7.0 – 12.2 m
+            if (key === 'palm-tall') h *= 1.10; else if (key === 'oak') h *= 0.92; else if (key === 'pine-round') h *= 0.95;
+            if (oki) h *= 1.08;
+            const w = h * (0.92 + s.pick2 * 0.22);
+            im.setMatrixAt(i, glbComposeMatrix(s.x, s.y0 - 0.28, s.z, 0, s.rot, 0, w, h, w));
+            totalTrees++;
+          });
+          im.instanceMatrix.needsUpdate = true;
+          parent.add(im);
+        }
       }
+      placeTreeBuckets(buckets, islandGroup, false);
+      placeTreeBuckets(okiBuckets, okiGroup, true);
       treeProc.forEach((o) => { o.mesh.visible = false; if (o.oranges) o.oranges.visible = false; });
       GLB.treeReady = true; GLB.treeCount = totalTrees;
     });
@@ -3867,6 +3983,18 @@
         if (reg === 'jeju' && key === 'turbot') {
           // 광어: 모래 바닥에 녹아드는 부드러운 모래빛 갈색
           return glbPastel(mat.color, { desat: 0.22, lift: 0.20, mix: '#e8d3a8', mixAmt: 0.34, minL: 0.40 });
+        }
+        if (reg === 'okinawa' && key === 'cardinalfish') {
+          // 오키나와 노랑·주황 줄무늬 열대어 떼: 밝고 따뜻한 주황빛
+          return glbPastel(mat.color, { desat: 0.10, lift: 0.22, mix: '#ff9a3c', mixAmt: 0.58, minL: 0.44, maxL: 0.84 });
+        }
+        if (reg === 'okinawa' && key === 'cowfish') {
+          // 거북복: 선명한 노랑 바탕에 초록빛 점무늬
+          return glbPastel(mat.color, { desat: 0.0, lift: 0.14, mix: '#ffd44a', mixAmt: 0.28, minL: 0.42 });
+        }
+        if (reg === 'okinawa' && key === 'yellow-tang') {
+          // 노랑양쏨: 채도를 살려 또렷한 레몬 옐로
+          return glbPastel(mat.color, { desat: -0.06, lift: 0.14, mix: '#ffe14a', mixAmt: 0.25, minL: 0.5 });
         }
         return glbPastel(mat.color, { desat: 0.17, lift: 0.19, mix: '#fff0d8', mixAmt: 0.15, minL: 0.36 });
       };
@@ -4289,12 +4417,14 @@
       };
 
       // base washes
-      g.fillStyle = '#84b36c'; g.fillRect(0, 0, N, N);
+      const OKI = !!def.oki;   // subtropical coral-sand / emerald theme for Okinawa shore islands
+      g.fillStyle = OKI ? '#7fbf66' : '#84b36c'; g.fillRect(0, 0, N, N);
       gb.fillStyle = '#808080'; gb.fillRect(0, 0, N, N);
       gr.fillStyle = '#f4f4f4'; gr.fillRect(0, 0, N, N);
 
       // watercolor grass washes (lighter on the hilltops, deeper in the hollows)
-      const greens = ['#9cc67a', '#7cab65', '#b6d38c', '#6e9f61', '#a8cc80', '#c7dc98', '#8fbd72', '#74a566'];
+      const greens = OKI ? ['#98d27a', '#76b766', '#b4de8e', '#69aa60', '#a6d884', '#c8e69c', '#8fc476', '#6eac64']
+        : ['#9cc67a', '#7cab65', '#b6d38c', '#6e9f61', '#a8cc80', '#c7dc98', '#8fbd72', '#74a566'];
       for (let i = 0; i < 300; i++) {
         const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 27.5;
         const x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -4314,7 +4444,8 @@
         const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 24.2;
         const x = Math.cos(a) * r, z = Math.sin(a) * r, X = px(x), Y = px(z);
         const len = (0.14 + rnd() * 0.2) * MPX, lean = (rnd() - 0.5) * len * 0.9;
-        g.strokeStyle = rnd() < 0.45 ? '#5c9154' : (rnd() < 0.7 ? '#a6cc80' : '#c4dc96');
+        g.strokeStyle = OKI ? (rnd() < 0.45 ? '#5f9e58' : (rnd() < 0.7 ? '#aade86' : '#cce69e'))
+          : (rnd() < 0.45 ? '#5c9154' : (rnd() < 0.7 ? '#a6cc80' : '#c4dc96'));
         g.globalAlpha = 0.14 + rnd() * 0.20; g.lineWidth = 0.9 + rnd() * 1.3;
         g.beginPath(); g.moveTo(X - lean * 0.3, Y); g.quadraticCurveTo(X, Y - len * 0.6, X + lean, Y - len); g.stroke();
       }
@@ -4328,9 +4459,9 @@
       gb.globalAlpha = 1;
 
       // beach ring: dry sand → wet sand → shallow underwater
-      ringFill(g, 24.0, 31.3, '#eedcb7');
-      ringFill(g, 29.0, 31.7, '#d3ba90');
-      ringFill(g, 31.0, 38.4, '#9c8e74');
+      ringFill(g, 24.0, 31.3, OKI ? '#faf3de' : '#eedcb7');
+      ringFill(g, 29.0, 31.7, OKI ? '#e8dcb8' : '#d3ba90');
+      ringFill(g, 31.0, 38.4, OKI ? '#3fdcc6' : '#9c8e74');
       ringFill(gb, 24.0, 31.3, '#8c8c8c');
       ringFill(gb, 29.0, 31.7, '#6a6a6a');
       ringFill(gb, 31.0, 38.4, '#555555');
@@ -4341,15 +4472,15 @@
       for (let i = 0; i < 190; i++) {
         const a = rnd() * Math.PI * 2;
         const r1 = 24.5 + (rnd() - 0.5) * 2.0;
-        blob(g, Math.cos(a) * r1, Math.sin(a) * r1, 0.8 + rnd() * 1.5, rnd() < 0.5 ? '#eedcb7' : '#e2cca1', 0.5);
+        blob(g, Math.cos(a) * r1, Math.sin(a) * r1, 0.8 + rnd() * 1.5, rnd() < 0.5 ? (OKI ? '#faf3de' : '#eedcb7') : (OKI ? '#efe4c2' : '#e2cca1'), 0.5);
         const r2 = 31.1 + (rnd() - 0.5) * 1.4;
-        blob(g, Math.cos(a) * r2, Math.sin(a) * r2, 0.6 + rnd() * 1.1, rnd() < 0.5 ? '#d3ba90' : '#bda57b', 0.45);
+        blob(g, Math.cos(a) * r2, Math.sin(a) * r2, 0.6 + rnd() * 1.1, rnd() < 0.5 ? (OKI ? '#e8dcb8' : '#d3ba90') : (OKI ? '#d4e6d0' : '#bda57b'), 0.45);
       }
       // sand washes & ripples
       for (let i = 0; i < 300; i++) {
         const a = rnd() * Math.PI * 2, r = 24.6 + rnd() * 6.2;
         const x = Math.cos(a) * r, z = Math.sin(a) * r;
-        blob(g, x, z, 1 + rnd() * 2.4, rnd() < 0.5 ? '#f6e8c8' : '#d9c294', 0.16 + rnd() * 0.14);
+        blob(g, x, z, 1 + rnd() * 2.4, rnd() < 0.5 ? (OKI ? '#fffaf0' : '#f6e8c8') : (OKI ? '#e6dab8' : '#d9c294'), 0.16 + rnd() * 0.14);
         if (rnd() < 0.5) blob(gb, x, z, 0.8 + rnd() * 1.4, rnd() < 0.5 ? '#9a9a9a' : '#696969', 0.16);
       }
       for (let i = 0; i < 90; i++) {
@@ -4359,7 +4490,7 @@
       }
 
       // sand paths (stamped organic edges)
-      const pathCols = ['#ead6a8', '#e2cb9a', '#f0deb4'];
+      const pathCols = OKI ? ['#f6ebc8', '#eedfb4', '#fbf2d4'] : ['#ead6a8', '#e2cb9a', '#f0deb4'];
       const stampPath = (ax, az, bx, bz) => {
         const L = Math.hypot(bx - ax, bz - az), steps = Math.max(2, Math.ceil(L / 0.20));
         for (let k = 0; k <= steps; k++) {
@@ -4376,7 +4507,7 @@
       // sandy apron along the pier tongue
       for (let k = 0; k < 150; k++) {
         const z = 16.5 + rnd() * 14.5, x = (rnd() - 0.5) * 4.0;
-        blob(g, x, z, 0.9 + rnd() * 0.9, rnd() < 0.5 ? '#e7d4a8' : '#dcc79a', 0.22);
+        blob(g, x, z, 0.9 + rnd() * 0.9, rnd() < 0.5 ? (OKI ? '#fbf4e2' : '#e7d4a8') : (OKI ? '#f0e4c2' : '#dcc79a'), 0.22);
       }
       // pebbles along paths and shore
       for (let i = 0; i < 560; i++) {
@@ -4396,13 +4527,13 @@
         const a = rnd() * Math.PI * 2, r = 4 + Math.sqrt(rnd()) * 19.5;
         const x = Math.cos(a) * r, z = Math.sin(a) * r;
         if (shPathDist(paths, x, z) < 1.7) continue;
-        g.fillStyle = ['#fff7d6', '#ffe3ea', '#fffdf4', '#ffe9a8', '#eadcff'][Math.floor(rnd() * 5)];
+        g.fillStyle = (OKI ? ['#fffbe8', '#ff9fc0', '#fffdf6', '#ffd24a', '#ffb066'] : ['#fff7d6', '#ffe3ea', '#fffdf4', '#ffe9a8', '#eadcff'])[Math.floor(rnd() * 5)];
         g.globalAlpha = 0.72; g.beginPath(); g.arc(px(x), px(z), 1 + rnd() * 1.4, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
       }
       // worn earth under the 4 activity spots
       for (const sp of (spots || [])) {
-        blob(g, sp.x, sp.z, 2.4, '#e6d2a4', 0.30);
-        blob(g, sp.x, sp.z, 1.35, '#d8c191', 0.26);
+        blob(g, sp.x, sp.z, 2.4, OKI ? '#f6ebc8' : '#e6d2a4', 0.30);
+        blob(g, sp.x, sp.z, 1.35, OKI ? '#ecdcb2' : '#d8c191', 0.26);
       }
 
       const tMap = new T.CanvasTexture(cMap), tBump = new T.CanvasTexture(cBump), tRough = new T.CanvasTexture(cRough);
@@ -4866,7 +4997,7 @@
 
     /* ---------- shore island factory ---------- */
     function buildShoreIsland(cfg) {
-      const def = { id: cfg.id, origin: cfg.origin, radius: 25.5, start: cfg.start, spots: [], spotMap: {}, birds: [], excl: [], props: cfg.props || [] };
+      const def = { id: cfg.id, origin: cfg.origin, radius: 25.5, start: cfg.start, spots: [], spotMap: {}, birds: [], excl: [], props: cfg.props || [], oki: !!cfg.oki };
       def.heightAt = makeShoreHeight(cfg.seed, cfg.bumps);
       const root = new T.Group(); root.position.set(cfg.origin[0], 0, cfg.origin[1]); root.visible = false;
       shoreRoot.add(root); def.root = root;
@@ -5038,6 +5169,158 @@
       },
     });
 
+    /* ---------- NAHA (나하항 · 2구간 출발 · 시콰사 주스 · 오키나와 소바 · 에메랄드 해변 · 등대 전망대) ---------- */
+    buildShoreIsland({
+      id: 'naha', origin: [7200, 0], seed: 4.3, oki: true,
+      bumps: [[-10, -5, 0.5, 6], [9, -6, 0.55, 6], [10, 7, 0.28, 5]],
+      paths: [[0, 23, 0, 9.5], [0, 9.5, 8.2, 6.2], [0, 9.5, -7.4, 6.4], [0, 9.5, -2.6, -3.4], [0, 9.5, 11.0, -2.4]],
+      start: { x: 0, z: 10.5, yaw: 0 },
+      spots: [
+        shSpot('water', 'water', '\ud83e\udd64', '시콰사 주스', '시콰사 주스 식수 보급', -7.4, 6.4),
+        shSpot('food', 'food', '\ud83c\udf5c', '오키나와 소바', '오키나와 소바 보급', 8.2, 6.2),
+        shSpot('heal', 'heal', '\ud83c\udfd6\ufe0f', '에메랄드 해변', '에메랄드 해변 힐링', -2.6, -3.4, { aimYaw: -2.0, aimPitch: 0.05 }),
+        shSpot('photo', 'photo', '\ud83d\udcf8', '등대 전망대', '등대 전망대 포토 스팟', 11.0, -2.4),
+      ],
+      props: [
+        { t: 'pier' },
+        { t: 'well', x: -7.4, z: 4.2, h: 2.05, rot: -0.35 },
+        { t: 'cottage', x: 8.4, z: 10.2, h: 4.2, face: [8.2, 6.2] },
+        { t: 'bench', x: -2.6, z: -3.4, face: [1.14, -1.84], h: 1.02 },
+        { t: 'lighthouse', x: 15.4, z: -9.8, h: 11.5, rot: 0.7 },
+        { t: 'palm', x: -11.5, z: 9.5, h: 7.2, rot: 0.4 },
+        { t: 'palm', x: -10.8, z: -6.5, h: 6.6, rot: 1.2 },
+        { t: 'palm', x: 13.4, z: -6.6, h: 6.9, rot: 2.1 },
+        { t: 'palm', x: -12.8, z: -1.2, h: 6.4, rot: 0.3 },
+        { t: 'palm', x: 6.6, z: -9.8, h: 6.8, rot: 1.7 },
+        { t: 'palm', x: 15.4, z: 6.8, h: 6.8, rot: 2.8 },
+        { t: 'palm', x: -5.6, z: 13.8, h: 7.4, rot: 1.1 },
+        { t: 'palm', x: 11.8, z: 12.6, h: 6.4, rot: 2.4 },
+        { t: 'palm', x: 1.5, z: -15.8, h: 7.2, rot: 0.8 },
+        { t: 'palm', x: -15.8, z: -9.8, h: 6.8, rot: 1.9 },
+        { t: 'palm', x: 15.6, z: 0.4, h: 6.0, rot: 0.2 },
+        { t: 'palm', x: -16.4, z: 4.2, h: 7.0, rot: 1.5 },
+        { t: 'palm', x: -6.8, z: -13.4, h: 6.6, rot: 2.6 },
+        { t: 'palm', x: 9.2, z: -13.6, h: 7.0, rot: 0.9 },
+        { t: 'shiba', x: 3.6, z: 9.9, h: 0.9, rot: 0.4 },
+        { t: 'wall', pts: [[-9.8, 10.8], [-10.9, 5.6], [-10.3, 0.8], [-8.9, -2.2]], h: 0.78 },
+      ],
+      decorate(def) {
+        const rocks = shRingRocks(def, 14.2, 42);
+        for (let i = 0; i < 9; i++) rocks.push({ x: 12.6 + i * 0.42, z: -4.6 - (i % 3) * 0.75, s: 0.95 + (i % 3) * 0.4 });
+        rocks.push({ x: 14.4, z: -3.4, s: 1.5 }, { x: 10.0, z: -5.4, s: 1.05 }, { x: 15.2, z: 6.2, s: 1.0 });
+        shRocks(def, rocks);
+        shOrangeCrate(def.root, 5.9, def.heightAt(5.9, 9.2), 9.2, 0.3);
+        shOrangeCrate(def.root, 11.2, def.heightAt(11.2, 9.2), 9.2, -0.35);
+        shFishTray(def.root, 7.1, def.heightAt(7.1, 8.0), 8.0, 1.1);
+        // distant green hills across the emerald bay
+        const hill = makeLand(90, 40, '#6fa87a', '#8fc29a', 4.4, true); hill.position.set(-120, -2.5, -175); def.root.add(hill);
+        const cay = makeLand(26, 6, '#f0e8d0', '#8fce94', 2.2); cay.position.set(-34, -1.2, -50); def.root.add(cay);
+        def.yacht = makeShoreYacht(22, 27, 0.5); def.root.add(def.yacht.g);
+        shAddGulls(def, 3, 0, -6, 20);
+      },
+    });
+
+    /* ---------- ZAMAMI (자마미섬 · 시콰사 소다 · 오키나와 소바 · 후루자마미 해변 · 전망대) ---------- */
+    buildShoreIsland({
+      id: 'zamami', origin: [8200, 0], seed: 5.6, oki: true,
+      bumps: [[9, -5, 0.5, 6], [-9, 5, 0.42, 5], [-7, -6, 0.32, 4]],
+      paths: [[0, 23, 0, 9.5], [0, 9.5, -8.1, 6.0], [0, 9.5, 7.8, 6.2], [0, 9.5, -3.0, -3.5], [0, 9.5, 11.2, -2.5]],
+      start: { x: 0, z: 10.5, yaw: 0 },
+      spots: [
+        shSpot('water', 'water', '\ud83e\udd64', '시콰사 소다', '시콰사 소다 식수 보급', 7.8, 6.2),
+        shSpot('food', 'food', '\ud83c\udf5c', '오키나와 소바', '오키나와 소바 보급', -8.1, 6.0),
+        shSpot('heal', 'heal', '\ud83c\udfd6\ufe0f', '후루자마미 해변', '후루자마미 해변 힐링', -3.0, -3.5, { aimYaw: -0.01, aimPitch: 0.12 }),
+        shSpot('photo', 'photo', '\ud83d\udcf8', '전망대 포토', '전망대 포토 스팟', 11.2, -2.5),
+      ],
+      props: [
+        { t: 'pier' },
+        { t: 'well', x: 7.8, z: 3.9, h: 2.05, rot: 0.5 },
+        { t: 'cottage', x: -10.4, z: 3.0, h: 4.2, face: [-8.1, 6.0] },
+        { t: 'bench', x: -3.0, z: -3.5, face: [-3.05, -8.5], h: 1.02 },
+        { t: 'lighthouse', x: 15.6, z: -9.8, h: 11.5, rot: 0.7 },
+        { t: 'palm', x: -12.4, z: 9.6, h: 7.0, rot: 0.5 },
+        { t: 'palm', x: 12.6, z: 8.6, h: 6.8, rot: 2.3 },
+        { t: 'palm', x: -11.2, z: -4.6, h: 7.2, rot: 1.4 },
+        { t: 'palm', x: 7.6, z: 12.8, h: 6.6, rot: 0.9 },
+        { t: 'palm', x: -4.6, z: 14.2, h: 6.8, rot: 2.8 },
+        { t: 'palm', x: 14.6, z: 13.4, h: 6.2, rot: 1.8 },
+        { t: 'palm', x: 5.2, z: -11.8, h: 7.0, rot: 0.2 },
+        { t: 'palm', x: -12.6, z: -10.4, h: 6.6, rot: 0.4 },
+        { t: 'palm', x: -7.2, z: -12.8, h: 7.0, rot: 1.9 },
+        { t: 'palm', x: 18.0, z: -5.4, h: 6.4, rot: 2.5 },
+        { t: 'palm', x: 2.4, z: -14.2, h: 6.8, rot: 0.9 },
+        { t: 'palm', x: -15.6, z: -6.6, h: 6.4, rot: 1.2 },
+        { t: 'palm', x: -16.2, z: 2.6, h: 6.8, rot: 2.2 },
+        { t: 'palm', x: 10.2, z: -8.4, h: 7.2, rot: 1.1 },
+        { t: 'palm', x: -9.4, z: 12.8, h: 6.4, rot: 0.7 },
+        { t: 'shiba', x: 3.2, z: 9.6, h: 0.9, rot: 0.7 },
+      ],
+      decorate(def) {
+        const ilchul = makeLand(30, 22, '#6aa85c', '#3d8262', 3.3); ilchul.position.set(-12, -1.4, -135); def.root.add(ilchul);
+        const skirt = makeLand(40, 3, '#f4ecd6', '#7fc490', 3.3); skirt.position.set(-12, -1.4, -135); def.root.add(skirt);
+        const ore = makeLand(26, 10, '#76ad68', '#55926c', 6.3); ore.position.set(26, -1.4, -34); def.root.add(ore);
+        const rocks = shRingRocks(def, 15.7, 42, [Math.atan2(-1, 0.6)]);
+        for (let i = 0; i < 8; i++) rocks.push({ x: 12.8 + i * 0.4, z: -4.9 - (i % 3) * 0.7, s: 0.9 + (i % 3) * 0.38 });
+        rocks.push({ x: 14.6, z: -4.1, s: 1.4 }, { x: 10.2, z: -5.6, s: 1.05 });
+        shRocks(def, rocks);
+        shFishTray(def.root, -7.0, def.heightAt(-7.0, 4.4), 4.4, 0.55);
+        shOrangeCrate(def.root, -5.2, def.heightAt(-5.2, 4.6), 4.6, -0.25);
+        def.yacht = makeShoreYacht(-20, 29, -0.55); def.root.add(def.yacht.g);
+        shAddGulls(def, 4, 0, -22, 22);
+      },
+    });
+
+    /* ---------- ISHIGAKI (이시가키섬 · 2구간 최종 목적지 · 시콰사 주스 · 이시가키 소바 · 에메랄드 해변 · 등대 전망대) ---------- */
+    buildShoreIsland({
+      id: 'ishigaki', origin: [9200, 0], seed: 6.8, oki: true,
+      bumps: [[-10, -4, 0.5, 6], [10, -4, 0.45, 5], [-10, 6, 0.35, 5]],
+      paths: [[0, 23, 0, 9.5], [0, 9.5, -8.4, 5.2], [0, 9.5, 8.8, 2.5], [0, 9.5, 0, -3.2], [0, 9.5, 9.8, -4.2]],
+      start: { x: 0, z: 10.5, yaw: 0 },
+      spots: [
+        shSpot('water', 'water', '\ud83e\udd64', '시콰사 주스', '시콰사 주스 식수 보급', 8.8, 2.5),
+        shSpot('food', 'food', '\ud83c\udf5c', '이시가키 소바', '이시가키 소바 보급', -8.4, 5.2),
+        shSpot('heal', 'heal', '\ud83c\udfd6\ufe0f', '에메랄드 해변', '에메랄드 해변 힐링', 0, -3.0, { aimYaw: -0.08, aimPitch: 0.12 }),
+        shSpot('photo', 'photo', '\ud83d\udcf8', '등대 전망대', '등대 전망대 포토 스팟', 9.8, -4.2),
+      ],
+      props: [
+        { t: 'pier' },
+        { t: 'well', x: 8.8, z: 0.8, h: 2.05, rot: -0.7 },
+        { t: 'cottage', x: -10.2, z: 2.4, h: 4.2, face: [-8.4, 5.2] },
+        { t: 'bench', x: 0, z: -3.0, face: [0, -7.2], h: 1.02 },
+        { t: 'bench', x: -2.2, z: -5.0, face: [0, -7.2], h: 1.02 },
+        { t: 'bench', x: 2.2, z: -4.9, face: [0, -7.2], h: 1.02 },
+        { t: 'lighthouse', x: 15.0, z: -9.5, h: 12.0, rot: 0.5 },
+        { t: 'palm', x: -11.8, z: -6.0, h: 6.8, rot: 0.4 },
+        { t: 'palm', x: -9.0, z: -11.2, h: 7.2, rot: 1.3 },
+        { t: 'palm', x: 8.6, z: -12.8, h: 7.0, rot: 2.0 },
+        { t: 'palm', x: -14.6, z: 6.0, h: 6.4, rot: 1.9 },
+        { t: 'palm', x: 14.8, z: 6.6, h: 6.6, rot: 2.6 },
+        { t: 'palm', x: 5.0, z: 11.8, h: 6.4, rot: 0.3 },
+        { t: 'palm', x: -4.6, z: 14.6, h: 6.6, rot: 2.9 },
+        { t: 'palm', x: -12.8, z: 11.4, h: 6.8, rot: 0.6 },
+        { t: 'palm', x: 12.8, z: 11.2, h: 6.6, rot: 2.2 },
+        { t: 'palm', x: -15.4, z: 0.4, h: 7.0, rot: 1.0 },
+        { t: 'palm', x: 15.8, z: 12.2, h: 6.2, rot: 0.5 },
+        { t: 'palm', x: -6.4, z: -14.4, h: 7.0, rot: 1.6 },
+        { t: 'palm', x: 3.0, z: -15.2, h: 6.6, rot: 2.4 },
+        { t: 'shiba', x: 3.4, z: 9.8, h: 0.9, rot: 0.4 },
+        { t: 'wall', pts: [[-5.8, -8.6], [-1.8, -9.4], [1.8, -9.4], [5.8, -8.6]], h: 0.74 },
+      ],
+      decorate(def) {
+        const c1 = makeLand(18, 14, '#5aa064', '#3d8460', 8.1); c1.position.set(-25, -2.2, -20); def.root.add(c1);
+        const c2 = makeLand(16, 12, '#5ea462', '#3d8460', 9.4); c2.position.set(24, -2.2, -21); def.root.add(c2);
+        const c3 = makeLand(12, 8, '#5fa062', '#428a64', 10.2); c3.position.set(-29, -1.8, 4); def.root.add(c3);
+        const rocks = shRingRocks(def, 16.9, 40);
+        for (let i = 0; i < 8; i++) rocks.push({ x: 11.2 + i * 0.42, z: -6.0 - (i % 3) * 0.7, s: 0.9 + (i % 3) * 0.36 });
+        rocks.push({ x: 13.4, z: -5.4, s: 1.35 }, { x: 8.8, z: -6.6, s: 1.0 });
+        shRocks(def, rocks);
+        shFishTray(def.root, -7.0, def.heightAt(-7.0, 4.2), 4.2, 0.5);
+        shOrangeCrate(def.root, -5.0, def.heightAt(-5.0, 4.2), 4.2, -0.2);
+        def.yacht = makeShoreYacht(-20, 30, -0.5); def.root.add(def.yacht.g);
+        shAddGulls(def, 3, 0, -6, 20);
+      },
+    });
+
     /* ---------- shore particle pool (water drops · sparkles · embers) ---------- */
     const shPool = (() => {
       const N = 220;
@@ -5197,9 +5480,26 @@
 
     function setPalette(name, instant, boost) {
       if (!PAL[name]) return;
-      tgt = buildPal(name); palName = name; palBoost = boost || 1;
-      if (instant) { const n = buildPal(name); for (const k in cur) { if (cur[k] && cur[k].copy) cur[k].copy(n[k]); else cur[k] = n[k]; } }
+      const key = (resolveRegion() === 'okinawa' && PAL[name + 'Oki']) ? name + 'Oki' : name;
+      tgt = buildPal(key); palName = name; palBoost = boost || 1;
+      if (instant) { const n = buildPal(key); for (const k in cur) { if (cur[k] && cur[k].copy) cur[k].copy(n[k]); else cur[k] = n[k]; } }
     }
+    // Region switch (2구간 오키나와 ↔ 1구간 제주): island sets, shoal highlight, coral-sand tint & emerald palette.
+    function applyWorldRegion(r) {
+      const oki = r === 'okinawa';
+      islandGroup.visible = !oki;
+      okiGroup.visible = oki;
+      const ports = oki ? OKINAWA_PORTS : PORTS;
+      for (let i = 0; i < 3; i++) { const p = ports[i]; if (oceanUni.uIslands.value[i]) oceanUni.uIslands.value[i].set(p.x, p.z, p.R, i * 2.1); }
+      if (uwRegionTint) {
+        // Okinawa: bright coral sand + sunnier caustics underwater
+        uwRegionTint.sandMat.color.set(oki ? '#fff7ea' : '#ffffff'); uwRegionTint.sandMat.needsUpdate = true;
+        uwRegionTint.coralMat.emissiveIntensity = oki ? 0.34 : 0.2;
+        uwRegionTint.sandUni.uCaustCol.value.set(oki ? '#eafff4' : '#e9f7e8');
+      }
+      if (PAL[palName]) setPalette(palName, false, 2.4);
+    }
+    worldRegionHook = applyWorldRegion;
     function setCamMode(mode, dur) {
       if (mode === camMode) return;
       camBlend.active = true; camBlend.t = 0; camBlend.dur = dur || 0.9;
@@ -5588,7 +5888,7 @@
 
   window.YW = {
     create: createWorld,
-    PORTS, REEFS, WAVES, PAL, dirFromAzEl,
+    PORTS, REEFS, OKINAWA_PORTS, OKINAWA_REEFS, REGION_PORTS, REGION_REEFS, REGION_BOUND, WAVES, PAL, dirFromAzEl,
     REGION_SEASON_SPECIES, SEASONS, SEASON_KO, seasonFromMonth, autoSeason,
     getSeason: resolveSeason, getRegion: resolveRegion,
     setSeason: window.YW_SET_SEASON, setRegion: window.YW_SET_REGION,

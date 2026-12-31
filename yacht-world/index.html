@@ -6,7 +6,7 @@
   <title>요트로 세계여행 · 3D</title>
   <meta name="description" content="제주항에서 성산포, 추자도까지 — 360° 1인칭 3D 요트 항해, 낚시, 수영, 밤바다 힐링">
   <meta name="theme-color" content="#0e3b46">
-  <link rel="stylesheet" href="styles.css?v=20261230-9">
+  <link rel="stylesheet" href="styles.css?v=20261231-10">
 </head>
 <body>
 <div class="page">
@@ -375,10 +375,10 @@
     <!-- ============ TITLE SHEET ============ -->
     <div class="title-sheet" id="sheetTitle">
       <div class="title-copy">
-        <div class="eyebrow">제주항 · 첫 출항 · 1인칭 3D 항해</div>
+        <div class="eyebrow" id="titleEyebrow">제주항 · 첫 출항 · 1인칭 3D 항해</div>
         <h1>요트로 세계여행</h1>
         <p class="lede">돛을 올리고, 360° 바다로 나가 볼까요</p>
-        <div class="route-line" aria-hidden="true"><span>제주항</span><i></i><span>성산포</span><i></i><span>추자도</span></div>
+        <div class="route-line" id="titleRoute" aria-hidden="true"><span>제주항</span><i></i><span>성산포</span><i></i><span>추자도</span></div>
         <div class="title-actions">
           <button class="cta" id="btnStart" type="button">출항하기</button>
           <button class="cta ghost" id="btnContinue" type="button" hidden>이어서 하기<small> · 이 기기에 저장</small></button>
@@ -410,10 +410,12 @@
     <div class="sheet center" id="sheetVictory" hidden>
       <div class="card arrival-card">
         <div class="stamp" id="victoryStamp"><span>추자도</span><small>완주 도장</small></div>
-        <div class="eyebrow">1단계 완주</div>
-        <h2 class="sheet-h">🎉 추자도 도착!</h2>
-        <p class="lede">제주항 → 성산포 → 추자도, 42해리를 1인칭으로 항해했습니다.</p>
+        <div class="eyebrow" id="victoryEyebrow">1구간 완주</div>
+        <h2 class="sheet-h" id="victoryTitle">🎉 추자도 도착!</h2>
+        <p class="lede" id="victoryLede">제주항 → 성산포 → 추자도, 42해리를 1인칭으로 항해했습니다.</p>
         <div class="stats" id="victoryStats"></div>
+        <p class="victory-next-note" id="victoryNextNote"></p>
+        <button class="cta emerald" id="btnVictoryOki" type="button">🌺 2구간 · 오키나와 출항</button>
         <button class="cta" id="btnSailAgain" type="button">다시 항해하기</button>
         <button class="cta ghost" id="btnVictoryLand" type="button">🏝️ 추자도 다시 내리기</button>
         <button class="cta ghost" id="btnVictoryMap" type="button">항해 지도 보기</button>
@@ -467,6 +469,10 @@
           <button class="tab" data-tab="map" type="button" role="tab">🗺️ 지도</button>
         </div>
         <div class="tab-panel" id="tabCodex">
+          <div class="codex-filter" id="codexFilter" role="tablist" aria-label="지역별 도감">
+            <button class="cf-chip" data-region="jeju" type="button" role="tab" aria-selected="true">🏝️ 제주 <small>0/12종</small></button>
+            <button class="cf-chip" data-region="okinawa" type="button" role="tab" aria-selected="false">🌺 오키나와 <small>0/6종</small></button>
+          </div>
           <div class="codex-grid" id="codexGrid"></div>
           <div class="special-wrap">
             <div class="special-head">✨ 특별한 조우 <span id="specialCount">(0/3)</span></div>
@@ -478,6 +484,11 @@
           <ol class="journal-list" id="journalList"></ol>
         </div>
         <div class="tab-panel" id="tabMap" hidden>
+          <div class="region-switch" id="regionSwitch" aria-label="구간 이동">
+            <span class="rs-label">구간 바로가기</span>
+            <button class="rs-btn" data-region="jeju" type="button" aria-pressed="true">🏝️ 1구간 제주</button>
+            <button class="rs-btn emerald" data-region="okinawa" type="button" aria-pressed="false">🌺 2구간 · 오키나와 출항</button>
+          </div>
           <div class="map-wrap" id="mapSvg"></div>
           <div class="map-stats" id="mapStats"></div>
           <div class="stamp-list" id="stampList"></div>
@@ -492,7 +503,7 @@
 
 <script src="vendor/three.min.js?v=20261229-2"></script>
 <script src="vendor/GLTFLoader.js?v=20261229-2"></script>
-<script src="world.js?v=20261230-9"></script>
-<script src="app.js?v=20261230-9"></script>
+<script src="world.js?v=20261231-10"></script>
+<script src="app.js?v=20261231-10"></script>
 </body>
 </html>

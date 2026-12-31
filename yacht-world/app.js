@@ -21,17 +21,39 @@
 
   /* ---------------------------------------------------------------- data */
   const YW = window.YW;
-  const PORTS = YW.PORTS;
-  const REEFS = YW.REEFS;
-  PORTS[0].note = '첫 출항 · 제주 바람을 맞으며';
-  PORTS[1].note = '일출봉 아래 하얀 등대에 닻을 내렸다';
-  PORTS[2].note = '여울과 바위 절벽의 섬 — 42해리 완주!';
+  const PORT_SETS = { jeju: YW.PORTS, okinawa: YW.OKINAWA_PORTS };
+  const REEF_SETS = { jeju: YW.REEFS, okinawa: YW.OKINAWA_REEFS };
+  const PORTS = YW.PORTS.slice();       // active region ports (contents swapped on region switch)
+  const REEFS = YW.REEFS.slice();
+  YW.PORTS[0].note = '첫 출항 · 제주 바람을 맞으며';
+  YW.PORTS[1].note = '일출봉 아래 하얀 등대에 닻을 내렸다';
+  YW.PORTS[2].note = '여울과 바위 절벽의 섬 — 42해리 완주!';
+  YW.OKINAWA_PORTS[0].note = '2구간 출항 · 에메랄드 산호 바다';
+  YW.OKINAWA_PORTS[1].note = '산호초와 야자수 그늘의 작은 섬';
+  YW.OKINAWA_PORTS[2].note = '에메랄드빛 마지막 섬 — 2구간 완주!';
+  const REGION_NAME = { jeju: '제주', okinawa: '오키나와' };
+  const STAGE_NO = { jeju: 1, okinawa: 2 };
+  const STAGE_ROUTE = { jeju: '제주항 → 성산포 → 추자도', okinawa: '나하항 → 자마미섬 → 이시가키섬' };
+  const REGION_TITLE = { jeju: { x: 120, z: 30, heading: 262 }, okinawa: { x: 20565, z: 555, heading: 255 } };
+  const REGION_START = { jeju: { x: 120, z: 30, heading: 102 }, okinawa: { x: 20565, z: 555, heading: 274 } };
+  const REGION_DAY0 = { jeju: 0, okinawa: 2 };
+  const OKI_FISH = [
+    { id: 'mahima', region: 'okinawa', name: '만새기', rarity: 2, habitat: '나하 앞바다', kind: 'oval', body: '#2fb8a8', belly: '#ffe27a', fin: '#1a8a8e', pattern: 'mahima', note: '에메랄드빛 몸에 노란 줄무늬, 바다의 마히마히' },
+    { id: 'butterfly', region: 'okinawa', name: '노랑나비고기', rarity: 1, habitat: '자마미 산호초', kind: 'round', body: '#ffd23e', belly: '#fff7cc', fin: '#ffb020', pattern: 'butterfly', note: '산호초 사이를 나비처럼 나는 노란 친구' },
+    { id: 'cowfish', region: 'okinawa', name: '거북복', rarity: 2, habitat: '이시가키 산호초', kind: 'oval', body: '#f0c83a', belly: '#fff2c0', fin: '#b98a1e', pattern: 'box', note: '단단한 상자 몸통에 뿔 두 개, 동그란 눈이 귀여워요' },
+    { id: 'akamachi', region: 'okinawa', name: '빨간도미', rarity: 2, habitat: '자마미 여울', kind: 'oval', body: '#e8453e', belly: '#ffd0b0', fin: '#b82e2e', pattern: 'spot', note: '오키나와 사람들이 아끼는 새빨간 명품 도미' },
+    { id: 'marlin', region: 'okinawa', name: '청새치', rarity: 3, habitat: '이시가키 앞바다', kind: 'marlin', body: '#2a5fa8', belly: '#dfeaf8', fin: '#153f7a', pattern: 'sheen', note: '긴 창처럼 생긴 주둥이, 파도 위로 솟는 바다의 왕' },
+    { id: 'clownfish', region: 'okinawa', name: '흰동가리', rarity: 1, habitat: '자마미 산호초', kind: 'oval', body: '#ff7a2e', belly: '#ffd0a0', fin: '#ff5a1a', pattern: 'clown', note: '주황 몸에 하얀 줄무늬 — 말미잘 곁의 작은 친구' },
+  ];
 
   const ISLAND_KINDS = ['water', 'food', 'heal', 'photo'];
   const ISLAND_THEME = {
     jeju: { pal: 'sunset', cine: '🌅 노을 멍때리기…', cineShort: '🌅 해안 노을 벤치', healName: '노을 명상', healToast: '🌅 노을 벤치에서 바다를 바라보며 힐링 😌 -30' },
     seongsan: { pal: 'dawn', cine: '🌅 성산일출봉 새벽을 바라보며…', cineShort: '🌅 일출 벤치 새벽', healName: '일출 명상', healToast: '🌅 성산일출봉을 바라보며 힐링 😌 -30' },
     chuja: { pal: 'sunset', cine: '🔥 모닥불 타닥타닥 · 별밤이 내려와요…', cineShort: '🔥 모닥불 별밤', healName: '모닥불 힐링', healToast: '🔥 모닥불과 별밤 속 힐링 😌 -30' },
+    naha: { pal: 'day', cine: '🏖️ 에메랄드 해변 파도 소리…', cineShort: '🏖️ 에메랄드 해변', healName: '에메랄드 해변 힐링', healToast: '🏖️ 에메랄드 해변에서 힐링 😌 -30' },
+    zamami: { pal: 'day', cine: '🏖️ 후루자마미 해변 파도 소리…', cineShort: '🏖️ 후루자마미 해변', healName: '후루자마미 해변 힐링', healToast: '🏖️ 후루자마미 해변에서 힐링 😌 -30' },
+    ishigaki: { pal: 'day', cine: '🏖️ 에메랄드 해변 노을빛 산책…', cineShort: '🏖️ 에메랄드 해변', healName: '에메랄드 해변 힐링', healToast: '🏖️ 에메랄드 해변에서 힐링 😌 -30' },
   };
   // 수직 5단 기어 레버(위 → 아래): +2 전진 빠름 · +1 전진 보통 · 0 정지 · -1 후진 보통 · -2 후진 빠름
   const GEAR_MIN = -2, GEAR_MAX = 2;
@@ -55,6 +77,8 @@
     { id: 'dolphin', name: '남방큰돌고래', rarity: 3, habitat: '제주 남쪽', kind: 'dolphin', body: '#7e97b8', belly: '#eef3fa', fin: '#5a7292', pattern: 'none', note: '배 옆을 함께 달리는 남방큰돌고래' },
     { id: 'geumbari', name: '황금 다금바리', rarity: 3, habitat: '추자도 여울', kind: 'oval', body: '#f5c33b', belly: '#fff1c2', fin: '#d79a1c', pattern: 'gold', note: '추자도 여울의 황금빛 다금바리' },
   ];
+  for (const f of FISH) f.region = f.region || 'jeju';
+  FISH.push(...OKI_FISH);
   const FISH_BY_ID = Object.fromEntries(FISH.map(f => [f.id, f]));
   const RARITY_LABEL = { 1: '흔함', 2: '보기 드묾', 3: '아주 드묾' };
   const RARITY_WEIGHT = { 1: 6, 2: 2.6, 3: 1.05 };
@@ -66,18 +90,25 @@
   ];
   const SPECIAL_BY_ID = Object.fromEntries(SPECIALS.map(s => [s.id, s]));
 
-  const LEGS = [
-    { from: 'jeju', to: 'seongsan', nm: 18, bearing: 102, spot: '산호초 낚시터 · 제주 앞바다', boosts: ['제주', '성산포'] },
-    { from: 'seongsan', to: 'chuja', nm: 24, bearing: 338, spot: '여울 낚시터 · 추자도', boosts: ['추자도'] },
-  ];
+  const LEGS_BY_REGION = {
+    jeju: [
+      { from: 'jeju', to: 'seongsan', nm: 18, bearing: 102, spot: '산호초 낚시터 · 제주 앞바다', boosts: ['제주', '성산포'] },
+      { from: 'seongsan', to: 'chuja', nm: 24, bearing: 338, spot: '여울 낚시터 · 추자도', boosts: ['추자도'] },
+    ],
+    okinawa: [
+      { from: 'naha', to: 'zamami', nm: 18, bearing: 278, spot: '산호초 낚시터 · 나하 앞바다', boosts: ['나하', '자마미'] },
+      { from: 'zamami', to: 'ishigaki', nm: 28, bearing: 235, spot: '에메랄드 산호초 · 이시가키 앞바다', boosts: ['이시가키'] },
+    ],
+  };
+  const LEGS = LEGS_BY_REGION.jeju.slice();
   const MILK_RUN = [
-    { no: 1, name: '제주 앞바다', sub: '제주항→성산포→추자도', here: true },
-    { no: 2, name: '대한해협', sub: '추자도→쓰시마' },
-    { no: 3, name: '동중국해', sub: '쓰시마→오키나와' },
-    { no: 4, name: '타이완 해협', sub: '오키나와→타이베이' },
-    { no: 5, name: '남중국해', sub: '타이베이→다낭' },
-    { no: 6, name: '말라카 해협', sub: '다낭→싱가포르' },
-    { no: 7, name: '인도양', sub: '싱가포르→스리랑카' },
+    { no: 1, name: '제주 앞바다', sub: '제주항→성산포→추자도' },
+    { no: 2, name: '오키나와 산호 바다', sub: '나하항→자마미섬→이시가키섬' },
+    { no: 3, name: '타이완 해협', sub: '이시가키→타이베이' },
+    { no: 4, name: '남중국해', sub: '타이베이→다낭' },
+    { no: 5, name: '말라카 해협', sub: '다낭→싱가포르' },
+    { no: 6, name: '인도양', sub: '싱가포르→스리랑카' },
+    { no: 7, name: '아라비아해', sub: '스리랑카→두바이' },
   ];
   const RECIPES = [
     { id: 'mauguk', name: '🍲 옥돔 미역국', desc: '잡은 물고기 1마리 · 🐟 식량 -8 · 💧 +2', fish: 1, food: 8, stress: 24, water: 2 },
@@ -104,6 +135,8 @@
   ];
 
   const STORE_KEY = 'yachtWorld3D_v1';
+  const OKI_KEY = 'yachtWorld3D_oki_v1';
+  const keyFor = (region) => region === 'okinawa' ? OKI_KEY : STORE_KEY;
   const TIME_UNITS_PER_KT = 2.25;       // 1kt -> units/s (TIME_SCALE 180, 1nm = 45 units)
   const NM_UNITS = 45;
   const TITLE = { x: 120, z: 30, heading: 262 };
@@ -146,10 +179,12 @@
   const throttleEl = $('#throttle'), thrGrip = $('#thrGrip'), thrBase = $('#thrBase'), thrPanel = $('#thrPanel'), thrRows = $('#thrRows');
   const evChoices = $('#evChoices');
   const btnArriveLand = $('#btnArriveLand'), btnArriveVictory = $('#btnArriveVictory'), btnVictoryLand = $('#btnVictoryLand');
+  const victoryEyebrow = $('#victoryEyebrow'), victoryTitle = $('#victoryTitle'), victoryLede = $('#victoryLede'), btnVictoryOki = $('#btnVictoryOki'), victoryNextNote = $('#victoryNextNote');
+  const regionSwitch = $('#regionSwitch'), codexFilter = $('#codexFilter'), titleEyebrow = $('#titleEyebrow'), titleRoute = $('#titleRoute');
 
   /* ---------------------------------------------------------------- state */
   const S = {
-    started: false, phase: 'title',
+    started: false, phase: 'title', region: 'jeju',
     x: TITLE.x, z: TITLE.z, heading: TITLE.heading,
     speed: 0, throttle: 0, anchor: false, sailOpen: true, rudder: 0,
     dayIdx: 0,
@@ -169,7 +204,7 @@
     coast: null, coastOpen: false,
     wake: [], wakeAcc: 0, wakeOut: [],
     shake: 0, impactCd: 0, reefWarnT: 0,
-    modalOpen: false, lifeOpen: false, bigTab: 'codex',
+    modalOpen: false, lifeOpen: false, bigTab: 'codex', codexRegion: null,
     lookDrag: null, wheelDragging: false, wheelMode: null, wheelCx: 0, wheelCy: 0, wheelPrevAng: 0, wheelX0: 0, wheelR0: 0, keys: { left: false, right: false },
     recenter: false, doubleTap: 0,
     hintTimer: 0, saveTimer: 0, hudAcc: 0, mapAcc: 0, trackAcc: 0,
@@ -209,26 +244,28 @@
   function save() {
     try {
       const data = {
-        v: 1, started: S.started, x: +S.x.toFixed(1), z: +S.z.toFixed(1), heading: +S.heading.toFixed(1),
+        v: 1, region: S.region, started: S.started, x: +S.x.toFixed(1), z: +S.z.toFixed(1), heading: +S.heading.toFixed(1),
         sailOpen: S.sailOpen, water: +S.water.toFixed(1), food: +S.food.toFixed(1), stress: +S.stress.toFixed(1),
         dayIdx: S.dayIdx, friends: S.friends, specials: S.specials, visited: S.visited, visitOrder: S.visitOrder,
         fishStock: S.fishStock, track: S.track.slice(-320), logs: S.logs.slice(-70), catches: S.catches, attempts: S.attempts,
         swims: S.swims, cooked: S.cooked, photos: S.photos, clock: +S.clock.toFixed(1), distanceNm: +S.distanceNm.toFixed(2),
         muted: S.muted, islandDone: S.islandDone, hints: S.hints, savedAt: Date.now(),
       };
-      localStorage.setItem(STORE_KEY, JSON.stringify(data));
+      localStorage.setItem(keyFor(S.region), JSON.stringify(data));
+      saveCodex();
     } catch (e) { /* storage may be unavailable or full */ }
   }
-  function readSave() {
+  function readSave(region) {
     try {
-      const raw = localStorage.getItem(STORE_KEY);
+      const raw = localStorage.getItem(keyFor(region || S.region));
       if (!raw) return null;
       const d = JSON.parse(raw);
       if (!d || d.v !== 1 || !d.started) return null;
       return d;
     } catch (e) { return null; }
   }
-  function applySaved(d) {
+  function applySaved(d, region) {
+    if (region) S.region = region;
     S.started = true;
     S.x = +d.x || START.x; S.z = +d.z || START.z; S.heading = +d.heading || START.heading;
     S.sailOpen = d.sailOpen !== false;
@@ -245,6 +282,50 @@
     S.hints = (d.hints && typeof d.hints === 'object') ? d.hints : {};
     S.clock = +d.clock || (17 * 60 + 20); S.distanceNm = +d.distanceNm || 0; S.muted = !!d.muted;
     S.speed = 0; S.throttle = 0; S.gear = 0; S.anchor = false; S.rudder = 0; S.lookYaw = 0; S.lookPitch = 0;
+  }
+  const CODEX_KEY = 'yachtWorld3D_codex_v1';
+  function readCodex() { try { const raw = localStorage.getItem(CODEX_KEY); const d = raw ? JSON.parse(raw) : null; return (d && typeof d === 'object') ? d : null; } catch (e) { return null; } }
+  function saveCodex() { try { localStorage.setItem(CODEX_KEY, JSON.stringify({ friends: S.friends, specials: S.specials })); } catch (e) { /* ignore */ } }
+  function mergeCodex() {
+    const c = readCodex(); if (!c) return;
+    for (const k in (c.friends || {})) S.friends[k] = Math.max(S.friends[k] || 0, c.friends[k] | 0);
+    for (const k in (c.specials || {})) S.specials[k] = S.specials[k] || c.specials[k];
+  }
+
+  /* ---------------------------------------------------------------- region (2구간 · 오키나와 ↔ 1구간 · 제주) */
+  function applyRegionChrome() {
+    const r = S.region, stg = STAGE_NO[r];
+    if (titleEyebrow) titleEyebrow.textContent = r === 'okinawa' ? '오키나와 · 2구간 출항 · 1인칭 3D 항해' : '제주항 · 첫 출항 · 1인칭 3D 항해';
+    if (titleRoute) titleRoute.innerHTML = r === 'okinawa' ? '<span>나하항</span><i></i><span>자마미섬</span><i></i><span>이시가키섬</span>' : '<span>제주항</span><i></i><span>성산포</span><i></i><span>추자도</span>';
+    if (btnVictoryReport) btnVictoryReport.textContent = `🎉 ${stg}구간 완주 보기`;
+    if (btnArriveVictory) btnArriveVictory.textContent = `🎉 ${stg}구간 완주 보기`;
+    if (regionSwitch) {
+      regionSwitch.querySelectorAll('.rs-btn').forEach(b => {
+        const on = b.dataset.region === r;
+        b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+      });
+    }
+    if (document.body) document.body.dataset.region = r;
+  }
+  function applyRegionBindings(region) {
+    S.region = region;
+    PORTS.splice(0, PORTS.length, ...PORT_SETS[region]);
+    REEFS.splice(0, REEFS.length, ...REEF_SETS[region]);
+    LEGS.splice(0, LEGS.length, ...LEGS_BY_REGION[region]);
+    if (YW.setRegion) YW.setRegion(region);
+    if (W && W.setIslandActive) W.setIslandActive(null);
+    applyRegionChrome();
+  }
+  function resetRegionState(region) {
+    const t = REGION_TITLE[region];
+    S.started = false;
+    S.x = t.x; S.z = t.z; S.heading = t.heading; S.speed = 0; S.throttle = 0; S.gear = 0; S.rudder = 0; S.anchor = false; S.sailOpen = true;
+    S.dayIdx = REGION_DAY0[region]; S.clock = region === 'okinawa' ? 10 * 60 + 30 : 17 * 60 + 20;
+    S.water = 82; S.food = 64; S.stress = 34; S.lookYaw = 0; S.lookPitch = 0;
+    S.visited = {}; S.visitOrder = 0; S.track = [[t.x, t.z]]; S.distanceNm = 0;
+    S.islandDone = {}; S.fishStock = 0;
+    S.catches = 0; S.attempts = 0; S.swims = 0; S.cooked = 0; S.photos = 0;
+    S.logs = []; S.hints = {};
   }
 
   /* ---------------------------------------------------------------- audio */
@@ -442,6 +523,18 @@
         <path d="M55.5 20.6 q2.5 1.4 4.2 -0.6" fill="none" stroke="#1c2a32" stroke-width="1" stroke-linecap="round" opacity=".7"/>
       </svg>`;
     }
+    if (f.kind === 'marlin') {
+      return `${open}
+        <path d="M9 31 C4 27 2 21 2.5 14 C6 19 9 22 13 25 C10 21 9.5 16 10.5 11 C14 18 16 26 9 31 Z" fill="${fi}"/>
+        <path d="M22 9.5 Q30 0.5 41 8.5 Q32 7.4 24 12 Z" fill="${fi}"/>
+        <path d="M8 29 C13 17 26 8.5 41 9.5 C50 10.2 55 14 57.5 19.2 L57.5 22 C55 15.8 50 12.8 42 12.8 C28 12.8 17 22 8 29 Z" fill="${b}"/>
+        <path d="M20 26 C28 20.5 37 17.5 46 17 C40 22 29 27.5 20 26 Z" fill="${be}" opacity=".9"/>
+        <path d="M34 21.5 Q40 28 33.5 30 Q34.5 25 31 23 Z" fill="${fi}"/>
+        <path d="M56 18.8 L63.5 21.4 L56 21.6 Z" fill="${fi}"/>
+        <path d="M24 9.4 Q32 6.2 40 8.8" fill="none" stroke="#fff" stroke-width="1.2" opacity=".55"/>
+        ${eyeAt(51, 15.4, 1.8)}
+      </svg>`;
+    }
     const G = f.kind === 'long'
       ? { cx: 33, cy: 20, rx: 24, ry: 8.8, tail: 'M10 20 L1.5 10.5 Q5.5 20 1.5 29.5 Z', dorsal: 'M26 12.8 Q34 5 42.5 12.8 Q34 11.2 26 12.8 Z', pect: 'M38 23 q7 4 11 1 q-5 5 -11 -1 Z' }
       : f.kind === 'round'
@@ -474,6 +567,18 @@
         break;
       case 'gold':
         pattern = `<g fill="#fff7c9" opacity=".9"><path d="M${G.cx + 2} 12 l1.3 3 3 1.3 -3 1.3 -1.3 3 -1.3 -3 -3 -1.3 3 -1.3 Z"/><path d="M${G.cx - 9} 22 l.9 2.2 2.2.9 -2.2.9 -.9 2.2 -.9 -2.2 -2.2 -.9 2.2 -.9 Z"/><path d="M${G.cx + 12} 23 l.7 1.8 1.8.7 -1.8.7 -.7 1.8 -.7 -1.8 -1.8 -.7 1.8 -.7 Z"/></g>`;
+        break;
+      case 'mahima':
+        pattern = `<g fill="#ffe680" opacity=".78"><rect x="${G.cx - 14}" y="2" width="3.4" height="36"/><rect x="${G.cx - 6}" y="2" width="3.4" height="36"/><rect x="${G.cx + 2}" y="2" width="3.4" height="36"/><rect x="${G.cx + 10}" y="2" width="3.4" height="36"/></g><path d="M${G.cx - 18} 16 Q${G.cx} 11 ${G.cx + 18} 16" stroke="#0f6f7a" stroke-width="1.4" opacity=".55" fill="none"/>`;
+        break;
+      case 'butterfly':
+        pattern = `<path d="M${G.cx - 8} 4 L${G.cx} 36" stroke="#fffbe6" stroke-width="4.6" opacity=".88" fill="none"/><circle cx="${G.cx + 12}" cy="${G.cy - 2}" r="2.2" fill="#1c2a32" opacity=".55"/><circle cx="${G.cx + 12}" cy="${G.cy - 2}" r="1" fill="#fff" opacity=".85"/>`;
+        break;
+      case 'box':
+        pattern = `<g fill="#3a5a48" opacity=".55"><circle cx="${G.cx - 10}" cy="${G.cy - 3}" r="1.3"/><circle cx="${G.cx - 2}" cy="${G.cy - 5}" r="1.3"/><circle cx="${G.cx + 6}" cy="${G.cy - 3}" r="1.3"/><circle cx="${G.cx - 6}" cy="${G.cy + 3}" r="1.2"/><circle cx="${G.cx + 2}" cy="${G.cy + 4}" r="1.2"/><circle cx="${G.cx + 10}" cy="${G.cy + 2}" r="1.1"/></g>`;
+        break;
+      case 'clown':
+        pattern = `<path d="M${G.cx - 9} 4 L${G.cx - 5} 36 M${G.cx + 4} 4 L${G.cx + 8} 36" stroke="#fff" stroke-width="4.4" fill="none" opacity=".95"/><path d="M${G.cx - 6.5} 4 L${G.cx - 2.5} 36 M${G.cx + 6.5} 4 L${G.cx + 10.5} 36" stroke="#1c2a32" stroke-width="1" fill="none" opacity=".45"/>`;
         break;
       default: break;
     }
@@ -518,6 +623,7 @@
     </svg>`;
   }
   const stars = r => '★'.repeat(r) + '☆'.repeat(3 - r);
+  const fishForRegion = (r) => FISH.filter(f => (f.region || 'jeju') === r);
   const foundCount = () => FISH.filter(f => (S.friends[f.id] || 0) > 0).length;
   const specialsFound = () => SPECIALS.filter(s => S.specials[s.id]).length;
   const visitedCount = () => PORTS.filter(p => S.visited[p.id]).length;
@@ -606,7 +712,9 @@
   }
 
   function renderCodex() {
-    codexGrid.innerHTML = FISH.map(f => {
+    const reg = RT.codexRegion || S.region;
+    const list = fishForRegion(reg);
+    codexGrid.innerHTML = list.map(f => {
       const c = S.friends[f.id] || 0;
       if (c > 0) {
         return `<div class="codex-card found" data-id="${f.id}">
@@ -623,6 +731,13 @@
         <span class="cc-meta">아직 만나지 못함</span>
       </div>`;
     }).join('');
+    if (codexFilter) {
+      codexFilter.querySelectorAll('.cf-chip').forEach(b => {
+        const r = b.dataset.region, on = r === reg;
+        b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on));
+        const sub = b.querySelector('small'); if (sub) sub.textContent = `${FISH.filter(f => (f.region || 'jeju') === r && (S.friends[f.id] || 0) > 0).length}/${fishForRegion(r).length}종`;
+      });
+    }
     specialCountEl.textContent = `(${specialsFound()}/3)`;
     specialGrid.innerHTML = SPECIALS.map(s => {
       if (S.specials[s.id]) {
@@ -642,11 +757,18 @@
   function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
   const MAP_C = { cx: 380, cz: -360, k: 0.235, ox: 180, oy: 186 };
+  const MAP_C_BY_REGION = {
+    jeju: { cx: 380, cz: -360, k: 0.235, ox: 180, oy: 186 },
+    okinawa: { cx: 19485, cz: 850, k: 0.14, ox: 180, oy: 225 },
+  };
   function mapPt(x, z) { return [MAP_C.ox + (x - MAP_C.cx) * MAP_C.k, MAP_C.oy + (z - MAP_C.cz) * MAP_C.k]; }
   const ISLAND_BADGES = {
     jeju: { water: '💧', food: '🍊', heal: '🌅', photo: '📸' },
     seongsan: { water: '💧', food: '🐟', heal: '🌅', photo: '📸' },
     chuja: { water: '💧', food: '🐟', heal: '🔥', photo: '📸' },
+    naha: { water: '🥤', food: '🍜', heal: '🏖️', photo: '📸' },
+    zamami: { water: '🥤', food: '🍜', heal: '🏖️', photo: '📸' },
+    ishigaki: { water: '🥤', food: '🍜', heal: '🏖️', photo: '📸' },
   };
   const ISLAND_BADGE_NAMES = { water: '식수', food: '식량', heal: '힐링', photo: '사진' };
 
@@ -661,7 +783,7 @@
     return d;
   }
   function conqueredCount() { return PORTS.filter(p => islandDoneCount(p.id) > 0).length; }
-  function chujaDoneCount() { return islandDoneCount('chuja'); }
+  function chujaDoneCount() { return islandDoneCount(PORTS[PORTS.length - 1].id); }   // regional final port (추자도 / 이시가키섬)
   function anchoredPort() {
     if (!S.anchor) return null;
     let best = null, bd = 1e9;
@@ -698,12 +820,16 @@
 
   function renderMap() {
     const VW = 360, VH = 514, CHART_H = 382;
+    Object.assign(MAP_C, MAP_C_BY_REGION[S.region]);
+    const OKI = S.region === 'okinawa';
+    const STG = STAGE_NO[S.region];
+    applyRegionChrome();
     // a tiny visual nudge so the Chuja Island silhouette clears the title cartouche (the X mark, card and route follow it)
     const MAP_NUDGE = { chuja: [14, 8] };
     const portPt = (p) => { const q = mapPt(p.x, p.z); const n = MAP_NUDGE[p.id]; return n ? [q[0] + n[0], q[1] + n[1]] : q; };
     const shipCards = [];
     const path = S.track.map(p => { const q = mapPt(p[0], p[1]); return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ');
-    let svg = `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="제주 앞바다 빈티지 항해 지도">`;
+    let svg = `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${OKI ? '오키나와 산호 바다 빈티지 항해 지도' : '제주 앞바다 빈티지 항해 지도'}">`;
     svg += `<defs>
       <radialGradient id="pgrad" cx="46%" cy="34%" r="88%">
         <stop offset="0" stop-color="#fbf2da"/><stop offset=".55" stop-color="#f0e0bc"/><stop offset=".86" stop-color="#e2cb9f"/><stop offset="1" stop-color="#c9ab77"/>
@@ -727,26 +853,26 @@
     for (let gx = 36; gx < VW; gx += 36) svg += `<line x1="${gx}" y1="4" x2="${gx}" y2="${CHART_H}" stroke="#7a5a32" stroke-width=".8" stroke-opacity=".15"/>`;
     for (let gy = 24; gy < CHART_H; gy += 32) svg += `<line x1="4" y1="${gy}" x2="${VW - 4}" y2="${gy}" stroke="#7a5a32" stroke-width=".8" stroke-opacity=".15"/>`;
     for (let i = 0; i <= 4; i++) {
-      const y = 24 + i * 78; const lat = 34.2 - i * 0.3;
+      const y = 24 + i * 78; const lat = OKI ? 26.6 - i * 0.6 : 34.2 - i * 0.3;
       svg += `<text x="7" y="${y - 3}" font-size="6.5" font-weight="700" fill="#8a6a41" opacity=".85">${lat.toFixed(1)}°N</text>`;
     }
     for (let i = 0; i <= 4; i++) {
-      const x = 36 + i * 72; const lon = 125.9 + i * 0.35;
+      const x = 36 + i * 72; const lon = OKI ? 124.0 + i * 0.95 : 125.9 + i * 0.35;
       svg += `<text x="${x}" y="12" font-size="6.5" font-weight="700" fill="#8a6a41" opacity=".85" text-anchor="middle">${lon.toFixed(2)}°E</text>`;
     }
     // title cartouche (kept compact so the Chuja Island ellipse never touches it)
     svg += `<g transform="translate(10,16)">
       <rect x="0" y="0" width="132" height="40" rx="9" fill="rgba(250,242,222,.88)" stroke="#8a6332" stroke-width="1.3"/>
       <rect x="3" y="3" width="126" height="34" rx="7" fill="none" stroke="#c2a26d" stroke-width=".7"/>
-      <text x="8" y="18" font-size="13.2" font-weight="800" fill="#563516" font-family="'Jua','Pretendard',sans-serif" letter-spacing=".2">제주 앞바다 항해도</text>
-      <text x="8" y="32" font-size="7.3" font-weight="700" fill="#8a6332">1구간 · 제주항 → 성산포 → 추자도</text>
+      <text x="8" y="18" font-size="13.2" font-weight="800" fill="#563516" font-family="'Jua','Pretendard',sans-serif" letter-spacing=".2">${OKI ? '오키나와 항해도' : '제주 앞바다 항해도'}</text>
+      <text x="8" y="32" font-size="7.3" font-weight="700" fill="#8a6332">${STG}구간 · ${STAGE_ROUTE[S.region]}</text>
     </g>`;
     svg += starRose(314, 68, 27);
 
     // parchment hatched island silhouettes
     for (const p of PORTS) {
-      const [px, py] = portPt(p); const rr = p.R * MAP_C.k * 1.62; const v = S.visited[p.id]; const cq = islandDoneCount(p.id) > 0;
-      const rot = p.id === 'seongsan' ? -14 : p.id === 'chuja' ? 12 : -8;
+      const [px, py] = portPt(p); const rr = p.R * MAP_C.k * (OKI ? 1.9 : 1.62); const v = S.visited[p.id]; const cq = islandDoneCount(p.id) > 0;
+      const rot = p.id === 'seongsan' ? -14 : p.id === 'chuja' ? 12 : p.id === 'ishigaki' ? -10 : p.id === 'zamami' ? 14 : -8;
       const rx = (rr * 1.12).toFixed(1), ry = (rr * 0.72).toFixed(1);
       svg += `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)}) rotate(${rot})">
         <ellipse rx="${rx}" ry="${ry}" fill="#e8d3a7"/>
@@ -767,7 +893,7 @@
       svg += `<polyline points="${path}" fill="none" stroke="#5b3a1a" stroke-width="2.7" stroke-dasharray="1.6 7.4" stroke-linejoin="round" stroke-linecap="round"/>`;
     }
     // port marks + coordinate cartouches
-    const labelPos = { jeju: [-62, 22], seongsan: [-100, 22], chuja: [-26, 22] };
+    const labelPos = { jeju: [-62, 22], seongsan: [-100, 22], chuja: [-26, 22], naha: [-144, 60], zamami: [-150, 22], ishigaki: [0, 40] };
     for (const p of PORTS) {
       const [px, py] = portPt(p); const v = S.visited[p.id];
       const dd = S.islandDone[p.id] || {}; const cnt = islandDoneCount(p.id); const cq = cnt > 0;
@@ -845,11 +971,23 @@
     // ---- world tour dotted preview inset ----
     const IY = 424;
     const wl = (t, x, y, extra) => `<text x="${x}" y="${y}" font-size="6.2" font-weight="700" fill="#7a5730" paint-order="stroke" stroke="#efe1c0" stroke-width="2.2" stroke-linejoin="round"${extra || ''}>${t}</text>`;
+    const jejuStageDone = OKI ? true : (visitedCount() >= PORTS.length && chujaDoneCount() >= 1);
+    const txA = (x, y, col, t) => `<text x="${x}" y="${y}" font-size="6.6" font-weight="800" fill="${col}" paint-order="stroke" stroke="#efe1c0" stroke-width="2.4" stroke-linejoin="round">${t}</text>`;
+    const X_MARK = (x, y, r, col, a) => `<g transform="translate(${x},${y})"><circle r="${r}" fill="rgba(181,66,42,${a})"/><path d="M ${-r * 0.8} ${-r * 0.84} L ${r * 0.84} ${r * 0.84} M ${r * 0.84} ${-r * 0.84} L ${-r * 0.8} ${r * 0.84}" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/></g>`;
+    const insetMarker = OKI
+      ? `${X_MARK(232, 44, 4.6, '#b5422a', '.22')}${txA(240, 40, '#a83c22', '지금 여기 · 2구간 오키나와')}`
+      : jejuStageDone
+        ? `<g transform="translate(242,33)"><circle r="4.6" fill="rgba(125,201,140,.28)"/><path d="M -3.5 0 L -1 3 L 4 -3.5" fill="none" stroke="#2c8a56" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+           <path d="M242 33 Q 239 38 234 42" fill="none" stroke="#7a4a22" stroke-width="1.5" stroke-dasharray="1.3 3.6" stroke-linecap="round"/>
+           <g transform="translate(232,44)"><circle r="4.2" fill="none" stroke="#a83c22" stroke-width="1.8" stroke-dasharray="2.2 2.2"/><circle r="1.5" fill="#a83c22"/></g>
+           ${txA(250, 29, '#2c7a50', '1구간 완료 ✓')}${txA(240, 40, '#a83c22', '다음 · 2구간 오키나와')}`
+        : `${X_MARK(242, 33, 4.6, '#b5422a', '.22')}${txA(250, 29, '#a83c22', '지금 여기 · 1구간')}`;
+    const okiLabel = (OKI || jejuStageDone) ? '' : wl('오키나와', 232, 46);
     svg += `<g transform="translate(10,${IY})">
       <rect x="0" y="0" width="340" height="78" rx="10" fill="rgba(233,214,176,.94)" stroke="#8a6332" stroke-width="1.3"/>
       <rect x="3" y="3" width="334" height="72" rx="8" fill="none" stroke="#c2a26d" stroke-width=".7"/>
       <text x="10" y="13" font-size="8.7" font-weight="800" fill="#563516">🌏 세계 여행 미리보기</text>
-      <text x="332" y="13" text-anchor="end" font-size="6.4" font-weight="700" fill="#8a6332">내 배로 세계 곳곳에 ✕ · 2구간 대한해협 → 7구간 인도양</text>
+      <text x="332" y="13" text-anchor="end" font-size="6.4" font-weight="700" fill="#8a6332">내 배로 세계 곳곳에 ✕ · 2구간 오키나와 → 7구간 아라비아해</text>
       <g fill="#cdb488" stroke="#8a6332" stroke-width=".7" opacity=".92">
         <path d="M6 38 q10 -8 22 -5 q9 2 8 9 q -3 8 -14 11 q -12 2 -17 -5 q -4 -6 1 -10 Z"/>
         <path d="M26 58 q7 -4 11 0 q5 7 2 12 q -3 4 -7 4 q -5 -5 -7 -10 q -2 -5 1 -6 Z"/>
@@ -861,12 +999,8 @@
       </g>
       <path d="M242 33 Q 258 38 268 44 Q 260 50 246 54 Q 228 58 214 62 Q 200 67 188 66 Q 168 64 156 56 Q 146 48 138 40 Q 122 36 104 34 Q 84 32 62 35 Q 44 39 28 42" fill="none" stroke="#7a4a22" stroke-width="1.7" stroke-dasharray="1.3 4.3" stroke-linecap="round"/>
       <path d="M28 42 l8 -3 M28 42 l7 3.4" fill="none" stroke="#7a4a22" stroke-width="1.5" stroke-linecap="round"/>
-      <g transform="translate(242,33)">
-        <circle r="4.6" fill="rgba(181,66,42,.22)"/>
-        <path d="M -3.8 -4 L 4 4 M 4 -4 L -3.8 4" stroke="#b5422a" stroke-width="2.2" stroke-linecap="round"/>
-      </g>
-      <text x="250" y="29" font-size="6.6" font-weight="800" fill="#a83c22" paint-order="stroke" stroke="#efe1c0" stroke-width="2.4" stroke-linejoin="round">지금 여기 · 1구간</text>
-      ${wl('쓰시마', 262, 55)}${wl('오키나와', 232, 46)}${wl('타이베이', 205, 75)}${wl('다낭', 176, 62)}${wl('싱가포르', 148, 73)}${wl('스리랑카', 112, 45)}${wl('지중해', 86, 26)}${wl('대서양', 40, 25)}${wl('아메리카 →', 30, 58)}
+      ${insetMarker}
+      ${wl('쓰시마', 262, 55)}${okiLabel}${wl('타이베이', 205, 75)}${wl('다낭', 176, 62)}${wl('싱가포르', 148, 73)}${wl('스리랑카', 112, 45)}${wl('지중해', 86, 26)}${wl('대서양', 40, 25)}${wl('아메리카 →', 30, 58)}
     </g>`;
     // aged-paper vignette + grain + border
     svg += `<rect x="0" y="0" width="${VW}" height="${VH}" rx="14" fill="url(#edgeShade)"/>`;
@@ -876,7 +1010,7 @@
     mapSvg.innerHTML = svg;
 
     const totalAct = ISLAND_KINDS.reduce((a, k) => a + PORTS.filter(p => S.islandDone[p.id] && S.islandDone[p.id][k]).length, 0);
-    mapStats.innerHTML = `<span>🧭 총 항해 ${S.distanceNm.toFixed(1)}해리</span><span>⚓ 정박 ${visitedCount()}/3</span><span>✕ 정복지 ${conqueredCount()}/3</span><span>🏝️ 섬 활동 ${totalAct}/12</span><span>📖 도감 ${foundCount()}/12</span><span>📸 사진 ${S.photos}장</span>`;
+    mapStats.innerHTML = `<span>🧭 총 항해 ${S.distanceNm.toFixed(1)}해리</span><span>⚓ 정박 ${visitedCount()}/3</span><span>✕ 정복지 ${conqueredCount()}/3</span><span>🏝️ 섬 활동 ${totalAct}/12</span><span>📖 도감 ${foundCount()}/${FISH.length}</span><span>📸 사진 ${S.photos}장</span>`;
 
     stampList.innerHTML = PORTS.map(p => {
       const v = S.visited[p.id];
@@ -886,7 +1020,7 @@
         const d = new Date(v.at);
         const tm = `${pad2(d.getMonth() + 1)}.${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
         const badges = ISLAND_KINDS.map(k => `<span class="sr-badge ${dd[k] ? 'on' : ''}">${ic[k]} ${ISLAND_BADGE_NAMES[k]}</span>`).join('');
-        const vic = cq && p.id === 'chuja' && visitedCount() >= PORTS.length;
+        const vic = cq && p.id === PORTS[PORTS.length - 1].id && visitedCount() >= PORTS.length;
         return `<div class="stamp-row ${cq ? 'conquered' : ''}">
           <div class="mini-stamp ${cq ? 'x' : ''}">${cq ? '✕' : p.name}<small>${cq ? `${cnt}/4` : '정박'}</small></div>
           <div class="sr-body">
@@ -895,7 +1029,7 @@
             <div class="sr-badges">${badges}</div>
             <div class="sr-actions">
               <button type="button" data-act="land" data-port="${p.id}">🏝️ 다시 내리기</button>
-              ${vic ? '<button type="button" class="ghost" data-act="victory">🎉 1구간 완주 보기</button>' : `<button type="button" class="ghost" data-act="depart" data-port="${p.id}">🧭 다음 항로 출발</button>`}
+              ${vic ? `<button type="button" class="ghost" data-act="victory">🎉 ${STG}구간 완주 보기</button>` : `<button type="button" class="ghost" data-act="depart" data-port="${p.id}">🧭 다음 항로 출발</button>`}
             </div>
           </div>
           <span class="sr-order">${cq ? `✕ ${cnt}/4` : v.order + '번째'}</span>
@@ -904,7 +1038,20 @@
       return `<div class="stamp-row unvisited"><div class="mini-stamp">미정박<small>· · ·</small></div><div class="sr-body"><div class="sr-head"><b>${p.name}</b><span class="sr-coord">${fmtCoord(p)}</span></div><span>아직 정박 전 — 항구 근처에서 ⚓ 닻을 내리면 도장이 찍혀요</span></div><span class="sr-order">—</span></div>`;
     }).join('');
 
-    milkRun.innerHTML = MILK_RUN.map(m => `<div class="mr-node${m.here ? ' here' : ''}"><i>${m.no}구간</i><b>${m.name}</b><span>${m.sub}</span><i>${m.here ? '지금 항해 중' : (S.visited.chuja && chujaDoneCount() > 0 && m.no === 2 ? '다음 구간' : '예정')}</i></div>`).join('');
+    milkRun.innerHTML = MILK_RUN.map(m => {
+      let cls = '', label = '예정';
+      if (m.no === 1) {
+        if (OKI) { cls = ' done'; label = '완주 ✓'; }
+        else if (jejuStageDone) { cls = ' done'; label = '완주 ✓'; }
+        else { cls = ' here'; label = '지금 항해 중'; }
+      } else if (m.no === 2) {
+        if (OKI) { cls = ' here'; label = '지금 항해 중'; }
+        else if (jejuStageDone) { cls = ' next'; label = '다음 구간'; }
+      } else if (OKI) {
+        label = '예정';
+      }
+      return `<div class="mr-node${cls}"><i>${m.no}구간</i><b>${m.name}</b><span>${m.sub}</span><i>${label}</i></div>`;
+    }).join('');
   }
 
   /* ---------------------------------------------------------------- minimap (내 배 = 늘 정중앙 레이더) */
@@ -1107,7 +1254,8 @@
       }
       instruments.classList.toggle('aligned', aligned);
     } else {
-      routeFrom.textContent = '추자도'; routeTo.textContent = '완주'; routeFill.style.width = '100%'; routeDot.style.left = '100%';
+      const lastP = PORTS[PORTS.length - 1];
+      routeFrom.textContent = lastP ? lastP.name : '도착'; routeTo.textContent = '완주'; routeFill.style.width = '100%'; routeDot.style.left = '100%';
       chipDist.textContent = '완주 🎉';
       cpNeedle.setAttribute('transform', 'rotate(0 50 50)');
       if (courseHint) courseHint.hidden = true;
@@ -1340,18 +1488,22 @@
   function startVoyage(fresh) {
     initAudio();
     if (fresh) {
-      S.x = START.x; S.z = START.z; S.heading = START.heading; S.speed = 0; S.throttle = 0; S.gear = 0; S.rudder = 0; S.anchor = false; S.sailOpen = true;
-      S.visited = {}; S.visitOrder = 0; S.track = [[S.x, S.z]]; S.distanceNm = 0; S.clock = 17 * 60 + 20;
+      const st0 = REGION_START[S.region];
+      S.x = st0.x; S.z = st0.z; S.heading = st0.heading; S.speed = 0; S.throttle = 0; S.gear = 0; S.rudder = 0; S.anchor = false; S.sailOpen = true;
+      S.visited = {}; S.visitOrder = 0; S.track = [[S.x, S.z]]; S.distanceNm = 0;
+      S.dayIdx = REGION_DAY0[S.region]; S.clock = S.region === 'okinawa' ? 10 * 60 + 30 : 17 * 60 + 20;
       S.water = 82; S.food = 64; S.stress = 34; S.lookYaw = 0; S.lookPitch = 0;
       S.islandDone = {};
       RT.enc = null; RT.coast = null; RT.gust = null; RT.wake = []; hideEventBar();
       RT.eventNextAt = RT.simTime + 22; RT.gustNextAt = RT.simTime + 14; RT.nextGustKind = 'gust';
       RT.nightGaze = 0; RT.nightGazedToast = false; RT.anchorHint = false;
+      if (W.setPalette) W.setPalette(DAY_PHASES[S.dayIdx], true);
     }
     S.started = true;
-    if (!S.visited.jeju) {
-      S.visited.jeju = { order: ++S.visitOrder, at: Date.now(), note: PORTS[0].note };
-      logJournal('arrive', '⚓ 제주항 출항 — 1인칭 360° 항해의 시작');
+    const firstPort = PORTS[0];
+    if (firstPort && !S.visited[firstPort.id]) {
+      S.visited[firstPort.id] = { order: ++S.visitOrder, at: Date.now(), note: firstPort.note };
+      logJournal('arrive', S.region === 'okinawa' ? '⚓ 나하항 출항 — 2구간 오키나와 에메랄드 항해의 시작' : '⚓ 제주항 출항 — 1인칭 360° 항해의 시작');
     }
     if (!S.track.length) S.track = [[S.x, S.z]];
     sheetTitle.hidden = true; sheetArrival.hidden = true; sheetVictory.hidden = true;
@@ -1370,6 +1522,9 @@
   function arrivalLedeText(port) {
     if (port.id === 'seongsan') return '일출봉 아래 하얀 등대에 닻을 내렸어요. 섬에 내려 보급·힐링·사진을 즐기고 추자도로 이어서 항해해요.';
     if (port.id === 'chuja') return '여울과 바위 절벽의 섬, 추자도에 닿았어요. 모닥불 곁에서 별밤을 보며 힐링해요!';
+    if (port.id === 'naha') return '에메랄드빛 나하항에 닻을 내렸어요. 시콰사 주스와 오키나와 소바, 에메랄드 해변을 둘러보세요.';
+    if (port.id === 'zamami') return '산호초가 반짝이는 자마미섬에 닿았어요. 에메랄드 해변에서 힐링하고 이시가키로 이어서 항해해요.';
+    if (port.id === 'ishigaki') return '2구간의 마지막 섬, 이시가키섬에 닿았어요! 등대 전망대와 에메랄드 해변을 즐겨요!';
     return '제주항에 닻을 내렸어요. 섬에 내려 우물·감귤 가게·노을 벤치를 둘러보세요.';
   }
 
@@ -1396,12 +1551,13 @@
       btnNextLeg.textContent = `${nt.name}로 출항`;
       btnNextLeg.hidden = false;
     } else {
-      nextLeg.textContent = `최종 항구 도착 · 섬 활동 ${cnt}/4 — 섬 활동을 1개 마치면 🎉 1구간 완주 리포트가 열려요`;
+      nextLeg.textContent = `최종 항구 도착 · 섬 활동 ${cnt}/4 — 섬 활동을 1개 마치면 🎉 ${STAGE_NO[S.region]}구간 완주 리포트가 열려요`;
       btnNextLeg.textContent = '⛵ 배로 돌아가 계속 항해';
       btnNextLeg.hidden = false;
     }
     btnArriveLand.textContent = revisit ? `🏝️ ${port.name} 다시 내리기` : '🏝️ 섬에 내려 둘러보기';
     btnArriveVictory.hidden = !(allDone && cnt >= 1);
+    btnArriveVictory.textContent = `🎉 ${STAGE_NO[S.region]}구간 완주 보기`;
     stampBadge.classList.remove('landing'); void stampBadge.offsetWidth; stampBadge.classList.add('landing');
     sheetArrival.hidden = false;
     renderHud();
@@ -1421,21 +1577,30 @@
   }
 
   function openVictoryReport() {
-    const port = PORTS.find(p => p.id === 'chuja') || PORTS[PORTS.length - 1];
+    const OKI = S.region === 'okinawa';
+    const STG = STAGE_NO[S.region];
+    const port = PORTS[PORTS.length - 1];
     setPhase('victory');
     victoryStamp.querySelector('span').textContent = port.name;
+    victoryStamp.querySelector('small').textContent = OKI ? '2구간 완주' : '완주 도장';
     victoryStamp.classList.remove('landing'); void victoryStamp.offsetWidth; victoryStamp.classList.add('landing');
+    if (victoryEyebrow) victoryEyebrow.textContent = `${STG}구간 완주`;
+    if (victoryTitle) victoryTitle.textContent = OKI ? '🎉 이시가키섬 도착!' : '🎉 추자도 도착!';
+    if (victoryLede) victoryLede.textContent = OKI ? '나하항 → 자마미섬 → 이시가키섬, 에메랄드 산호 바다를 1인칭으로 항해했습니다.' : '제주항 → 성산포 → 추자도, 42해리를 1인칭으로 항해했습니다.';
+    if (btnVictoryOki) btnVictoryOki.hidden = OKI;
+    if (btnVictoryLand) btnVictoryLand.textContent = OKI ? '🏝️ 이시가키섬 다시 내리기' : '🏝️ 추자도 다시 내리기';
+    if (victoryNextNote) victoryNextNote.textContent = OKI ? '🌏 3구간 타이완 해협 — 다음 업데이트에서 이어져요!' : '다음은 🌺 2구간 · 오키나와 산호 바다가 기다리고 있어요!';
     const totalAct = ISLAND_KINDS.reduce((a, k) => a + PORTS.filter(p => S.islandDone[p.id] && S.islandDone[p.id][k]).length, 0);
     victoryStats.innerHTML = `
       <div>총 항해 거리<b>${S.distanceNm.toFixed(1)} 해리</b></div>
       <div>정박 항구<b>${visitedCount()}/3</b></div>
       <div>✕ 정복지 (섬 활동)<b>${conqueredCount()}/3 · ${totalAct}/12</b></div>
-      <div>만난 친구<b>${foundCount()}/12</b></div>
+      <div>만난 친구<b>${foundCount()}/${FISH.length}</b></div>
       <div>특별한 조우<b>${specialsFound()}/3</b></div>
       <div>수영·요리·사진<b>${S.swims}·${S.cooked}·${S.photos}</b></div>`;
     sheetVictory.hidden = false;
     SFX.arrive();
-    logJournal('victory', '🎉 1구간 완주 리포트 — 제주항·성산포·추자도 정복지 지도 완성');
+    logJournal('victory', OKI ? '🎉 2구간 완주 리포트 — 나하항·자마미섬·이시가키섬 정복지 지도 완성' : '🎉 1구간 완주 리포트 — 제주항·성산포·추자도 정복지 지도 완성');
     save(); renderHud();
   }
 
@@ -1481,17 +1646,54 @@
 
   function sailAgain() {
     sheetVictory.hidden = true;
-    S.x = START.x; S.z = START.z; S.heading = START.heading; S.speed = 0; S.throttle = 0; S.gear = 0; S.rudder = 0; S.anchor = false; S.sailOpen = true;
-    S.visited = {}; S.visitOrder = 0; S.track = [[S.x, S.z]]; S.water = 82; S.food = 64; S.stress = 34; S.clock = 17 * 60 + 20;
+    const OKI = S.region === 'okinawa';
+    const st0 = REGION_START[S.region];
+    S.x = st0.x; S.z = st0.z; S.heading = st0.heading; S.speed = 0; S.throttle = 0; S.gear = 0; S.rudder = 0; S.anchor = false; S.sailOpen = true;
+    S.visited = {}; S.visitOrder = 0; S.track = [[S.x, S.z]]; S.water = 82; S.food = 64; S.stress = 34;
+    S.dayIdx = REGION_DAY0[S.region]; S.clock = OKI ? 10 * 60 + 30 : 17 * 60 + 20;
     S.lookYaw = 0; S.lookPitch = 0; S.distanceNm = 0; S.islandDone = {};
     RT.enc = null; RT.coast = null; RT.gust = null; RT.wake = []; hideEventBar();
     RT.eventNextAt = RT.simTime + 24; RT.gustNextAt = RT.simTime + 14;
-    S.visited.jeju = { order: ++S.visitOrder, at: Date.now(), note: PORTS[0].note };
-    logJournal('arrive', '⚓ 제주항에서 다시 출항 — 새 항해의 시작');
+    S.visited[PORTS[0].id] = { order: ++S.visitOrder, at: Date.now(), note: PORTS[0].note };
+    logJournal('arrive', OKI ? '⚓ 나하항에서 다시 출항 — 에메랄드 항해의 시작' : '⚓ 제주항에서 다시 출항 — 새 항해의 시작');
+    W.setPalette(DAY_PHASES[S.dayIdx], false, 2.0);
     W.setIslandActive(null);
     setPhase('sail'); W.setCamMode('sail', 0.01); W.blendCam(0.9);
-    showToast('⛵ 다시 출항합니다 — 제주항 → 성산포 → 추자도', 'good', 2400);
+    showToast(`⛵ 다시 출항합니다 — ${STAGE_ROUTE[S.region]}`, 'good', 2400);
     save(); renderHud();
+  }
+
+  /* ---------------------------------------------------------------- region travel (1구간 ↔ 2구간) */
+  function enterRegion(region, opts) {
+    opts = opts || {};
+    if (region !== 'okinawa' && region !== 'jeju') region = 'jeju';
+    if (S.region === region && !opts.force) return false;
+    if (RT.ready && S.started) { try { save(); } catch (e) { /* ignore */ } }
+    // leave any active mode safely
+    FISHING.active = false; FISHING.phase = 'idle'; FISHING.shark = null; sharkWarn.hidden = true;
+    RT.enc = null; RT.coast = null; RT.coastOpen = false; sheetCoast.hidden = true; RT.gust = null; RT.piCine.active = false; RT.wake = []; RT.reefAt = null; RT.under = false;
+    W.setUnderwater(false);
+    hideEventBar();
+    if (RT.lifeOpen) closeLife();
+    if (RT.modalOpen) closeBig();
+    if (drawerOpen) setDrawer(false);
+    sheetArrival.hidden = true; sheetVictory.hidden = true;
+    ISLAND.heal.active = false; islandCine.hidden = true; btnIslandAction.hidden = true; islandNear.hidden = true;
+    applyRegionBindings(region);
+    const d = opts.fresh ? null : readSave(region);
+    if (d) {
+      applySaved(d, region); mergeCodex();
+      W.setPalette(DAY_PHASES[S.dayIdx], true);
+      startVoyage(false);
+      showToast(region === 'okinawa' ? '🌺 2구간 · 오키나와로 돌아왔어요' : '🏝️ 1구간 · 제주로 돌아왔어요', 'good', 2400);
+    } else {
+      resetRegionState(region); mergeCodex();
+      startVoyage(true);
+      logJournal('depart', region === 'okinawa' ? '🌺 2구간 · 오키나와 출항!' : '🏝️ 1구간 · 제주 출항!');
+      showToast(region === 'okinawa' ? '🌺 2구간 · 오키나와 출항! 나하항 → 자마미섬 → 이시가키섬' : '🏝️ 1구간 · 제주 출항! 제주항 → 성산포 → 추자도', 'good', 3000);
+    }
+    save(); renderHud();
+    return true;
   }
 
   /* ---------------------------------------------------------------- 1st-person island walk */
@@ -1602,8 +1804,8 @@
       W.islandBurst(ISLAND.portId, 'food');
       if (!already) { S.food = clamp(S.food + 35, 0, 100); dd.food = true; markConquered(port, dd); }
       SFX.foodChime();
-      showToast(already ? `🍊 ${sp.short} — 이미 든든하게 먹었어요!` : `🍊 특산 식량 +35 — ${sp.short} 든든!`, already ? '' : 'good', 2300);
-      logJournal('island', already ? `🍊 ${port.name} ${sp.label} — 구경 한 번 더` : `🍊 ${port.name} ${sp.label} — 식량 +35`);
+      showToast(already ? `${sp.icon} ${sp.short} — 이미 든든하게 먹었어요!` : `${sp.icon} 특산 식량 +35 — ${sp.short} 든든!`, already ? '' : 'good', 2300);
+      logJournal('island', already ? `${sp.icon} ${port.name} ${sp.label} — 구경 한 번 더` : `${sp.icon} ${port.name} ${sp.label} — 식량 +35`);
       finishIslandSpot(port, dd, id, already);
     } else if (id === 'heal') {
       ISLAND.heal = { active: true, t: 0, dur: 4.6, done: already, aimYaw: sp.aimYaw != null ? sp.aimYaw : ISLAND.yaw, aimPitch: sp.aimPitch != null ? sp.aimPitch : 0.08, already };
@@ -2000,19 +2202,20 @@
   /* ---------------------------------------------------------------- fishing */
   function pickFish() {
     const tgt = currentTarget();
-    const lIdx = tgt && tgt.id === 'chuja' ? 1 : 0;
-    const boosts = LEGS[lIdx].boosts;
-    const pool = FISH.map(f => {
+    const leg = tgt ? (LEGS.find(l => l.to === tgt.id) || LEGS[0]) : LEGS[LEGS.length - 1];
+    const boosts = (leg && leg.boosts) || [];
+    const list = fishForRegion(S.region);
+    const pool = list.map(f => {
       const boost = boosts.some(b => f.habitat.includes(b)) ? 1.7 : 1;
       return { f, w: RARITY_WEIGHT[f.rarity] * boost };
     });
     let total = pool.reduce((s, x) => s + x.w, 0), r = Math.random() * total;
     for (const x of pool) { r -= x.w; if (r <= 0) return x.f; }
-    return FISH[0];
+    return list[0];
   }
   function currentSpot() {
     const tgt = currentTarget();
-    if (!tgt) return '여울 낚시터 · 추자도';
+    if (!tgt) return S.region === 'okinawa' ? '에메랄드 산호초 · 이시가키 앞바다' : '여울 낚시터 · 추자도';
     return legFor(tgt).spot;
   }
 
@@ -2171,7 +2374,7 @@
     SWIM.cx = SWIM.ax; SWIM.cz = SWIM.az; SWIM.cy = -1.7;
     SWIM.yaw = -h; SWIM.pitch = -0.14; SWIM.roll = 0;
     SWIM.t = 0; SWIM.roamT = 0; SWIM.ox = 100; SWIM.turtleMet = false;
-    swimChip.textContent = `🏊 수영 중 · ${currentSpot().split(' · ')[1] || '제주 앞바다'}`;
+    swimChip.textContent = `🏊 수영 중 · ${currentSpot().split(' · ')[1] || (S.region === 'okinawa' ? '오키나와 산호 바다' : '제주 앞바다')}`;
     swimHint.textContent = '화면을 드래그해 둘러보기 · 천천히 앞으로 헤엄쳐요';
     oxVal.textContent = '100%'; oxBar.style.width = '100%'; oxBar.classList.remove('ox-low');
     hint.classList.add('off');
@@ -2363,7 +2566,7 @@
     $$('.tab', bigTabs).forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-selected', String(b.dataset.tab === tab)); });
     tabCodex.hidden = tab !== 'codex'; tabJournal.hidden = tab !== 'journal'; tabMap.hidden = tab !== 'map';
     bigTitle.textContent = tab === 'codex' ? '해양친구 도감' : tab === 'journal' ? '항해 일지' : '항해 지도';
-    bigEyebrow.textContent = tab === 'codex' ? `만난 친구 ${foundCount()}/12` : tab === 'journal' ? `기록 ${S.logs.length}건` : `정박 ${visitedCount()}/3 · 지도가 곧 세이브 파일`;
+    bigEyebrow.textContent = tab === 'codex' ? `만난 친구 ${foundCount()}/${FISH.length}` : tab === 'journal' ? `기록 ${S.logs.length}건` : `정박 ${visitedCount()}/3 · 지도가 곧 세이브 파일`;
     if (tab === 'codex') renderCodex();
     if (tab === 'journal') renderJournal();
     if (tab === 'map') renderMap();
@@ -2495,11 +2698,12 @@
     const v = S.speed * TIME_UNITS_PER_KT;
     S.x += Math.sin(hrad) * v * dt; S.z += -Math.cos(hrad) * v * dt;
     S.distanceNm += Math.abs(S.speed) * dt / 20;
-    // soft world boundary
+    // soft world boundary (region-specific)
     {
-      const bx = S.x - 372, bz = S.z + 386, bd = Math.hypot(bx, bz);
-      if (bd > 1150) {
-        S.x = 372 + bx / bd * 1150; S.z = -386 + bz / bd * 1150;
+      const B = (YW.REGION_BOUND && YW.REGION_BOUND[S.region]) || { x: 372, z: -386, r: 1150 };
+      const bx = S.x - B.x, bz = S.z - B.z, bd = Math.hypot(bx, bz);
+      if (bd > B.r) {
+        S.x = B.x + bx / bd * B.r; S.z = B.z + bz / bd * B.r;
         if (RT.simTime - RT.lastBoundToast > 6) { RT.lastBoundToast = RT.simTime; showToast('🌫️ 안개 너머 먼 바다예요 — 항로 쪽으로 돌아가요', '', 2400); }
       }
     }
@@ -2761,7 +2965,18 @@
     });
     btnArriveLand.addEventListener('click', () => { if (RT.arrivalPort) enterIsland(RT.arrivalPort); });
     btnArriveVictory.addEventListener('click', () => { sheetArrival.hidden = true; openVictoryReport(); });
-    btnVictoryLand.addEventListener('click', () => { sheetVictory.hidden = true; enterIsland('chuja'); });
+    btnVictoryLand.addEventListener('click', () => { sheetVictory.hidden = true; enterIsland(PORTS[PORTS.length - 1].id); });
+    if (btnVictoryOki) btnVictoryOki.addEventListener('click', () => { initAudio(); SFX.click(); sheetVictory.hidden = true; enterRegion('okinawa'); });
+    if (regionSwitch) regionSwitch.addEventListener('click', e => {
+      const b = e.target.closest('.rs-btn'); if (!b) return;
+      const r = b.dataset.region; if (!r || r === S.region) return;
+      initAudio(); SFX.click();
+      enterRegion(r);
+    });
+    if (codexFilter) codexFilter.addEventListener('click', e => {
+      const b = e.target.closest('.cf-chip'); if (!b) return;
+      SFX.tick(); RT.codexRegion = b.dataset.region || S.region; renderCodex();
+    });
     btnLand.addEventListener('click', () => { const ap = anchoredPort(); if (ap) enterIsland(ap.id); });
     btnVictoryReport.addEventListener('click', () => { openVictoryReport(); });
     btnBackBoat.addEventListener('click', () => { exitIsland(); });
@@ -2864,23 +3079,33 @@
     guideList.innerHTML = GUIDE.map(([t, d]) => `<li><div><b>${t}</b><span>${d}</span></div></li>`).join('');
 
     resizeWorld();
+    // 2구간 바로 진입: ?stage=2 또는 ?region=okinawa
+    let bootRegion = 'jeju';
+    try {
+      const qp = new URLSearchParams(location.search);
+      const st = qp.get('stage') || qp.get('region') || '';
+      if (st === '2' || st === 'okinawa') bootRegion = 'okinawa';
+    } catch (e) { /* ignore */ }
+    applyRegionBindings(bootRegion);
     // saved?
-    const saved = readSave();
+    const saved = readSave(bootRegion);
     if (saved) {
-      applySaved(saved);
+      applySaved(saved, bootRegion); mergeCodex();
       btnContinue.hidden = false;
       const tgt = currentTarget();
-      saveNote.textContent = `이 기기에 저장됨 · ${tgt ? tgt.name + '까지 ' + (Math.hypot(S.x - tgt.x, S.z - tgt.z) / NM_UNITS).toFixed(1) + '해리' : '완주'} · 친구 ${foundCount()}/12 · 정박 ${visitedCount()}/3`;
+      saveNote.textContent = `이 기기에 저장됨 · ${tgt ? tgt.name + '까지 ' + (Math.hypot(S.x - tgt.x, S.z - tgt.z) / NM_UNITS).toFixed(1) + '해리' : '완주'} · 친구 ${foundCount()}/${FISH.length} · 정박 ${visitedCount()}/3`;
     } else {
+      resetRegionState(bootRegion); mergeCodex();
       btnContinue.hidden = true;
-      saveNote.textContent = '이 기기에 자동 저장 · 🐟 해양친구 12종 도감 · 🗺️ 정박 지도 · 📔 항해 일지';
+      saveNote.textContent = `이 기기에 자동 저장 · 🐟 해양친구 ${FISH.length}종 도감 · 🗺️ 정박 지도 · 📔 항해 일지`;
     }
     applyMute();
     // title pose
     S.phase = 'title'; stage.dataset.phase = 'title';
-    S.x = TITLE.x; S.z = TITLE.z; S.heading = TITLE.heading; S.lookYaw = 0; S.lookPitch = 0;
-    S.dayIdx = 0;
-    W.setPalette('sunset', true);
+    const ttl = REGION_TITLE[bootRegion];
+    S.x = ttl.x; S.z = ttl.z; S.heading = ttl.heading; S.lookYaw = 0; S.lookPitch = 0;
+    S.dayIdx = REGION_DAY0[bootRegion];
+    W.setPalette(DAY_PHASES[S.dayIdx], true);
     RT.windSpeed = RT.windBase;
     setPhase('title');
     hudSail.hidden = true; hudFishing.hidden = true; hudSwim.hidden = true;
@@ -2910,6 +3135,8 @@
       water: +S.water.toFixed(1), food: +S.food.toFixed(1), stress: +S.stress.toFixed(1), fishStock: S.fishStock,
       dayPhase: DAY_PHASES[S.dayIdx], nightW: +W.cur.night.toFixed(3),
       season: W.getSeason ? W.getSeason() : null, region: W.getRegion ? W.getRegion() : null,
+      stage: STAGE_NO[S.region], gameRegion: S.region, portIds: PORTS.map(p => p.id), ports: PORTS.map(p => ({ id: p.id, name: p.name, x: p.x, z: p.z, R: p.R, lat: p.lat, lon: p.lon })),
+      ocean: { deep: '#' + W.cur.oceanDeep.getHexString(), shallow: '#' + W.cur.oceanShallow.getHexString(), uwFog: '#' + W.cur.uwFog.getHexString() },
       target: tgt ? tgt.id : null, targetDist: tgt ? +Math.hypot(S.x - tgt.x, S.z - tgt.z).toFixed(1) : 0, nm: tgt ? +(Math.hypot(S.x - tgt.x, S.z - tgt.z) / NM_UNITS).toFixed(2) : 0,
       visited: JSON.parse(JSON.stringify(S.visited)), visitOrder: S.visitOrder,
       trackLen: S.track.length, trackHead: S.track.length ? S.track[S.track.length - 1] : null,
@@ -3006,7 +3233,10 @@
       showArrival(id, revisit) { const port = PORTS.find(x => x.id === id); if (port) showArrivalSheet(port, !!revisit, (S.visited[id] && S.visited[id].order) || 1); },
       victoryReport: openVictoryReport,
       closeVictory,
-      departFromPort,
+      departurePort: departFromPort,
+      enterRegion(region, opts) { return enterRegion(region, opts); },
+      region: () => S.region,
+      codexRegion(r) { RT.codexRegion = r || null; renderCodex(); },
       encChoice(act) { if (act === 'fold') encFoldSail(); else if (act === 'anchor') encDropAnchor(); else if (act === 'pass') encPass(); },
       evKey: () => evChoiceKey,
       snapshot,
