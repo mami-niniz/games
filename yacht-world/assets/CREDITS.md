@@ -6,6 +6,7 @@
   - Quaternius (CC0): yellow-tang, royal-gramma, mandarinfish, cardinalfish, coral-grouper, humphead-wrasse, ocean-sunfish, turbot, cowfish
   - Kenney (CC0): low-poly-curved-palm-tree, low-poly-tall-palm-tree, low-poly-game-oak-tree, low-poly-game-pine-tree, low-poly-round-pine-tree, pirate-rowboat (sailing world)
   - Sculpted humpback whale `humpback-whale.glb` — [mint.gg](https://mint.gg) free low-poly/sculpted models, CC0 1.0 Universal (embedded baseColor, normal and metallicRoughness textures).
+  - Sculpted whale shark `whale-shark.glb` (v20270101-1 · 오키나와 고래상어) — [mint.gg · Whale Shark](https://mint.gg/free-3d-models/whale-shark), CC0 1.0 Universal (personal/commercial use, no attribution required), created 2026-12-02, download `https://mint.gg/free-3d-models/download/whale-shark.glb` (1,378,332 B). 19,622 triangles · 1 mesh · 1 material · 3 embedded 2048×2048 textures (diffuse / ORM / normal), measured 1.67 × 0.809 × 1.9 m (pectoral span × height × nose-to-tail), broad flattened head with wide mouth, dark blue-grey back with pale spots, white underside, long pectoral fins and crescent tail, head at +Z. Shipped unmodified; the game's in-shader white spot-and-lattice layer and S-swim undulation are applied at runtime on top of the original mesh/textures.
   - Quaternius (CC0): `low-poly-shiba-inu.glb` — 제주항 시바견 (lazy island pack).
   - **1인칭 섬 상륙 산책용 고퀄 PBR 프롭 (v20261229-9 전면 교체 — 모두 CC0 1.0 Universal, mint.gg 무료 3D 모델 라이브러리, 임베디드 baseColor/ORM/normal 텍스처)**:
     - `coconut-palm-tree.glb` (3,628,664 B → 1,575,344 B) — 제주·성산포·추자도 야자수

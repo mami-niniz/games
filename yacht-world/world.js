@@ -814,7 +814,7 @@
     /* ---------- CC0 GLB model loading (async, graceful fallback to procedural meshes) ---------- */
     const GLB = {
       models: {}, pending: 0, loaded: 0, failed: [],
-      fishReady: false, treeReady: false, boatReady: false, whaleReady: false,
+      fishReady: false, treeReady: false, boatReady: false, whaleReady: false, whaleSharkReady: false,
       kinds: {}, treeGeos: {}, treeMat: null, boatGeo: null, boatMat: null, boats: [], treeCount: 0, fishCount: 0,
     };
     const gltfLoader = new T.GLTFLoader();
@@ -827,6 +827,7 @@
       'oak': 'low-poly-game-oak-tree.glb', 'pine': 'low-poly-game-pine-tree.glb', 'pine-round': 'low-poly-round-pine-tree.glb',
       'rowboat': 'pirate-rowboat.glb',
       'humpback-whale': 'humpback-whale.glb',
+      'whale-shark': 'whale-shark.glb',
     };
     // Lazy island pack (mint.gg CC0 PBR .glb, embedded textures resampled 2048→512 + uint16 indices, ~9 MB total).
     // Loaded on demand (prefetch after setting sail / when landing) so the first sail is never blocked by it.
@@ -2124,6 +2125,104 @@
       whaleGroup.userData.whaleLength = +WHALE_LEN.toFixed(1);
     }
     glbPromises['humpback-whale'].then((g) => { if (g) setupWhaleGlb(g); });
+
+    /* ---------- sculpted CC0 whale shark (mint.gg · CC0 1.0 Universal — whale-shark.glb, 19,622 tris) ----------
+       오키나와(2구간) 전용. humpback-whale.glb 와 같은 mint.gg 조각 계열 모델을 그대로 쓰고,
+       몸통을 감싸는 물체 좌표계의 흰 물방울 + 연한 격자무늬(어두운 등쪽에만 마스크)와
+       정점 셰이더 S자 유영(꼬리로 갈수록 커지는 가로 파동 + 가슴지느러미 살랑임)을 입힌다. */
+    const whaleSharkGroup = new T.Group(); whaleSharkGroup.visible = false; whaleSharkGroup.rotation.order = 'YXZ'; scene.add(whaleSharkGroup);
+    const WHALE_SHARK_LEN = 10.4;                       // metres nose-to-tail (real whale sharks: 5–12 m)
+    const whaleSharkUni = {
+      uSwimWave: { value: 0 }, uSwimAmp: { value: 0.10 }, uPattern: { value: 1 },
+      uSpotCol: { value: new T.Color('#f4fcff') },
+    };
+    const whaleSharkMats = [];
+    let whaleSharkReady = false;
+    function applyWhaleSharkSkin(material) {
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.uSwimWave = whaleSharkUni.uSwimWave;
+        shader.uniforms.uSwimAmp = whaleSharkUni.uSwimAmp;
+        shader.uniforms.uPattern = whaleSharkUni.uPattern;
+        shader.uniforms.uSpotCol = whaleSharkUni.uSpotCol;
+        shader.vertexShader = `uniform float uSwimWave; uniform float uSwimAmp;\n          varying vec3 vWsPos;\n          ` + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          {
+            float tw = smoothstep(0.34, -0.95, position.z);   // 0 at the broad head (+z) .. 1 at the crescent tail (−z)
+            tw = tw * tw;
+            transformed.x += sin(uSwimWave + position.z * 3.2) * tw * uSwimAmp;
+            transformed.y += sin(uSwimWave * 0.5 + position.z * 2.1) * tw * uSwimAmp * 0.22;
+            float fin = smoothstep(0.42, 0.72, abs(position.x));
+            transformed.y += sin(uSwimWave * 0.85 + 0.6) * fin * 0.04;
+            vWsPos = position;
+          }`);
+        shader.fragmentShader = `uniform float uPattern; uniform vec3 uSpotCol;\n          varying vec3 vWsPos;\n          ` + shader.fragmentShader
+          .replace('#include <map_fragment>', `#include <map_fragment>
+          float wsLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+          float wsDark = 1.0 - smoothstep(0.30, 0.60, wsLum);                 // 어두운 등쪽 피부에만 (흰 배·흰 패치는 제외)
+          float wsAng = atan(vWsPos.x, vWsPos.y + 0.115);                     // 등줄기 0, 배쪽 ±π
+          float wsDorsal = smoothstep(2.05, 1.22, abs(wsAng));
+          float wsDz = 0.112; float wsDa = 0.33;
+          float wsRow = floor(vWsPos.z / wsDz + 0.5);
+          float wsZf = fract(vWsPos.z / wsDz + 0.5) - 0.5;
+          float wsOff = mod(abs(wsRow), 2.0) * 0.5;
+          float wsCol = floor(wsAng / wsDa + wsOff + 0.5);
+          float wsAf = fract(wsAng / wsDa + wsOff + 0.5) - 0.5;
+          float wsH1 = fract(sin(wsRow * 12.9898 + wsCol * 78.233) * 43758.5453);
+          float wsH2 = fract(sin(wsRow * 39.346 + wsCol * 11.135) * 24634.6345);
+          float wsRad = 0.225 + 0.115 * wsH1;
+          vec2 wsCell = vec2(wsZf, wsAf * wsDa * 0.25 / wsDz);
+          float wsDot = smoothstep(wsRad, wsRad * 0.50, length(wsCell)) * step(0.10, wsH2);
+          float wsGrid = max(smoothstep(0.425, 0.5, abs(wsZf)), smoothstep(0.415, 0.5, abs(wsAf)) * 0.9);
+          float wsPat = clamp(wsDot + wsGrid * 0.36, 0.0, 1.0) * wsDorsal * wsDark * uPattern;
+          diffuseColor.rgb = mix(diffuseColor.rgb, uSpotCol, clamp(wsPat * 0.95, 0.0, 1.0));`)
+          .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          totalEmissiveRadiance += uSpotCol * wsPat * 0.26;`);
+      };
+      material.customProgramCacheKey = () => 'yw-whaleshark-skin-v1';
+    }
+    function setupWhaleSharkGlb(gltf) {
+      if (whaleSharkReady || !gltf || !gltf.scene) return;
+      gltf.scene.updateMatrixWorld(true);
+      const srcMeshes = [];
+      gltf.scene.traverse((o) => { if (o.isMesh && o.geometry) srcMeshes.push(o); });
+      if (!srcMeshes.length) return;
+      const box = new T.Box3().setFromObject(gltf.scene);
+      const size = box.getSize(new T.Vector3());
+      const ctr = box.getCenter(new T.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z, 0.0001);
+      const sc = WHALE_SHARK_LEN / maxDim;
+      const model = new T.Group();
+      model.name = 'whale-shark-sculpt';
+      model.rotation.y = Math.PI;                        // mint.gg 조각은 머리가 +Z → 이 게임의 머리 −Z 규칙으로 뒤집는다
+      model.scale.setScalar(sc);
+      for (const o of srcMeshes) {
+        const srcMat = o.material || {};
+        const geo = o.geometry.clone();
+        geo.applyMatrix4(o.matrixWorld);
+        geo.translate(-ctr.x, -ctr.y, -ctr.z);
+        geo.computeBoundingSphere();
+        const mat = new T.MeshStandardMaterial({
+          map: srcMat.map || null,
+          normalMap: srcMat.normalMap || null,
+          roughnessMap: srcMat.roughnessMap || null,
+          roughness: srcMat.roughnessMap ? 1.0 : 0.58,
+          metalness: 0.0,
+          color: new T.Color(0xffffff),
+          emissive: new T.Color('#0c1f36'), emissiveIntensity: 0.20,
+        });
+        if (mat.map) { mat.map.encoding = T.sRGBEncoding; mat.map.anisotropy = 4; mat.map.needsUpdate = true; }
+        if (mat.normalMap) mat.normalMap.anisotropy = 4;
+        if (mat.roughnessMap) mat.roughnessMap.anisotropy = 4;
+        applyWhaleSharkSkin(mat);
+        whaleSharkMats.push(mat);
+        const mesh = new T.Mesh(geo, mat);
+        mesh.frustumCulled = false;
+        model.add(mesh);
+      }
+      whaleSharkGroup.add(model);
+      whaleSharkReady = true;
+      GLB.whaleSharkReady = true;
+    }
+    glbPromises['whale-shark'].then((g) => { if (g) setupWhaleSharkGlb(g); });
 
     /* ================================================================ LIFE-OF-PI HOMAGE — bioluminescent whale breach
        Original procedural cinematic (~7.5s): glowing sea halo → heroic leap wreathed in cyan/turquoise/violet light
@@ -4081,7 +4180,78 @@
       whalePos: new T.Vector3(), whaleSurf: 0, whaleSpoutAcc: 0,
       coastPhase: 'approach', coastT: 0, coastPos: new T.Vector3(),
       turtlePos: new T.Vector3(), jellyPos: new T.Vector3(),
+      whaleSharkPos: new T.Vector3(), whaleSharkOn: false, whaleSharkMode: 'none', whaleSharkSwimT: 0,
     };
+    let wsWasSwim = false;
+    let wsFoamAcc = 0;
+    /* ---------- 오키나와 고래상어: 수영 해저 S자 유영 + 수면 조우 나란히 유영 ---------- */
+    function updateWhaleShark(dt, time, st, bpos) {
+      const oki = resolveRegion() === 'okinawa';
+      const encWS = !!(st.enc && st.enc.type === 'whaleshark');
+      const swimNow = st.phase === 'swim' && st.camMode === 'swim' && !!st.reefAt;
+      if (swimNow && !wsWasSwim) CRE.whaleSharkSwimT = 0;      // 수영에 들어갈 때마다 첫 통과가 화면 정면에 오도록
+      wsWasSwim = swimNow;
+      let on = false;
+      if (whaleSharkReady && oki && encWS && st.phase === 'sail') {
+        /* 수면 활공: 뱃머리 앞을 천천히 S자로 가로지른다. 등·등지느러미·꼬리지느러미가 수면을 스친다. */
+        const tau = st.enc.t;
+        const hrad = st.boat.headingRad;
+        const F = _f.set(Math.sin(hrad), 0, -Math.cos(hrad));
+        const R = _r.set(Math.cos(hrad), 0, Math.sin(hrad));
+        const lat = 6.6 * Math.sin(tau * 0.165 - 0.62);          // 왼쪽 뱃머리에서 출발 → 뱃머리 앞을 지나 오른쪽으로 천천히
+        const dlat = 6.6 * 0.165 * Math.cos(tau * 0.165 - 0.62);
+        const fwd = 13.2 + 1.0 * Math.sin(tau * 0.13 + 0.5);
+        const dfwd = 1.0 * 0.13 * Math.cos(tau * 0.13 + 0.5);
+        const x = bpos.x + R.x * lat + F.x * fwd;
+        const z = bpos.z + R.z * lat + F.z * fwd;
+        const vx = R.x * dlat + F.x * dfwd, vz = R.z * dlat + F.z * dfwd;
+        const yaw = Math.atan2(-vx, -vz) + 0.10 * Math.sin(tau * 0.42);
+        // 등·등지느러미·꼬리지느러미가 수면 위로 드러나 갑판에서도 선명하게 보인다
+        const y = waveY(x, z, time) + 0.72 + Math.sin(time * 0.9) * 0.07;
+        whaleSharkGroup.position.set(x, y, z);
+        whaleSharkGroup.rotation.set(0.03 * Math.sin(tau * 0.5 + 0.4), yaw, 0.07 * Math.sin(tau * 0.36) - 0.05);
+        whaleSharkUni.uSwimWave.value = time * 2.0;
+        whaleSharkUni.uSwimAmp.value = 0.105;
+        on = true;
+        CRE.whaleSharkPos.set(x, y, z);
+        // 등이 수면을 가를 때 옅은 물보라
+        wsFoamAcc += dt;
+        if (wsFoamAcc > 0.16) {
+          wsFoamAcc = 0;
+          const hx = x - Math.sin(yaw) * 1.2, hz = z - Math.cos(yaw) * 1.2;
+          spawnParticle(hx + (Math.random() - 0.5) * 1.8, waveY(hx, hz, time) + 0.08, hz + (Math.random() - 0.5) * 1.8,
+            (Math.random() - 0.5) * 0.5, 0.25 + Math.random() * 0.35, (Math.random() - 0.5) * 0.5, 0.4 + Math.random() * 0.35, 0.8, 1.5, 1);
+        }
+      } else if (whaleSharkReady && oki && swimNow) {
+        /* 수중 활공: 산호 정원 위 중층을 넓은 S 궤도로 돈다. 수영 시작 직후(τ≈2~6초) 뱃사람 정면을 가로지른다. */
+        CRE.whaleSharkSwimT += dt;
+        const tau = CRE.whaleSharkSwimT;
+        const th = -0.16 + tau * 0.104;
+        const rr = 17.4 + 1.5 * Math.sin(th * 2.4 + 0.7);
+        const lx = rr * Math.sin(th);
+        const lz = -3.4 - rr * Math.cos(th);
+        const drdth = 1.5 * 2.4 * Math.cos(th * 2.4 + 0.7);
+        const vlx = (drdth * Math.sin(th) + rr * Math.cos(th)) * 0.104;
+        const vlz = (-drdth * Math.cos(th) + rr * Math.sin(th)) * 0.104;
+        const ry = reefGroup.rotation.y;
+        const wx = reefGroup.position.x + lx * Math.cos(ry) + lz * Math.sin(ry);
+        const wz = reefGroup.position.z - lx * Math.sin(ry) + lz * Math.cos(ry);
+        const wvx = vlx * Math.cos(ry) + vlz * Math.sin(ry);
+        const wvz = -vlx * Math.sin(ry) + vlz * Math.cos(ry);
+        const y = -2.35 + 0.30 * Math.sin(th * 2.2 + 0.9);
+        const dy = 0.30 * 2.2 * Math.cos(th * 2.2 + 0.9) * 0.104;
+        const sp = Math.hypot(wvx, wvz) || 1;
+        whaleSharkGroup.position.set(wx, y, wz);
+        whaleSharkGroup.rotation.set(Math.atan2(dy, sp) * 0.85, Math.atan2(-wvx, -wvz), 0.06 * Math.sin(th * 1.7 + 0.4));
+        whaleSharkUni.uSwimWave.value = time * 2.15;
+        whaleSharkUni.uSwimAmp.value = 0.12;
+        on = true;
+        CRE.whaleSharkPos.set(wx, y, wz);
+      }
+      if (whaleSharkGroup.visible !== on) whaleSharkGroup.visible = on;
+      CRE.whaleSharkOn = on;
+      CRE.whaleSharkMode = on ? (encWS ? 'sail' : 'swim') : 'none';
+    }
 
     function updateCreatures(dt, time, st, bpos, bquat) {
       const enc = st.enc;
@@ -4224,6 +4394,8 @@
           }
         }
       }
+      // whale shark (Okinawa only — surface encounter / underwater swim glide)
+      updateWhaleShark(dt, time, st, bpos);
       // shark
       const showSh = st.fish && st.fish.shark;
       sharkGroup.visible = !!showSh;
@@ -5877,6 +6049,7 @@
       isShoreReady: () => GLB.shoreReady,
       getSeason: resolveSeason, getRegion: resolveRegion,
       getSpeciesInfo: () => ({ region: resolveRegion(), season: resolveSeason(), seasonKo: SEASON_KO[resolveSeason()], regionLabel: GLB.regionLabel, seasonTitle: GLB.seasonTitle, species: GLB.species, wildlife: GLB.wildlife }),
+      whaleSharkInfo: () => ({ ready: whaleSharkReady, on: CRE.whaleSharkOn, mode: CRE.whaleSharkMode, swimT: CRE.whaleSharkSwimT, pos: CRE.whaleSharkPos }),
       getCamMode: () => camMode,
       CRE,
       startBreach, breachAim, breachInfo, isBreachActive: () => BREACH.active,

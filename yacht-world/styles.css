@@ -460,6 +460,8 @@ button:active { transform: translateY(1px); }
 }
 .codex-card.locked { opacity: .58; filter: grayscale(.55); }
 .codex-card.found { border-color: #ffcda6; background: #fff5e8; }
+.codex-card.found.special { border-color: #7fd3e6; background: linear-gradient(180deg, #f3fcff 0%, #e4f5fb 100%); box-shadow: inset 0 0 0 1.5px rgba(80, 170, 200, .22); }
+.cc-stars.special { color: #0d7d9b; font-weight: 800; }
 .cc-icon { width: 100%; height: 38px; display: flex; align-items: center; justify-content: center; }
 .cc-icon svg { width: 100%; max-width: 62px; height: auto; }
 .cc-icon.q { font-size: 22px; color: #b9a98f; font-weight: 900; }

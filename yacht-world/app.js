@@ -44,6 +44,7 @@
     { id: 'akamachi', region: 'okinawa', name: '빨간도미', rarity: 2, habitat: '자마미 여울', kind: 'oval', body: '#e8453e', belly: '#ffd0b0', fin: '#b82e2e', pattern: 'spot', note: '오키나와 사람들이 아끼는 새빨간 명품 도미' },
     { id: 'marlin', region: 'okinawa', name: '청새치', rarity: 3, habitat: '이시가키 앞바다', kind: 'marlin', body: '#2a5fa8', belly: '#dfeaf8', fin: '#153f7a', pattern: 'sheen', note: '긴 창처럼 생긴 주둥이, 파도 위로 솟는 바다의 왕' },
     { id: 'clownfish', region: 'okinawa', name: '흰동가리', rarity: 1, habitat: '자마미 산호초', kind: 'oval', body: '#ff7a2e', belly: '#ffd0a0', fin: '#ff5a1a', pattern: 'clown', note: '주황 몸에 하얀 줄무늬 — 말미잘 곁의 작은 친구' },
+    { id: 'whaleshark', region: 'okinawa', name: '고래상어', rarity: 3, special: true, habitat: '오키나와 츄라우미 해역', kind: 'whaleshark', body: '#24466e', belly: '#eef4f8', fin: '#183254', pattern: 'whalegrid', note: '바다에서 가장 큰 물고기 — 흰 물방울 무늬의 온순한 신사' },
   ];
 
   const ISLAND_KINDS = ['water', 'food', 'heal', 'photo'];
@@ -228,7 +229,7 @@
 
   const SWIM = {
     t: 0, roamT: 0, ox: 100, cx: 0, cy: -1.7, cz: 0, ay: 0, yaw: 0, pitch: -0.15, roll: 0,
-    ax: 0, az: 0, turtleMet: false, diving: true,
+    ax: 0, az: 0, turtleMet: false, diving: true, wsSeeT: 0,
   };
 
   const ISLAND = {
@@ -459,6 +460,31 @@
     const b = f.body, be = f.belly, fi = f.fin;
     const open = `<svg viewBox="0 0 64 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
     const eyeAt = (x, y, r = 2) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#1c2a32"/><circle cx="${x + r * 0.35}" cy="${y - r * 0.35}" r="${r * 0.34}" fill="#fff"/>`;
+    if (f.kind === 'whaleshark') {
+      // 고래상어 전용 SVG — 넓고 납작한 머리 + 흰 물방울 무늬 + 연한 격자무늬가 한눈에 보이게
+      return `${open}
+        <defs><clipPath id="${id}"><path d="M14 20 C17 12 27 7.6 38 8 C48 8.4 58 11.4 61.6 16.4 C62.8 18 62.8 21 61.6 23 C58 28.6 48 31.4 38 31.6 C27 32 17 28 14 20 Z"/></clipPath></defs>
+        <path d="M15 20 C9 15 6 8.4 3.4 2.8 C6.4 9 8.4 15 11.6 19.2 C8.4 22.6 6.4 29.4 3.4 36.4 C6 30 9 24.4 15 21.4 Z" fill="${fi}"/>
+        <path d="M31 9.2 Q36.5 1.2 42.5 8.6 Q37 7.4 31 9.2 Z" fill="${fi}"/>
+        <path d="M44 25.5 C50 30.4 56 32.2 62 30.6 C56.6 34.4 47 31.6 41 26 Z" fill="${fi}" opacity=".9"/>
+        <path d="M14 20 C17 12 27 7.6 38 8 C48 8.4 58 11.4 61.6 16.4 C62.8 18 62.8 21 61.6 23 C58 28.6 48 31.4 38 31.6 C27 32 17 28 14 20 Z" fill="${b}"/>
+        <g clip-path="url(#${id})">
+          <ellipse cx="39" cy="29.4" rx="23" ry="9.2" fill="${be}"/>
+          <g stroke="#bfe8ff" stroke-width=".9" opacity=".55" fill="none">
+            <path d="M23 8 V30 M31 7 V31 M39 7 V32 M47 7.4 V32 M55 9 V31"/>
+            <path d="M14 17.6 Q38 13.8 62 17.4 M14 22.6 Q38 20.2 62 22.4"/>
+          </g>
+          <g fill="#ffffff">
+            <circle cx="21" cy="14.6" r="1.3"/><circle cx="27" cy="11.8" r="1.5"/><circle cx="33.4" cy="11" r="1.3"/><circle cx="39.6" cy="11.2" r="1.5"/><circle cx="45.6" cy="12" r="1.3"/><circle cx="51.4" cy="13" r="1.5"/>
+            <circle cx="24.4" cy="19.2" r="1.1"/><circle cx="31" cy="16.2" r="1.3"/><circle cx="37.2" cy="16" r="1.2"/><circle cx="43.4" cy="16.6" r="1.3"/><circle cx="49.4" cy="17.4" r="1.2"/><circle cx="55" cy="18.4" r="1.1"/>
+            <circle cx="27.4" cy="23.4" r=".9"/><circle cx="34" cy="20.8" r="1.1"/><circle cx="40.4" cy="21" r="1"/><circle cx="46.4" cy="21.4" r="1.1"/>
+          </g>
+        </g>
+        <path d="M61.8 17.2 Q63.4 19.2 62.4 21.2" fill="none" stroke="${fi}" stroke-width="1.1" opacity=".75"/>
+        <path d="M62 21.2 Q57 21.8 52.4 22.8" fill="none" stroke="#0f2238" stroke-width="1.3" stroke-linecap="round" opacity=".75"/>
+        ${eyeAt(56.4, 15.4, 1.8)}
+      </svg>`;
+    }
     if (f.kind === 'octopus') {
       return `${open}
         <g fill="none" stroke="${fi}" stroke-width="3.4" stroke-linecap="round">
@@ -695,12 +721,27 @@
   }
   function addFriend(id) {
     const f = FISH_BY_ID[id]; if (!f) return;
+    if (f.special) { registerWhaleShark('swim'); return; }
     const isNew = !S.friends[id];
     S.friends[id] = (S.friends[id] || 0) + 1;
     if (isNew) {
       logJournal('codex', `📖 도감 등록 — ${f.name} (${f.habitat})`);
       showToast(`📖 도감 등록! ${f.name}`, 'good', 2400);
     }
+  }
+  // 고래상어는 낚시로 잡는 어종이 아니라 ‘관찰·동행’으로 도감에 오르는 스페셜 보호종 (오키나와 전용)
+  function registerWhaleShark(source) {
+    if (S.region !== 'okinawa') return false;
+    const isNew = !(S.friends.whaleshark > 0);
+    S.friends.whaleshark = Math.max(1, S.friends.whaleshark || 0);
+    if (!isNew) return false;
+    logJournal('codex', source === 'sail'
+      ? '📖 도감 등록 — 고래상어 (오키나와 츄라우미 해역): 수면 바로 아래를 유유히 지나갔다'
+      : '📖 도감 등록 — 고래상어 (오키나와 츄라우미 해역): 에메랄드 바다에서 함께 헤엄쳤다');
+    showToast('📖 도감 등록! 고래상어 — 오키나와 바다의 신사', 'good', 3200);
+    SFX.whale();
+    save();
+    return true;
   }
   function registerSpecial(id) {
     const s = SPECIAL_BY_ID[id]; if (!s) return;
@@ -717,11 +758,27 @@
     codexGrid.innerHTML = list.map(f => {
       const c = S.friends[f.id] || 0;
       if (c > 0) {
+        if (f.special) {
+          return `<div class="codex-card found special" data-id="${f.id}">
+          <span class="cc-icon">${fishSVG(f)}</span>
+          <span class="cc-name">${f.name}</span>
+          <span class="cc-stars special">✦ 스페셜 · 관찰 등록</span>
+          <span class="cc-meta">${f.habitat}<br>${f.note}</span>
+        </div>`;
+        }
         return `<div class="codex-card found" data-id="${f.id}">
           <span class="cc-icon">${fishSVG(f)}</span>
           <span class="cc-name">${f.name}</span>
           <span class="cc-stars" aria-label="희귀도 ${f.rarity}">${stars(f.rarity)}</span>
           <span class="cc-meta">${f.habitat} · ${c}마리째<br>${f.note}</span>
+        </div>`;
+      }
+      if (f.special) {
+        return `<div class="codex-card locked" data-id="${f.id}">
+          <span class="cc-icon q">?</span>
+          <span class="cc-name">???</span>
+          <span class="cc-stars">✦ 스페셜</span>
+          <span class="cc-meta">오키나와 바다에서 만날 수 있어요</span>
         </div>`;
       }
       return `<div class="codex-card locked" data-id="${f.id}">
@@ -870,9 +927,10 @@
     svg += starRose(314, 68, 27);
 
     // parchment hatched island silhouettes
+    const portTilt = (id) => id === 'seongsan' ? -14 : id === 'chuja' ? 12 : id === 'ishigaki' ? -10 : id === 'zamami' ? 14 : -8;
     for (const p of PORTS) {
       const [px, py] = portPt(p); const rr = p.R * MAP_C.k * (OKI ? 1.9 : 1.62); const v = S.visited[p.id]; const cq = islandDoneCount(p.id) > 0;
-      const rot = p.id === 'seongsan' ? -14 : p.id === 'chuja' ? 12 : p.id === 'ishigaki' ? -10 : p.id === 'zamami' ? 14 : -8;
+      const rot = portTilt(p.id);
       const rx = (rr * 1.12).toFixed(1), ry = (rr * 0.72).toFixed(1);
       svg += `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)}) rotate(${rot})">
         <ellipse rx="${rx}" ry="${ry}" fill="#e8d3a7"/>
@@ -929,11 +987,18 @@
           <text x="8" y="26" font-size="7.6" font-weight="700" fill="#8a6332">${coord}</text>
         </g>`;
       } else {
-        shipCards.push([px - 36, py + 9, 72, 16]);
+        // 오키나와(2구간) 미정박 섬 라벨은 기울어진 섬 타원 아래 바깥으로 여백 있게 (v20270101-1)
+        let labelDy = 19;
+        if (OKI) {
+          const rr0 = p.R * MAP_C.k * 1.9; const rx0 = rr0 * 1.12, ry0 = rr0 * 0.72;
+          const tl = Math.abs(portTilt(p.id)) * DEG;
+          labelDy = Math.sqrt(Math.pow(rx0 * Math.sin(tl), 2) + Math.pow(ry0 * Math.cos(tl), 2)) + 11.5;
+        }
+        shipCards.push([px - 38, py + labelDy - 11, 76, 16]);
         svg += `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)})">
           <circle r="8" fill="none" stroke="#8a6332" stroke-width="1.4" stroke-dasharray="3 3" opacity=".8"/>
           <circle r="2" fill="#8a6332" opacity=".7"/>
-          <text x="0" y="19" text-anchor="middle" font-size="8.5" font-weight="700" fill="#7a5730">${p.name} · 미정박</text>
+          <text x="0" y="${labelDy.toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#7a5730">${p.name} · 미정박</text>
         </g>`;
       }
     }
@@ -1996,9 +2061,13 @@
     // 원산지·계절별 야생동물 (REGION_SEASON_SPECIES와 같은 규칙): 봄·여름 제주는 남방큰돌고래가, 가을·겨울은 혹등고래 회유기가 많다
     const season = (W.getSeason && W.getSeason()) || 'winter';
     const coldSea = season === 'autumn' || season === 'winter';
-    const pool = coldSea
-      ? ['whale', 'whale', 'dolphin', 'seal', 'coast']
-      : ['dolphin', 'dolphin', 'dolphin', 'seal', 'whale', 'coast'];
+    // 오키나와 해역: 낮·노을에도 고래상어가 수면을 미끄러지듯 지나간다 (제주 풀은 그대로 유지)
+    const oki = S.region === 'okinawa';
+    const pool = oki
+      ? (coldSea ? ['whaleshark', 'whaleshark', 'whale', 'dolphin', 'seal', 'coast']
+                 : ['whaleshark', 'whaleshark', 'dolphin', 'dolphin', 'seal', 'whale', 'coast'])
+      : (coldSea ? ['whale', 'whale', 'dolphin', 'seal', 'coast']
+                 : ['dolphin', 'dolphin', 'dolphin', 'seal', 'whale', 'coast']);
     let pick = pool[randi(pool.length)];
     if (pick === RT.lastEncType) pick = pool[randi(pool.length)];
     RT.lastEncType = pick;
@@ -2013,6 +2082,11 @@
       RT.enc = { type: 'whale', stage: 'meet', t: 0, watchT: 0, done: false, t0: RT.time, choiceMode: true };
       logJournal('whale', '🐋 혹등고래가 수면으로 올라왔다');
       showToast('🐋 혹등고래가 다가왔어요!', 'good', 3000);
+      SFX.whale();
+    } else if (pick === 'whaleshark') {
+      RT.enc = { type: 'whaleshark', stage: 'meet', t: 0, watchT: 0, done: false, t0: RT.time, choiceMode: true };
+      logJournal('whaleshark', '🐋 오키나와 바다의 신사, 고래상어가 수면 아래로 미끄러져 왔다');
+      showToast('🐋 오키나와 바다의 신사, 고래상어예요!', 'good', 3200);
       SFX.whale();
     } else if (pick === 'coast') {
       RT.coast = { phase: 'approach', t: 0 };
@@ -2045,6 +2119,7 @@
     if (type === 'dolphin') return '🐬 남방큰돌고래 떼가 다가왔어요! 가까이서 구경할까요?';
     if (type === 'seal') return '🦭 점박이물개 떼가 다가왔어요! 가까이서 구경할까요?';
     if (type === 'whale') return '🐋 혹등고래가 다가왔어요! 가까이서 구경할까요?';
+    if (type === 'whaleshark') return '🐋 오키나와 바다의 신사, 고래상어예요! 가까이서 구경할까요?';
     return '바다 친구가 다가왔어요! 가까이서 구경할까요?';
   }
   function encFoldSail() {
@@ -2069,7 +2144,8 @@
     const E = RT.enc; if (!E) return;
     const em = E.type === 'dolphin' ? '🐬' : E.type === 'seal' ? '🦭' : '🐋';
     SFX.click();
-    endEncounter(`${em} 바다 친구에게 손을 흔들며 지나갔어요`);
+    if (E.type === 'whaleshark') endEncounter('🐋 고래상어에게 손을 흔들며 지나갔어요');
+    else endEncounter(`${em} 바다 친구에게 손을 흔들며 지나갔어요`);
   }
   function encChoiceList() {
     const choices = [];
@@ -2150,6 +2226,30 @@
           }
         }
         if (E.t > 42) endEncounter(E.done ? '🐋 혹등고래가 깊은 바다로 사라졌어요' : '🐋 고래가 멀어졌어요 — 다음에 또 만나요');
+      } else if (E.type === 'whaleshark') {
+        // 고래상어: 수면 바로 아래를 지나는 상어를 천천히 바라보면 ‘관찰·동행’으로 도감에 오른다
+        const sp = W.CRE.whaleSharkPos;
+        const toW = _t1.set(sp.x - W.camera.position.x, 0, sp.z - W.camera.position.z);
+        if (toW.lengthSq() > 0.01) toW.normalize();
+        const fwd = W.cameraFwd(_t2); fwd.y = 0; if (fwd.lengthSq() > 0.0001) fwd.normalize();
+        const looking = toW.dot(fwd) > 0.25;
+        if (E.choiceMode && S.speed < 1.4) E.choiceMode = false;
+        if (S.speed < 1.4 && looking) E.watchT += dt; else E.watchT = Math.max(0, E.watchT - dt * 0.4);
+        if (!E.done && E.watchT > 2.6) {
+          E.done = true;
+          registerWhaleShark('sail');
+          S.stress = clamp(S.stress - 12, 0, 100);
+          logJournal('whaleshark', '🐋 고래상어를 수면 바로 아래에서 바라보았다 — 😌 -12');
+          showToast('🐋 고래상어와 눈을 마주했어요! 😌 -12', 'good', 3200);
+          SFX.chime();
+          save(); renderHud();
+        }
+        if (E.choiceMode && !E.done) {
+          const key = `enc-whaleshark-${E.t0.toFixed(1)}-${S.sailOpen ? 's' : 'f'}-${S.anchor ? 'a' : 'n'}`;
+          setEventChoices(encMsg('whaleshark'), encChoiceList(), key);
+        } else if (!E.done) setEventBar('🐋 고래상어가 수면 바로 아래를 유유히 지나가요 — 배를 멈추고 바라보세요', null);
+        else setEventBar('🐋 고래상어가 곁을 천천히 유영해요 — 🏊 수영으로 내려가 함께 헤엄쳐 보세요!', null);
+        if (E.t > 42) endEncounter(E.done ? '🐋 고래상어가 깊은 바다로 유유히 사라졌어요' : '🐋 고래상어가 멀어졌어요 — 다음에 또 만나요');
       }
     }
     // coast guard approach
@@ -2204,7 +2304,7 @@
     const tgt = currentTarget();
     const leg = tgt ? (LEGS.find(l => l.to === tgt.id) || LEGS[0]) : LEGS[LEGS.length - 1];
     const boosts = (leg && leg.boosts) || [];
-    const list = fishForRegion(S.region);
+    const list = fishForRegion(S.region).filter(f => !f.special);   // 고래상어는 잡는 어종에서 제외 (관찰·동행 등록)
     const pool = list.map(f => {
       const boost = boosts.some(b => f.habitat.includes(b)) ? 1.7 : 1;
       return { f, w: RARITY_WEIGHT[f.rarity] * boost };
@@ -2373,11 +2473,15 @@
     SWIM.ax = S.x + Rx * 5.0 + Fx * 1.5; SWIM.az = S.z + Rz * 5.0 + Fz * 1.5;
     SWIM.cx = SWIM.ax; SWIM.cz = SWIM.az; SWIM.cy = -1.7;
     SWIM.yaw = -h; SWIM.pitch = -0.14; SWIM.roll = 0;
-    SWIM.t = 0; SWIM.roamT = 0; SWIM.ox = 100; SWIM.turtleMet = false;
+    SWIM.t = 0; SWIM.roamT = 0; SWIM.ox = 100; SWIM.turtleMet = false; SWIM.wsSeeT = 0;
     swimChip.textContent = `🏊 수영 중 · ${currentSpot().split(' · ')[1] || (S.region === 'okinawa' ? '오키나와 산호 바다' : '제주 앞바다')}`;
     swimHint.textContent = '화면을 드래그해 둘러보기 · 천천히 앞으로 헤엄쳐요';
     oxVal.textContent = '100%'; oxBar.style.width = '100%'; oxBar.classList.remove('ox-low');
     hint.classList.add('off');
+    // 수영에 뛰어들면서 해수면 조우는 마무리 — 물속에서는 고래상어가 바로 눈앞을 지나간다
+    const wasWS = !!(RT.enc && RT.enc.type === 'whaleshark');
+    if (RT.enc) { RT.enc = null; scheduleNextEvent(); }
+    if (wasWS) showToast('🏊 고래상어와 함께 헤엄쳐요!', 'good', 2200);
     hideEventBar();
     SFX.splash();
   }
@@ -2413,6 +2517,19 @@
     oxVal.textContent = Math.round(SWIM.ox) + '%';
     oxBar.style.width = SWIM.ox.toFixed(0) + '%';
     oxBar.classList.toggle('ox-low', SWIM.ox < 30);
+    // whale shark — okinawa only: 수영 중 시야 안에 들어오면 도감에 자동 등록 (잡지 않고 관찰·동행 등록)
+    if (S.region === 'okinawa' && W.CRE.whaleSharkOn && W.CRE.whaleSharkMode === 'swim') {
+      const dx = W.CRE.whaleSharkPos.x - SWIM.cx, dy = W.CRE.whaleSharkPos.y - SWIM.cy, dz = W.CRE.whaleSharkPos.z - SWIM.cz;
+      const dist = Math.hypot(dx, dy, dz) || 1;
+      const cps = Math.cos(SWIM.pitch);
+      const sfx = -Math.sin(SWIM.yaw) * cps, sfy = Math.sin(SWIM.pitch), sfz = -Math.cos(SWIM.yaw) * cps;
+      const look = (dx * sfx + dy * sfy + dz * sfz) / dist;
+      if (dist < 34 && look > 0.35) SWIM.wsSeeT += dt; else SWIM.wsSeeT = Math.max(0, SWIM.wsSeeT - dt * 0.5);
+      if (SWIM.wsSeeT > 0.8 && !(S.friends.whaleshark > 0)) {
+        registerWhaleShark('swim');
+        renderHud();
+      }
+    }
     // turtle encounter
     if (!SWIM.turtleMet && RT.reefAt) {
       const tx = W.CRE.turtlePos.x, tz = W.CRE.turtlePos.z;
@@ -3143,11 +3260,12 @@
       friends: Object.assign({}, S.friends), specials: Object.assign({}, S.specials), logs: S.logs.length, photos: S.photos,
       lookYaw: +S.lookYaw.toFixed(3), lookPitch: +S.lookPitch.toFixed(3),
       fishing: { active: FISHING.active, phase: FISHING.phase, marker: +FISHING.marker.toFixed(3), zoneStart: +FISHING.zoneStart.toFixed(3), zoneEnd: +FISHING.zoneEnd.toFixed(3), combo: FISHING.combo, fishId: FISHING.fish ? FISHING.fish.id : null, shark: !!FISHING.shark, sharkWillSpawn: !!FISHING.sharkWillSpawn, sinceSharkCasts: RT.sinceSharkCasts },
-      swim: { t: +SWIM.t.toFixed(2), cx: +SWIM.cx.toFixed(2), cy: +SWIM.cy.toFixed(2), cz: +SWIM.cz.toFixed(2), yaw: +SWIM.yaw.toFixed(3), ox: +SWIM.ox.toFixed(1), turtleMet: SWIM.turtleMet },
+      swim: { t: +SWIM.t.toFixed(2), cx: +SWIM.cx.toFixed(2), cy: +SWIM.cy.toFixed(2), cz: +SWIM.cz.toFixed(2), yaw: +SWIM.yaw.toFixed(3), ox: +SWIM.ox.toFixed(1), turtleMet: SWIM.turtleMet, wsSeeT: +SWIM.wsSeeT.toFixed(2) },
       cam: { x: +W.camera.position.x.toFixed(2), y: +W.camera.position.y.toFixed(2), z: +W.camera.position.z.toFixed(2) },
       modal: RT.modalOpen, bigTab: RT.bigTab, lifeOpen: RT.lifeOpen, paused: RT.paused,
       piCine: RT.piCine.active, breach: W.breachInfo ? W.breachInfo() : null,
       enc: RT.enc ? { type: RT.enc.type, stage: RT.enc.stage, t: +RT.enc.t.toFixed(1) } : null,
+      whaleShark: { ready: !!(W.whaleSharkInfo && W.whaleSharkInfo().ready), on: W.CRE.whaleSharkOn, mode: W.CRE.whaleSharkMode, x: +W.CRE.whaleSharkPos.x.toFixed(2), y: +W.CRE.whaleSharkPos.y.toFixed(2), z: +W.CRE.whaleSharkPos.z.toFixed(2), swimT: +W.CRE.whaleSharkSwimT.toFixed(2) },
       gust: RT.gust ? { kind: RT.gust.kind, t: +RT.gust.t.toFixed(1) } : null,
       wind: +RT.windSpeed.toFixed(1), simTime: +RT.simTime.toFixed(1),
       render: { calls: W.renderer.info.render.calls, tris: W.renderer.info.render.triangles }, fps: RT.fps,
@@ -3213,11 +3331,18 @@
         RT.enc = null; RT.coast = null; hideEventBar();
         if (type === 'dolphin' || type === 'seal') { RT.enc = { type, stage: 'meet', t: 0, calmT: 0, accT: 0, t0: RT.time, choiceMode: true }; }
         else if (type === 'whale') { RT.enc = { type: 'whale', stage: 'meet', t: 0, watchT: 0, done: false, t0: RT.time, choiceMode: true }; }
+        else if (type === 'whaleshark') { RT.enc = { type: 'whaleshark', stage: 'meet', t: 0, watchT: 0, done: false, t0: RT.time, choiceMode: true }; }
         else if (type === 'coast') { RT.coast = { phase: 'approach', t: 0 }; }
         else if (type === 'gust') { RT.nextGustKind = 'gust'; startGust(); }
         else if (type === 'calm') { RT.nextGustKind = 'calm'; startGust(); }
       },
       feed: feedEncounter,
+      // QA: 현재 해역의 랜덤 조우 풀에서 한 번 뽑는다 (조우 타입 반환). 오키나와에만 고래상어가 나오는지 검증용
+      randomEvent() {
+        RT.enc = null; RT.coast = null; RT.lastEncType = null; hideEventBar();
+        startRandomEncounter();
+        return RT.enc ? RT.enc.type : (RT.coast ? 'coast' : null);
+      },
       addFriend, setStress(v) { S.stress = clamp(v, 0, 100); },
       quiet(v) { RT.quiet = !!v; },
       addFish(n = 1) { S.fishStock += n; },
