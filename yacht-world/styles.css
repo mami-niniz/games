@@ -503,14 +503,14 @@ button:active { transform: translateY(1px); }
 .stamp-row .sr-order { flex: 0 0 auto; font-size: 10px; font-weight: 800; color: #fff; background: var(--orange); border-radius: 8px; padding: 3px 6px; }
 .stamp-row.unvisited .sr-order { background: #d8ccb8; }
 .milkrun-title { font-size: 12px; font-weight: 800; margin: 14px 0 6px; }
-.milkrun { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; }
-.mr-node { flex: 0 0 auto; width: 82px; background: #fffaf1; border: 1.5px dashed #dccdb8; border-radius: 12px; padding: 7px 5px; text-align: center; position: relative; }
-.mr-node b { display: block; font-size: 11px; }
-.mr-node span { display: block; font-size: 9px; color: var(--ink-soft); margin-top: 1px; font-weight: 600; }
+.milkrun { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 7px; padding: 2px 0 6px; }
+.mr-node { position: relative; min-width: 0; background: #fffaf1; border: 1.5px dashed #dccdb8; border-radius: 12px; padding: 7px 4px; text-align: center; }
+.mr-node b { display: block; font-size: 11px; line-height: 1.25; word-break: keep-all; }
+.mr-node span { display: block; font-size: 8.5px; color: var(--ink-soft); margin-top: 1px; font-weight: 600; line-height: 1.3; word-break: keep-all; }
 .mr-node i { font-style: normal; font-size: 9px; font-weight: 800; color: #b3a48c; }
 .mr-node.here { border: 1.5px solid var(--orange); background: #fff1e0; }
 .mr-node.here i { color: var(--orange-deep); }
-.mr-node + .mr-node::before { content: '→'; position: absolute; left: -9px; top: 50%; transform: translateY(-50%); font-size: 9px; color: #c9bca6; }
+.mr-node + .mr-node::before { content: none; }
 
 /* ============================ phase visibility ============================ */
 .stage[data-phase="title"] .topbar,
@@ -1059,6 +1059,7 @@ button:active { transform: translateY(1px); }
 .cf-chip[data-region="okinawa"].on { background: #e9fbf5; border-color: var(--mint-deep); color: #13584a; }
 .cf-chip[data-region="taiwan"].on { background: #e8f3fb; border-color: #4a9bc9; color: #0f3f63; }
 .cf-chip[data-region="indian"].on { background: #e6f0ff; border-color: #3f6bd0; color: #1a2f7a; }
+.cf-chip[data-region="southafrica"].on { background: #e9eef8; border-color: #4a6f9e; color: #1b3350; }
 .region-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 9px; }
 .rs-label { font-size: 10.5px; font-weight: 800; color: #8a6332; margin-right: 2px; }
 .rs-btn { flex: 1 1 auto; min-height: 34px; padding: 0 8px; border-radius: 12px; background: #efe5d3; color: var(--ink); font-size: 11.5px; font-weight: 800; border: 1.5px solid #dccdb8; white-space: nowrap; }
@@ -1066,6 +1067,7 @@ button:active { transform: translateY(1px); }
 .rs-btn.sapphire { background: #e6f2fb; border-color: #7bb9de; color: #10456b; }
 .rs-btn.southsea { background: #e3f8f2; border-color: #6fd3c4; color: #0d5c55; }
 .rs-btn.ocean { background: #e8f0ff; border-color: #7fa2e6; color: #1b327e; }
+.rs-btn.za { background: #e9eef8; border-color: #8aa4c4; color: #1b3350; }
 .rs-btn.soon { flex: 0 1 auto; background: #f4eee2; border: 1.5px dashed #d2c4ad; color: #988567; font-size: 10px; font-weight: 700; cursor: default; display: inline-flex; align-items: center; gap: 3px; opacity: .92; padding: 0 6px; }
 .rs-btn.soon em { font-style: normal; font-size: 8.5px; font-weight: 800; color: #b08954; background: #fbf3e0; border: 1px solid #e2d2b4; border-radius: 7px; padding: 0 3px; line-height: 13px; }
 .rs-btn.on { box-shadow: 0 0 0 2px var(--orange) inset; }
@@ -1073,6 +1075,7 @@ button:active { transform: translateY(1px); }
 .rs-btn.sapphire.on { box-shadow: 0 0 0 2px #2f87bb inset; }
 .rs-btn.southsea.on { box-shadow: 0 0 0 2px #12a59c inset; }
 .rs-btn.ocean.on { box-shadow: 0 0 0 2px #3f6bd0 inset; }
+.rs-btn.za.on { box-shadow: 0 0 0 2px #3f6a9c inset; }
 .cta.emerald { background: linear-gradient(180deg, #33d6b4, #12a58c); color: #053a31; border: 0; font-weight: 900; }
 .victory-next-note { margin: 10px 2px 2px; font-size: 12px; font-weight: 700; color: #6b4a26; text-align: center; }
 .mr-node.done { border: 1.5px solid var(--mint-deep); background: #e9fbf5; }
@@ -1080,4 +1083,5 @@ button:active { transform: translateY(1px); }
 .mr-node.next { border: 1.5px solid #7fd9c2; background: #f1fdf9; border-style: dashed; }
 .mr-node.next i { color: #12806a; }
 body[data-region="okinawa"] .topbar { --route-accent: #2fd3b4; }
+body[data-region="southafrica"] .topbar { --route-accent: #4a86c8; }
 body[data-region="taiwan"] .topbar { --route-accent: #4aa3d6; }
