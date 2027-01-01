@@ -21,8 +21,8 @@
 
   /* ---------------------------------------------------------------- data */
   const YW = window.YW;
-  const PORT_SETS = { jeju: YW.PORTS, okinawa: YW.OKINAWA_PORTS, taiwan: YW.TAIWAN_PORTS, southchinasea: YW.SOUTHCHINA_PORTS, indian: YW.INDIAN_PORTS, southafrica: YW.SA_PORTS, southatlantic: YW.SAT_PORTS };
-  const REEF_SETS = { jeju: YW.REEFS, okinawa: YW.OKINAWA_REEFS, taiwan: YW.TAIWAN_REEFS, southchinasea: YW.SOUTHCHINA_REEFS, indian: YW.INDIAN_REEFS, southafrica: YW.SA_REEFS, southatlantic: YW.SAT_REEFS };
+  const PORT_SETS = { jeju: YW.PORTS, okinawa: YW.OKINAWA_PORTS, taiwan: YW.TAIWAN_PORTS, southchinasea: YW.SOUTHCHINA_PORTS, indian: YW.INDIAN_PORTS, southafrica: YW.SA_PORTS, southatlantic: YW.SAT_PORTS, caribbean: YW.CB_PORTS };
+  const REEF_SETS = { jeju: YW.REEFS, okinawa: YW.OKINAWA_REEFS, taiwan: YW.TAIWAN_REEFS, southchinasea: YW.SOUTHCHINA_REEFS, indian: YW.INDIAN_REEFS, southafrica: YW.SA_REEFS, southatlantic: YW.SAT_REEFS, caribbean: YW.CB_REEFS };
   const PORTS = YW.PORTS.slice();       // active region ports (contents swapped on region switch)
   const REEFS = YW.REEFS.slice();
   YW.PORTS[0].note = '첫 출항 · 제주 바람을 맞으며';
@@ -46,13 +46,16 @@
   YW.SAT_PORTS[0].note = '7구간 출항 · 검은 현무암 협곡과 야곱의 사다리, 제임스타운 광장의 세인트헬레나';
   YW.SAT_PORTS[1].note = '바다거북 보호 캠프와 모로 두 피쿠, 터콰이즈 바다의 페르난두 지 노로냐';
   YW.SAT_PORTS[2].note = '올린다 원색 골목과 카니발·프레보 우산 축제 — 헤시피, 7구간 완주!';
-  const REGION_NAME = { jeju: '제주', okinawa: '오키나와', taiwan: '타이완', southchinasea: '남중국해', indian: '인도양', southafrica: '남아프리카', southatlantic: '남대서양' };
-  const STAGE_NO = { jeju: 1, okinawa: 2, taiwan: 3, southchinasea: 4, indian: 5, southafrica: 6, southatlantic: 7 };
-  const STAGE_ROUTE = { jeju: '제주항 → 성산포 → 추자도', okinawa: '나하항 → 자마미섬 → 이시가키섬', taiwan: '화롄항 → 지룽항 → 타이베이(단수이)', southchinasea: '다낭항 → 호이안(참섬) → 리썬섬', indian: '포트루이스 → 레위니옹 → 노시베', southafrica: '리차즈베이 → 더반 → 케이프타운', southatlantic: '세인트헬레나 → 페르난두 지 노로냐 → 헤시피' };
-  const REGION_TITLE = { jeju: { x: 120, z: 30, heading: 262 }, okinawa: { x: 20565, z: 555, heading: 255 }, taiwan: { x: 40081, z: 592, heading: 68 }, southchinasea: { x: 60077, z: 565, heading: 104 }, indian: { x: 80329, z: 1701, heading: 71 }, southafrica: { x: 98007, z: 2796, heading: 58 }, southatlantic: { x: 118456, z: 266, heading: 315 } };
-  const REGION_START = { jeju: { x: 120, z: 30, heading: 102 }, okinawa: { x: 20565, z: 555, heading: 274 }, taiwan: { x: 40081, z: 592, heading: 292 }, southchinasea: { x: 60077, z: 565, heading: 286 }, indian: { x: 80329, z: 1701, heading: 251 }, southafrica: { x: 100110, z: 655, heading: 260 }, southatlantic: { x: 120575, z: 2172, heading: 312 } };
-  const REGION_DAY0 = { jeju: 0, okinawa: 2, taiwan: 0, southchinasea: 2, indian: 2, southafrica: 2, southatlantic: 2 };
-  const REGION_CLOCK0 = { jeju: 17 * 60 + 20, okinawa: 10 * 60 + 30, taiwan: 17 * 60 + 50, southchinasea: 10 * 60 + 40, indian: 10 * 60 + 20, southafrica: 10 * 60 + 15, southatlantic: 10 * 60 + 30 };
+  YW.CB_PORTS[0].note = '8구간 출항 · 파스텔 언덕 주택과 향신료 시장, 향신료의 섬 그레나다';
+  YW.CB_PORTS[1].note = '쌍둥이 피통 산과 스틸드럼 카니발 광장 — 세인트루시아';
+  YW.CB_PORTS[2].note = '쿠나 몰라 천막과 파나마 운하 관문 — 파나마(산블라스), 8구간 완주!';
+  const REGION_NAME = { jeju: '제주', okinawa: '오키나와', taiwan: '타이완', southchinasea: '남중국해', indian: '인도양', southafrica: '남아프리카', southatlantic: '남대서양', caribbean: '카리브해' };
+  const STAGE_NO = { jeju: 1, okinawa: 2, taiwan: 3, southchinasea: 4, indian: 5, southafrica: 6, southatlantic: 7, caribbean: 8 };
+  const STAGE_ROUTE = { jeju: '제주항 → 성산포 → 추자도', okinawa: '나하항 → 자마미섬 → 이시가키섬', taiwan: '화롄항 → 지룽항 → 타이베이(단수이)', southchinasea: '다낭항 → 호이안(참섬) → 리썬섬', indian: '포트루이스 → 레위니옹 → 노시베', southafrica: '리차즈베이 → 더반 → 케이프타운', southatlantic: '세인트헬레나 → 페르난두 지 노로냐 → 헤시피', caribbean: '그레나다 → 세인트루시아 → 파나마(산블라스)' };
+  const REGION_TITLE = { jeju: { x: 120, z: 30, heading: 262 }, okinawa: { x: 20565, z: 555, heading: 255 }, taiwan: { x: 40081, z: 592, heading: 68 }, southchinasea: { x: 60077, z: 565, heading: 104 }, indian: { x: 80329, z: 1701, heading: 71 }, southafrica: { x: 98007, z: 2796, heading: 58 }, southatlantic: { x: 118456, z: 266, heading: 315 }, caribbean: { x: 140436, z: 700, heading: 327 } };
+  const REGION_START = { jeju: { x: 120, z: 30, heading: 102 }, okinawa: { x: 20565, z: 555, heading: 274 }, taiwan: { x: 40081, z: 592, heading: 292 }, southchinasea: { x: 60077, z: 565, heading: 286 }, indian: { x: 80329, z: 1701, heading: 251 }, southafrica: { x: 100110, z: 655, heading: 260 }, southatlantic: { x: 120575, z: 2172, heading: 312 }, caribbean: { x: 140290, z: 950, heading: 309 } };
+  const REGION_DAY0 = { jeju: 0, okinawa: 2, taiwan: 0, southchinasea: 2, indian: 2, southafrica: 2, southatlantic: 2, caribbean: 2 };
+  const REGION_CLOCK0 = { jeju: 17 * 60 + 20, okinawa: 10 * 60 + 30, taiwan: 17 * 60 + 50, southchinasea: 10 * 60 + 40, indian: 10 * 60 + 20, southafrica: 10 * 60 + 15, southatlantic: 10 * 60 + 30, caribbean: 10 * 60 + 30 };
   const OKI_FISH = [
     { id: 'mahima', region: 'okinawa', name: '만새기', rarity: 2, habitat: '나하 앞바다', kind: 'oval', body: '#2fb8a8', belly: '#ffe27a', fin: '#1a8a8e', pattern: 'mahima', note: '에메랄드빛 몸에 노란 줄무늬, 바다의 마히마히' },
     { id: 'butterfly', region: 'okinawa', name: '노랑나비고기', rarity: 1, habitat: '자마미 산호초', kind: 'round', body: '#ffd23e', belly: '#fff7cc', fin: '#ffb020', pattern: 'butterfly', note: '산호초 사이를 나비처럼 나는 노란 친구' },
@@ -86,6 +89,9 @@
     sthelena: { pal: 'day', cine: '🏞️ 현무암 협곡과 야곱의 사다리를 바라보며…', cineShort: '🏞️ 제임스타운 협곡', healName: '제임스타운 협곡 힐링', healToast: '🏞️ 제임스타운 협곡과 야곱의 사다리를 바라보며 힐링 😌 -30' },
     fernando: { pal: 'day', cine: '🏖️ 바이아 두 산슈 터콰이즈 파도 소리…', cineShort: '🏖️ 바이아 두 산슈', healName: '바이아 두 산슈 힐링', healToast: '🏖️ 바이아 두 산슈 터콰이즈 바다에서 힐링 😌 -30' },
     recife: { pal: 'day', cine: '🎪 프레보 우산이 돌고 콘페티가 흩날려요…', cineShort: '🎪 프레보 거리 축제', healName: '프레보 축제 힐링', healToast: '🎪 카니발·프레보 축제 속에서 힐링 😌 -30' },
+    grenada: { pal: 'day', cine: '🌿 향신료 향기와 파스텔 언덕 마을이 반겨요…', cineShort: '🌿 향신료의 섬 그레나다', healName: '그랜드 안스 해변 힐링', healToast: '🏖️ 그랜드 안스 그린터콰이즈 해변에서 힐링 😌 -30' },
+    stlucia: { pal: 'day', cine: '⛰️ 쌍둥이 피통 산과 스틸드럼 소리가 들려와요…', cineShort: '⛰️ 쌍둥이 피통 산', healName: '카니발 광장 힐링', healToast: '🎉 ST. LUCIA CARNIVAL 광장 축제 속에서 힐링 😌 -30' },
+    panama: { pal: 'day', cine: '🚢 산블라스 몰라 천막과 운하 관문이 보여요…', cineShort: '🚢 파나마 운하 관문', healName: '산블라스 백사장 힐링', healToast: '🏖️ 산블라스 쿠나 얄라 백사장에서 힐링 😌 -30' },
   };
   // 수직 5단 기어 레버(위 → 아래): +2 전진 빠름 · +1 전진 보통 · 0 정지 · -1 후진 보통 · -2 후진 빠름
   const GEAR_MIN = -2, GEAR_MAX = 2;
@@ -160,6 +166,16 @@
   ];
   for (const f of SAT_FISH) f.region = f.region || 'southatlantic';
   FISH.push(...SAT_FISH);
+  const CB_FISH = [
+    { id: 'tarpon', region: 'caribbean', name: '타폰', rarity: 3, habitat: '그레나다 맹그로브 여울', kind: 'long', body: '#c8d4dc', belly: '#f6fafc', fin: '#5f7384', pattern: 'tarpon', note: '은빛 큰비늘과 큰 눈, 공기로 숨 쉬며 맹그로브 여울을 지키는 카리브의 은빛 강자' },
+    { id: 'bonefish', region: 'caribbean', name: '본피시', rarity: 2, habitat: '산블라스 천해 플랫', kind: 'long', body: '#9fc0c4', belly: '#f4faf6', fin: '#6f9a9c', pattern: 'bonefish', note: '은청록 등에 가늘고 긴 몸, 얕은 모래 플랫을 무리 지어 누비는 플라이 낚시의 꿈' },
+    { id: 'frenchangel', region: 'caribbean', name: '프렌치엔젤피시', rarity: 2, habitat: '세인트루시아 피통 산 산호초', kind: 'round', body: '#1f3f9a', belly: '#ffd23e', fin: '#ffd23e', pattern: 'frenchangel', note: '검은 몸의 노란 세로 줄무늬와 파란 입술 — 카리브 산호초의 우아한 천사' },
+    { id: 'queentrigger', region: 'caribbean', name: '퀸트리거피시', rarity: 2, habitat: '그레나다 산호초', kind: 'oval', body: '#2f6fd0', belly: '#9fd8f0', fin: '#ffd23e', pattern: 'queentrigger', note: '하늘빛 몸에 노란 테두리 능선과 초승달 무늬 — 카리브 인기 관상어' },
+    { id: 'bluetang', region: 'caribbean', name: '블루탕', rarity: 1, habitat: '카리브 전역 산호초', kind: 'round', body: '#1f5fe0', belly: '#3f8ff0', fin: '#ffd23e', pattern: 'bluetang', note: '로열 블루 몸에 검은 팔레트 무늬와 노란 꼬리 — 산호초를 노니는 작은 도리' },
+    { id: 'hogfish', region: 'caribbean', name: '호그피시', rarity: 2, habitat: '파나마 산블라스 라군', kind: 'oval', body: '#f28a8a', belly: '#fff0e8', fin: '#e2604a', pattern: 'hogfish', note: '길게 뻗은 돼지코 주둥이와 코랄빛 몸 — 모래를 뒤져 조개를 찾는 사냥꾼' },
+  ];
+  for (const f of CB_FISH) f.region = f.region || 'caribbean';
+  FISH.push(...CB_FISH);
   for (const f of FISH) f.region = f.region || 'jeju';
   FISH.push(...OKI_FISH);
   const FISH_BY_ID = Object.fromEntries(FISH.map(f => [f.id, f]));
@@ -183,6 +199,7 @@
     { id: 'mantaray', emoji: '🐠', name: '만타레이(쥐가오리)', habitat: '인도양 · 모리셔스·레위니옹', note: '넓은 날개를 펄럭이며 우아하게 헤엄쳐 지나갔다' },
     { id: 'orca', emoji: '🐋', name: '범고래(오르카)', habitat: '남아프리카 · 케이프타운·희망봉', note: '높은 등지느러미로 물결을 가르며 배 곁을 유유히 지나갔다' },
     { id: 'seaturtle', emoji: '🐢', name: '푸른바다거북', habitat: '남대서양 · 페르난두 지 노로냐', note: '둥근 갑각과 앞지느러미로 물결을 가르며 배 곁을 유유히 헤엄쳤다' },
+    { id: 'hammerhead', emoji: '🦈', name: '귀상어(해머헤드)', habitat: '카리브해 · 그레나다·세인트루시아', note: '망치 모양 머리를 좌우로 흔들며 높은 등지느러미로 물결을 가르고 지나갔다' },
   ];
   const SPECIAL_BY_ID = Object.fromEntries(SPECIALS.map(s => [s.id, s]));
   // 점박이물개가 실제로 나올 수 있는 해역·계절 (startRandomEncounter 풀과 도감 배지가 함께 본다)
@@ -191,7 +208,7 @@
   const sealAllowed = (region, season) => SEAL_REGIONS.includes(region) && SEAL_SEASONS.includes(season);
   // 나라별 대표 특수동물 — 해역 전용 배타 규칙 (조우 풀·forceEvent·수영 관찰이 모두 같은 표를 본다)
   //   🇰🇷 제주: 남방큰돌고래 + 점박이물개(가을~겨울) · 🇯🇵 오키나와: 고래상어 · 🇹🇼 타이완: 향유고래 · 🇻🇳 남중국해: 듀공 · 인도양: 만타레이 · 🇿🇦 남아프리카: 범고래(orca)
-  const SPECIAL_REGION = { seal: 'jeju', whaleshark: 'okinawa', spermwhale: 'taiwan', dugong: 'southchinasea', mantaray: 'indian', orca: 'southafrica', seaturtle: 'southatlantic' };
+  const SPECIAL_REGION = { seal: 'jeju', whaleshark: 'okinawa', spermwhale: 'taiwan', dugong: 'southchinasea', mantaray: 'indian', orca: 'southafrica', seaturtle: 'southatlantic', hammerhead: 'caribbean' };
   const specialAllowed = (type, region, season) => {
     if (type === 'dolphin') return region === 'jeju';
     if (type === 'seal') return sealAllowed(region, season);
@@ -227,6 +244,10 @@
     southatlantic: [
       { from: 'sthelena', to: 'fernando', nm: 62, bearing: 312, spot: '남대서양 낚시터 · 페르난두 지 노로냐 앞바다', boosts: ['페르난두', '노로냐'] },
       { from: 'fernando', to: 'recife', nm: 16, bearing: 196, spot: '헤시피 방파제 낚시터 · 보아 비아젬 앞바다', boosts: ['헤시피', '레시피', '올린다'] },
+    ],
+    caribbean: [
+      { from: 'grenada', to: 'stlucia', nm: 112, bearing: 12, spot: '세인트루시아 피통 산 여울 낚시터 · 카리브 산호초', boosts: ['세인트루시아', '피통', '카리브'] },
+      { from: 'stlucia', to: 'panama', nm: 1240, bearing: 282, spot: '산블라스 라군 낚시터 · 파나마 운하 앞바다', boosts: ['파나마', '산블라스', '쿠나'] },
     ],
   };
   const LEGS = LEGS_BY_REGION.jeju.slice();
@@ -288,6 +309,12 @@
       { id: 'acaibowl', name: '🫐 아사이 볼', desc: '🐟 식량 -4 · 💧 +8', fish: 0, food: 4, stress: 16, water: 8 },
       { id: 'caipirinha', name: '🍋 카이피리냐(무알콜 라임 에이드)', desc: '🐟 식량 -2 · 💧 +14', fish: 0, food: 2, stress: 14, water: 14 },
     ],
+    caribbean: [
+      { id: 'oildown', name: '🥥 오일다운(그레나다 코코넛 향신료 스튜)', desc: '🐟 식량 -12 · 💧 +3', fish: 0, food: 12, stress: 28, water: 3 },
+      { id: 'jerk', name: '🍗 카리브 저크 치킨 & 생선', desc: '잡은 물고기 1마리 · 🐟 식량 -10 · 💧 +2', fish: 1, food: 10, stress: 30, water: 2 },
+      { id: 'ceviche', name: '🐟 파나마 세비체', desc: '잡은 물고기 1마리 · 🐟 식량 -7 · 💧 +5', fish: 1, food: 7, stress: 24, water: 5 },
+      { id: 'mangopunch', name: '🥭 망고 라임 펀치', desc: '🐟 식량 -3 · 💧 +13', fish: 0, food: 3, stress: 16, water: 13 },
+    ],
   };
   const recipesFor = (region) => RECIPES_BY_REGION[region] || RECIPES_BY_REGION.jeju;
 
@@ -315,7 +342,8 @@
   const INDIAN_KEY = 'yachtWorld3D_ind_v1';
   const SA_KEY = 'yachtWorld3D_za_v1';
   const SAT_KEY = 'yachtWorld3D_sa_v1';
-  const keyFor = (region) => region === 'okinawa' ? OKI_KEY : (region === 'taiwan' ? TW_KEY : (region === 'southchinasea' ? SCS_KEY : (region === 'indian' ? INDIAN_KEY : (region === 'southafrica' ? SA_KEY : (region === 'southatlantic' ? SAT_KEY : STORE_KEY)))));
+  const CB_KEY = 'yachtWorld3D_cb_v1';
+  const keyFor = (region) => region === 'okinawa' ? OKI_KEY : (region === 'taiwan' ? TW_KEY : (region === 'southchinasea' ? SCS_KEY : (region === 'indian' ? INDIAN_KEY : (region === 'southafrica' ? SA_KEY : (region === 'southatlantic' ? SAT_KEY : (region === 'caribbean' ? CB_KEY : STORE_KEY))))));
   const TIME_UNITS_PER_KT = 2.25;       // 1kt -> units/s (TIME_SCALE 180, 1nm = 45 units)
   const NM_UNITS = 45;
   const TITLE = { x: 120, z: 30, heading: 262 };
@@ -407,7 +435,7 @@
 
   const SWIM = {
     t: 0, roamT: 0, ox: 100, cx: 0, cy: -1.7, cz: 0, ay: 0, yaw: 0, pitch: -0.15, roll: 0,
-    ax: 0, az: 0, turtleMet: false, diving: true, wsSeeT: 0, spSeeT: 0, dgSeeT: 0, mantaSeeT: 0, orcaSeeT: 0, seaturtleSeeT: 0,
+    ax: 0, az: 0, turtleMet: false, diving: true, wsSeeT: 0, spSeeT: 0, dgSeeT: 0, mantaSeeT: 0, orcaSeeT: 0, seaturtleSeeT: 0, hammerheadSeeT: 0,
   };
 
   const ISLAND = {
@@ -498,6 +526,7 @@
     indian: { eyebrow: '인도양 · 5구간 출항 · 1인칭 3D 항해', route: '<span>포트루이스</span><i></i><span>레위니옹</span><i></i><span>노시베</span>' },
     southafrica: { eyebrow: '남아프리카 · 6구간 출항 · 1인칭 3D 항해', route: '<span>리차즈베이</span><i></i><span>더반</span><i></i><span>케이프타운</span>' },
     southatlantic: { eyebrow: '남대서양 · 7구간 출항 · 1인칭 3D 항해', route: '<span>세인트헬레나</span><i></i><span>페르난두 지 노로냐</span><i></i><span>헤시피</span>' },
+    caribbean: { eyebrow: '카리브해 · 8구간 출항 · 1인칭 3D 항해', route: '<span>그레나다</span><i></i><span>세인트루시아</span><i></i><span>파나마(산블라스)</span>' },
   };
   function applyRegionChrome() {
     const r = S.region, stg = STAGE_NO[r];
@@ -520,7 +549,7 @@
     REEFS.splice(0, REEFS.length, ...REEF_SETS[region]);
     LEGS.splice(0, LEGS.length, ...LEGS_BY_REGION[region]);
     // 남아프리카는 서늘하고 드라마틱한 '짙은 파도' — 남반구 대륙의 바람이 더 세다 (다른 해역은 기존 11kt) / 남대서양은 적도 무역풍 14kt
-    RT.windBase = region === 'southafrica' ? 15 : (region === 'southatlantic' ? 14 : 11);
+    RT.windBase = region === 'southafrica' ? 15 : (region === 'southatlantic' ? 14 : (region === 'caribbean' ? 13 : 11));
     if (YW.setRegion) YW.setRegion(region);
     if (W && W.setIslandActive) W.setIslandActive(null);
     RT.codexRegion = null;      // 해역을 바꾸면 도감 탭도 새 해역을 기본으로
@@ -918,6 +947,30 @@
         // 레인보우러너: 사파이어 등 + 금빛 옆줄 + 분홍빛 배 옆줄
         pattern = `<path d="M${G.cx - 20} ${G.cy - 5} Q${G.cx} ${G.cy - 9} ${G.cx + 20} ${G.cy - 5}" stroke="#7fd0ff" stroke-width="2" opacity=".7" fill="none"/><path d="M${G.cx - 19} ${G.cy + 1} H${G.cx + 19}" stroke="#ffd23e" stroke-width="2.4" opacity=".9"/><path d="M${G.cx - 16} ${G.cy + 6} H${G.cx + 16}" stroke="#ff8ab0" stroke-width="2" opacity=".8"/>`;
         break;
+      case 'tarpon':
+        // 타폰: 은빛 큰 비늘 + 크고 둥근 눈 + 길게 뻗은 꼬리
+        pattern = `<g fill="#eef6fa" opacity=".85"><circle cx="${G.cx - 10}" cy="${G.cy - 2}" r="2.2"/><circle cx="${G.cx}" cy="${G.cy + 3}" r="2.0"/><circle cx="${G.cx + 10}" cy="${G.cy - 3}" r="2.2"/><circle cx="${G.cx + 14}" cy="${G.cy + 4}" r="1.7"/><circle cx="${G.cx - 16}" cy="${G.cy + 4}" r="1.6"/></g><path d="M${G.cx - 20} ${G.cy - 1} H${G.cx + 20}" stroke="#7f97a8" stroke-width="1.6" opacity=".55"/>`;
+        break;
+      case 'bonefish':
+        // 본피시: 가늘고 긴 은청록 몸 + 옅은 세로 줄무늬
+        pattern = `<path d="M${G.cx - 20} ${G.cy} H${G.cx + 20}" stroke="#d8f0ee" stroke-width="2" opacity=".8"/><g fill="none" stroke="#4f8a8c" stroke-width="1.2" opacity=".45"><path d="M${G.cx - 8} 5 L${G.cx - 6} 36 M${G.cx + 2} 4 L${G.cx + 3} 36 M${G.cx + 11} 6 L${G.cx + 12} 34"/></g>`;
+        break;
+      case 'frenchangel':
+        // 프렌치엔젤피시: 검은 몸의 노란 세로 줄무늬 + 파란 입술
+        pattern = `<g fill="none" stroke="#ffd23e" stroke-width="3.4" opacity=".95" stroke-linecap="round"><path d="M${G.cx - 4} 6 Q${G.cx - 7} 20 ${G.cx - 4} 34"/><path d="M${G.cx + 8} 7 Q${G.cx + 7} 20 ${G.cx + 9} 33"/><path d="M${G.cx + 17} 11 Q${G.cx + 16} 20 ${G.cx + 17} 29"/></g><path d="M${G.cx + 12} 30 q4 -2 7 0" stroke="#4fa8ff" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+        break;
+      case 'queentrigger':
+        // 퀸트리거피시: 하늘빛 몸 + 초승달 무늬 + 노란 테두리
+        pattern = `<g fill="none" stroke="#ffd23e" stroke-width="1.7" opacity=".85"><path d="M${G.cx - 16} 12 Q${G.cx} 4 ${G.cx + 16} 12"/><path d="M${G.cx - 16} 30 Q${G.cx} 37 ${G.cx + 16} 30"/></g><g fill="#9fe4ff" opacity=".6"><path d="M${G.cx - 6} 15 q4 6 0 12 q-4 -6 0 -12 Z"/><path d="M${G.cx + 6} 15 q4 6 0 12 q-4 -6 0 -12 Z"/></g>`;
+        break;
+      case 'bluetang':
+        // 블루탕: 로열 블루 몸 + 검은 팔레트 무늬 + 노란 꼬리
+        pattern = `<path d="M${G.cx - 18} 16 Q${G.cx - 2} 12 ${G.cx + 17} 18 Q${G.cx + 14} 30 ${G.cx - 8} 30 Q${G.cx - 16} 26 ${G.cx - 18} 16 Z" fill="#101c44" opacity=".82"/><g fill="#ffd23e"><path d="M${G.cx + 15} 10 l6 -4 l1 5 l-5 3 Z"/><path d="M${G.cx + 15} 28 l6 4 l1 -5 l-5 -3 Z"/></g>`;
+        break;
+      case 'hogfish':
+        // 호그피시: 코랄빛 몸 + 길게 뻗은 주둥이 + 옅은 비늘 점
+        pattern = `<path d="M${G.cx + 10} ${G.cy + 2} l16 2 l-16 3 Z" fill="#fff0e8" opacity=".8"/><g fill="#ffe0d4" opacity=".7"><circle cx="${G.cx - 8}" cy="${G.cy - 2}" r="1.6"/><circle cx="${G.cx - 2}" cy="${G.cy + 3}" r="1.6"/><circle cx="${G.cx + 4}" cy="${G.cy - 3}" r="1.5"/></g><path d="M${G.cx - 20} ${G.cy - 3} Q${G.cx} ${G.cy - 6} ${G.cx + 18} ${G.cy - 2}" stroke="#e2604a" stroke-width="1.8" fill="none" opacity=".6"/>`;
+        break;
       default: break;
     }
     return `${open}
@@ -1004,6 +1057,19 @@
     }
     if (s.id === 'seaturtle') {
       // 푸른바다거북 — 초록빛 돔 갑각(비늘 판) + 큰 앞지느러미 + 머리
+    if (s.id === 'hammerhead') {
+      // 귀상어(해머헤드) — 망치 모양 머리 + 높은 등지느러미 + 은회색 몸
+      return `${base}
+        <path d="M22 12 C34 8 46 10 52 17 L58 12 L57 21 L52 19 C46 25 34 26 22 22 C18 19 18 15 22 12 Z" fill="#8b949c"/>
+        <path d="M50 13 l12 -3 l0 4 l-10 2 Z M50 25 l12 3 l0 -4 l-10 -2 Z" fill="#6f7a84"/>
+        <path d="M40 11 L44 2 L48 12 Z" fill="#5f6a74"/>
+        <path d="M28 23 L34 32 L40 24 Z" fill="#6f7a84"/>
+        <path d="M22 17 L8 10 L7 24 L22 20 Z" fill="#5f6a74"/>
+        <path d="M52 12 L58 12 M52 24 L58 24" stroke="#8b949c" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="52" cy="15" r="1.6" fill="#101820"/><circle cx="52" cy="22" r="1.6" fill="#101820"/>
+        <path d="M28 20 Q40 26 50 20" stroke="#b8c0c6" stroke-width="1.4" fill="none" opacity=".7"/>
+      </svg>`;
+    }
       return `${base}
         <ellipse cx="21" cy="13" rx="8" ry="3.6" fill="#3f8a5c" transform="rotate(-32 21 13)"/>
         <ellipse cx="22" cy="29" rx="8" ry="3.6" fill="#3f8a5c" transform="rotate(30 22 29)"/>
@@ -1180,7 +1246,7 @@
       if (S.specials[s.id]) {
         return `<div class="codex-card found" data-id="${s.id}"><span class="cc-icon">${specialSVG(s)}</span><span class="cc-name">${s.name}</span><span class="cc-stars">✦ 특별한 조우</span>${badge}<span class="cc-meta">${s.note}</span></div>`;
       }
-      const hint = s.id === 'jelly' ? '밤바다 수영에서 만나요' : (s.id === 'seal' ? '제주 해역 · 가을~겨울 항해에서 만나요' : (s.id === 'spermwhale' ? '타이완 · 화롄 해역 항해·수영에서 만나요' : (s.id === 'dugong' ? '남중국해 · 베트남 연안 항해·수영에서 만나요' : (s.id === 'mantaray' ? '인도양 항해·수영에서 만나요' : (s.id === 'orca' ? '남아프리카 · 희망봉 항해·수영에서 만나요' : (s.id === 'seaturtle' ? '남대서양 · 페르난두 지 노로냐 항해·수영에서 만나요' : '항해 중 만날 수 있어요'))))));
+      const hint = s.id === 'jelly' ? '밤바다 수영에서 만나요' : (s.id === 'seal' ? '제주 해역 · 가을~겨울 항해에서 만나요' : (s.id === 'spermwhale' ? '타이완 · 화롄 해역 항해·수영에서 만나요' : (s.id === 'dugong' ? '남중국해 · 베트남 연안 항해·수영에서 만나요' : (s.id === 'mantaray' ? '인도양 항해·수영에서 만나요' : (s.id === 'orca' ? '남아프리카 · 희망봉 항해·수영에서 만나요' : (s.id === 'seaturtle' ? '남대서양 · 페르난두 지 노로냐 항해·수영에서 만나요' : (s.id === 'hammerhead' ? '카리브해 · 그레나다·세인트루시아 항해·수영에서 만나요' : '항해 중 만날 수 있어요')))))));
       return `<div class="codex-card locked" data-id="${s.id}"><span class="cc-icon q">?</span><span class="cc-name">???</span><span class="cc-stars">· · ·</span>${badge}<span class="cc-meta">${hint}</span></div>`;
     }).join('');
   }
@@ -1203,10 +1269,11 @@
     indian: { cx: 79250, cz: 890, k: 0.095, ox: 180, oy: 200 },
     southafrica: { cx: 99252, cz: 1797, k: 0.07, ox: 180, oy: 212 },
     southatlantic: { cx: 119250, cz: 1400, k: 0.092, ox: 180, oy: 203.9 },
+    caribbean: { cx: 138874, cz: 894, k: 0.098, ox: 186, oy: 152 },
   };
-  const MAP_TITLE = { jeju: '제주 앞바다 항해도', okinawa: '오키나와 항해도', taiwan: '타이완 해협 항해도', southchinasea: '남중국해 항해도', indian: '인도양 항해도', southafrica: '남아프리카 항해도', southatlantic: '남대서양 항해도' };
-  const MAP_SUB = { jeju: STAGE_ROUTE.jeju, okinawa: STAGE_ROUTE.okinawa, taiwan: '화롄 → 지룽 → 타이베이', southchinasea: '다낭 → 호이안(참섬) → 리썬섬', indian: '포트루이스→레위니옹→노시베', southafrica: '리차즈베이→더반→케이프타운', southatlantic: '세인트헬레나→페르난두지노로냐→헤시피' };
-  const MAP_ARIA = { jeju: '제주 앞바다 빈티지 항해 지도', okinawa: '오키나와 산호 바다 빈티지 항해 지도', taiwan: '타이완 해협 빈티지 항해 지도', southchinasea: '남중국해 베트남 해안 빈티지 항해 지도', indian: '인도양 모리셔스·레위니옹·마다가스카르 빈티지 항해 지도', southafrica: '남아프리카 리차즈베이·더반·케이프타운(희망봉) 빈티지 항해 지도', southatlantic: '남대서양 세인트헬레나·페르난두 지 노로냐·헤시피(레시피) 빈티지 항해 지도' };
+  const MAP_TITLE = { jeju: '제주 앞바다 항해도', okinawa: '오키나와 항해도', taiwan: '타이완 해협 항해도', southchinasea: '남중국해 항해도', indian: '인도양 항해도', southafrica: '남아프리카 항해도', southatlantic: '남대서양 항해도', caribbean: '카리브해 항해도' };
+  const MAP_SUB = { jeju: STAGE_ROUTE.jeju, okinawa: STAGE_ROUTE.okinawa, taiwan: '화롄 → 지룽 → 타이베이', southchinasea: '다낭 → 호이안(참섬) → 리썬섬', indian: '포트루이스→레위니옹→노시베', southafrica: '리차즈베이→더반→케이프타운', southatlantic: '세인트헬레나→페르난두지노로냐→헤시피', caribbean: '그레나다→세인트루시아→파나마' };
+  const MAP_ARIA = { jeju: '제주 앞바다 빈티지 항해 지도', okinawa: '오키나와 산호 바다 빈티지 항해 지도', taiwan: '타이완 해협 빈티지 항해 지도', southchinasea: '남중국해 베트남 해안 빈티지 항해 지도', indian: '인도양 모리셔스·레위니옹·마다가스카르 빈티지 항해 지도', southafrica: '남아프리카 리차즈베이·더반·케이프타운(희망봉) 빈티지 항해 지도', southatlantic: '남대서양 세인트헬레나·페르난두 지 노로냐·헤시피(레시피) 빈티지 항해 지도', caribbean: '카리브해 그레나다·세인트루시아·파나마(산블라스) 빈티지 항해 지도' };
   function mapPt(x, z) { return [MAP_C.ox + (x - MAP_C.cx) * MAP_C.k, MAP_C.oy + (z - MAP_C.cz) * MAP_C.k]; }
   const ISLAND_BADGES = {
     jeju: { water: '💧', food: '🍊', heal: '🌅', photo: '📸' },
@@ -1230,6 +1297,9 @@
     sthelena: { water: '☕', food: '🐟', heal: '🏞️', photo: '📸' },
     fernando: { water: '🫐', food: '🦐', heal: '🏖️', photo: '📸' },
     recife: { water: '🍹', food: '🧆', heal: '🎪', photo: '🎭' },
+    grenada: { water: '🥤', food: '🍲', heal: '🏖️', photo: '📸' },
+    stlucia: { water: '🥭', food: '🍲', heal: '🎉', photo: '📸' },
+    panama: { water: '🍧', food: '🥗', heal: '🏖️', photo: '📸' },
   };
   const ISLAND_BADGE_NAMES = { water: '식수', food: '식량', heal: '힐링', photo: '사진' };
 
@@ -1288,7 +1358,8 @@
     const IND = S.region === 'indian';
     const ZA = S.region === 'southafrica';
     const SAT = S.region === 'southatlantic';
-    const BIGISLE = OKI || TW || SCS || IND || ZA || SAT;
+    const CB = S.region === 'caribbean';
+    const BIGISLE = OKI || TW || SCS || IND || ZA || SAT || CB;
     const STG = STAGE_NO[S.region];
     const RNAME = REGION_NAME[S.region] || '제주';
     applyRegionChrome();
@@ -1322,7 +1393,12 @@
     for (let gy = 24; gy < CHART_H; gy += 32) svg += `<line x1="4" y1="${gy}" x2="${VW - 4}" y2="${gy}" stroke="#7a5a32" stroke-width=".8" stroke-opacity=".15"/>`;
     for (let i = 0; i <= 4; i++) {
       const y = 24 + i * 78;
-      if (SAT) {
+      if (CB) {
+        // 카리브해 항해도 — 북위(°N) 격자 (파나마 9.36°N ~ 세인트루시아 13.91°N)
+        const lat = 8.5 + i * 1.5;
+        svg += i === 0 ? `<text x="348" y="${y + 9}" text-anchor="end" font-size="6.5" font-weight="700" fill="#8a6a41" opacity=".85">${lat.toFixed(1)}°N</text>`
+          : `<text x="7" y="${y - 3}" font-size="6.5" font-weight="700" fill="#8a6a41" opacity=".85">${lat.toFixed(1)}°N</text>`;
+      } else if (SAT) {
         // 남대서양 항해도 — 남위(°S) 격자 (세인트헬레나 15.97°S ~ 페르난두 3.85°S)
         const lat = -(0.5 + i * 5.15);
         // 맨 위(0.5°S) 격자 라벨은 제목 카트리지와 겹치지 않게 오른쪽 끝에, 나머지는 왼쪽 위에
@@ -1341,6 +1417,12 @@
     }
     for (let i = 0; i <= 4; i++) {
       const x = 36 + i * 72;
+      if (CB) {
+        // 카리브해 항해도 — 서경(°W) 격자 (84°W ~ 64°W)
+        const lon = -(84.0 - i * 5.0);
+        svg += `<text x="${x}" y="12" font-size="6.5" font-weight="700" fill="#8a6a41" opacity=".85" text-anchor="middle">${Math.abs(lon).toFixed(1)}°W</text>`;
+        continue;
+      }
       if (SAT) {
         // 남대서양 항해도 — 서경(°W) 격자 (39.9°W ~ 0.8°W)
         const lon = -(39.94 - i * 9.78);
@@ -1354,13 +1436,13 @@
     svg += `<g transform="translate(10,16)">
       <rect x="0" y="0" width="132" height="40" rx="9" fill="rgba(250,242,222,.88)" stroke="#8a6332" stroke-width="1.3"/>
       <rect x="3" y="3" width="126" height="34" rx="7" fill="none" stroke="#c2a26d" stroke-width=".7"/>
-      <text x="8" y="18" font-size="13.2" font-weight="800" fill="#563516" font-family="'Jua','Pretendard',sans-serif" letter-spacing=".2">${SAT ? '남대서양 항해도' : (ZA ? '남아프리카 항해도' : (IND ? '인도양 항해도' : (SCS ? '남중국해 항해도' : (TW ? '타이완 항해도' : (OKI ? '오키나와 항해도' : '제주 앞바다 항해도')))))}</text>
+      <text x="8" y="18" font-size="13.2" font-weight="800" fill="#563516" font-family="'Jua','Pretendard',sans-serif" letter-spacing=".2">${CB ? '카리브해 항해도' : (SAT ? '남대서양 항해도' : (ZA ? '남아프리카 항해도' : (IND ? '인도양 항해도' : (SCS ? '남중국해 항해도' : (TW ? '타이완 항해도' : (OKI ? '오키나와 항해도' : '제주 앞바다 항해도'))))))}</text>
       <text x="8" y="32" font-size="7.3" font-weight="700" fill="#8a6332">${STG}구간 · ${MAP_SUB[S.region]}</text>
     </g>`;
     svg += starRose(314, 68, 27);
 
     // parchment hatched island silhouettes
-    const portTilt = (id) => id === 'seongsan' ? -14 : id === 'chuja' ? 12 : id === 'ishigaki' ? -10 : id === 'zamami' ? 14 : id === 'hualien' ? 10 : id === 'keelung' ? -12 : id === 'taipei' ? 8 : id === 'danang' ? 10 : id === 'hoian' ? -12 : id === 'lyson' ? 8 : id === 'mauritius' ? 10 : id === 'reunion' ? -12 : id === 'nosybe' ? 8 : id === 'richardsbay' ? 8 : id === 'durban' ? -10 : id === 'capetown' ? 6 : id === 'sthelena' ? -8 : id === 'fernando' ? 10 : id === 'recife' ? -6 : -8;
+    const portTilt = (id) => id === 'seongsan' ? -14 : id === 'chuja' ? 12 : id === 'ishigaki' ? -10 : id === 'zamami' ? 14 : id === 'hualien' ? 10 : id === 'keelung' ? -12 : id === 'taipei' ? 8 : id === 'danang' ? 10 : id === 'hoian' ? -12 : id === 'lyson' ? 8 : id === 'mauritius' ? 10 : id === 'reunion' ? -12 : id === 'nosybe' ? 8 : id === 'richardsbay' ? 8 : id === 'durban' ? -10 : id === 'capetown' ? 6 : id === 'sthelena' ? -8 : id === 'fernando' ? 10 : id === 'recife' ? -6 : id === 'grenada' ? 8 : id === 'stlucia' ? -10 : id === 'panama' ? 6 : -8;
     for (const p of PORTS) {
       const [px, py] = portPt(p); const rr = p.R * MAP_C.k * (BIGISLE ? 1.9 : 1.62); const v = S.visited[p.id]; const cq = islandDoneCount(p.id) > 0;
       const rot = portTilt(p.id);
@@ -1384,7 +1466,7 @@
       svg += `<polyline points="${path}" fill="none" stroke="#5b3a1a" stroke-width="2.7" stroke-dasharray="1.6 7.4" stroke-linejoin="round" stroke-linecap="round"/>`;
     }
     // port marks + coordinate cartouches
-    const labelPos = { jeju: [-62, 22], seongsan: [-100, 22], chuja: [-26, 22], naha: [-144, 60], zamami: [-150, 22], ishigaki: [0, 40], hualien: [-146, 44], keelung: [-150, -80], taipei: [-42, 46], danang: [-150, 36], hoian: [-120, -80], lyson: [-30, 62], mauritius: [-116, -100], reunion: [-150, 28], nosybe: [60, 8], richardsbay: [-146, -46], durban: [-73, 18], capetown: [18, -38], sthelena: [-110, 10], fernando: [-40, 22], recife: [-20, 26] };
+    const labelPos = { jeju: [-62, 22], seongsan: [-100, 22], chuja: [-26, 22], naha: [-144, 60], zamami: [-150, 22], ishigaki: [0, 40], hualien: [-146, 44], keelung: [-150, -80], taipei: [-42, 46], danang: [-150, 36], hoian: [-120, -80], lyson: [-30, 62], mauritius: [-116, -100], reunion: [-150, 28], nosybe: [60, 8], richardsbay: [-146, -46], durban: [-73, 18], capetown: [18, -38], sthelena: [-110, 10], fernando: [-40, 22], recife: [-20, 26], grenada: [-62, 24], stlucia: [-66, 24], panama: [14, 28] };
     for (const p of PORTS) {
       const [px, py] = portPt(p); const v = S.visited[p.id];
       const dd = S.islandDone[p.id] || {}; const cnt = islandDoneCount(p.id); const cq = cnt > 0;
@@ -1427,8 +1509,20 @@
           const tl = Math.abs(portTilt(p.id)) * DEG;
           labelDy = Math.sqrt(Math.pow(rx0 * Math.sin(tl), 2) + Math.pow(ry0 * Math.cos(tl), 2)) + 11.5;
         }
-        if (SAT) {
-          // 남대서양 세 섬 — 섬 이름과 '미정박'을 두 줄로 나눠 깔끔하게 (v20270102-1)
+        if (CB) {
+          // 카리브해 세 섬 — 세인트루시아·그레나다가 가까워 이름표를 서로 비켜 두 줄로 배치 (겹침 0)
+          const cbLab = { grenada: [-100, 8], stlucia: [-98, -36], panama: [4, 14] }[p.id] || [-46, 12];
+          const crx = px + cbLab[0], cry = py + cbLab[1];
+          shipCards.push([crx, cry, 92, 27]);
+          svg += `<g transform="translate(${crx.toFixed(1)},${cry.toFixed(1)})">
+            <line x1="46" y1="13" x2="${(px - crx).toFixed(1)}" y2="${(py - cry).toFixed(1)}" stroke="#8a6332" stroke-width="1" stroke-dasharray="2 2.4" opacity=".85"/>
+            <circle cx="46" cy="1" r="8" fill="none" stroke="#8a6332" stroke-width="1.4" stroke-dasharray="3 3" opacity=".8"/>
+            <circle cx="46" cy="1" r="2" fill="#8a6332" opacity=".7"/>
+            <text x="46" y="12" text-anchor="middle" font-size="8.5" font-weight="700" fill="#7a5730">${p.name}</text>
+            <text x="46" y="20.4" text-anchor="middle" font-size="6.4" font-weight="700" fill="#9b7c50">미정박</text>
+          </g>`;
+        } else if (SAT) {
+          // 남대서양 세 섬 — 섬 이름과 '미정박'을 두 줄로 나눠 깔끔하게
           shipCards.push([px - 46, py + labelDy - 11, 92, 27]);
           svg += `<g transform="translate(${px.toFixed(1)},${py.toFixed(1)})">
             <circle r="8" fill="none" stroke="#8a6332" stroke-width="1.4" stroke-dasharray="3 3" opacity=".8"/>
@@ -1508,7 +1602,9 @@
     const txA = (x, y, col, t) => `<text x="${x}" y="${y}" font-size="6.6" font-weight="800" fill="${col}" paint-order="stroke" stroke="#efe1c0" stroke-width="2.4" stroke-linejoin="round">${t}</text>`;
     const X_MARK = (x, y, r, col, a) => `<g transform="translate(${x},${y})"><circle r="${r}" fill="rgba(181,66,42,${a})"/><path d="M ${-r * 0.8} ${-r * 0.84} L ${r * 0.84} ${r * 0.84} M ${r * 0.84} ${-r * 0.84} L ${-r * 0.8} ${r * 0.84}" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/></g>`;
     const insetDone = (x, y) => `<g transform="translate(${x},${y})"><circle r="3.6" fill="rgba(125,201,140,.28)"/><path d="M -2.8 0 L -0.8 2.4 L 3.2 -2.8" fill="none" stroke="#2c8a56" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>`;
-    const insetMarker = SAT
+    const insetMarker = CB
+      ? `${insetDone(242, 33)}${insetDone(232, 44)}${X_MARK(140, 62, 4.6, '#b5422a', '.22')}${txA(250, 29, '#2c7a50', '1·2·3·4·5·6·7구간 완료 ✓')}<text x="134" y="63" text-anchor="end" font-size="6.6" font-weight="800" fill="#a83c22" paint-order="stroke" stroke="#efe1c0" stroke-width="2.4" stroke-linejoin="round">지금 여기 · 8구간 카리브해</text>`
+      : SAT
       ? `${insetDone(242, 33)}${insetDone(232, 44)}${X_MARK(140, 62, 4.6, '#b5422a', '.22')}${txA(250, 29, '#2c7a50', '1·2·3·4·5·6구간 완료 ✓')}<text x="134" y="63" text-anchor="end" font-size="6.6" font-weight="800" fill="#a83c22" paint-order="stroke" stroke="#efe1c0" stroke-width="2.4" stroke-linejoin="round">지금 여기 · 7구간 남대서양</text>`
       : ZA
       ? `${insetDone(242, 33)}${insetDone(232, 44)}${X_MARK(150, 62, 4.6, '#b5422a', '.22')}${txA(250, 29, '#2c7a50', '1·2·3·4·5구간 완료 ✓')}<text x="144" y="63" text-anchor="end" font-size="6.6" font-weight="800" fill="#a83c22" paint-order="stroke" stroke="#efe1c0" stroke-width="2.4" stroke-linejoin="round">지금 여기 · 6구간 남아프리카</text>`
@@ -1582,11 +1678,11 @@
       return `<div class="stamp-row unvisited"><div class="mini-stamp">미정박<small>· · ·</small></div><div class="sr-body"><div class="sr-head"><b>${p.name}</b><span class="sr-coord">${fmtCoord(p)}</span></div><span>아직 정박 전 — 항구 근처에서 ⚓ 닻을 내리면 도장이 찍혀요</span></div><span class="sr-order">—</span></div>`;
     }).join('');
 
-    const RORDER = ['jeju', 'okinawa', 'taiwan', 'southchinasea', 'indian', 'southafrica', 'southatlantic'];
+    const RORDER = ['jeju', 'okinawa', 'taiwan', 'southchinasea', 'indian', 'southafrica', 'southatlantic', 'caribbean'];
     const rrank = Math.max(0, RORDER.indexOf(S.region));
     milkRun.innerHTML = MILK_RUN.map(m => {
       let cls = '', label = '예정';
-      if (m.no <= 7) {
+      if (m.no <= 8) {
         if (m.no <= rrank) { cls = ' done'; label = '완주 ✓'; }
         else if (m.no === rrank + 1) {
           if (stageAllDone) { cls = ' done'; label = '완주 ✓'; }
@@ -2048,7 +2144,7 @@
     const firstPort = PORTS[0];
     if (firstPort && !S.visited[firstPort.id]) {
       S.visited[firstPort.id] = { order: ++S.visitOrder, at: Date.now(), note: firstPort.note };
-      logJournal('arrive', S.region === 'okinawa' ? '⚓ 나하항 출항 — 2구간 오키나와 에메랄드 항해의 시작' : (S.region === 'taiwan' ? '⚓ 화롄항 출항 — 3구간 타이완 해협 사파이어 항해의 시작' : (S.region === 'southchinasea' ? '⚓ 다낭항 출항 — 4구간 남중국해 베트남 해안 항해의 시작' : (S.region === 'indian' ? '⚓ 포트루이스 출항 — 5구간 인도양 에메랄드 라군 항해의 시작' : (S.region === 'southafrica' ? '⚓ 리차즈베이 출항 — 6구간 남아프리카 코발트 항해의 시작' : (S.region === 'southatlantic' ? '⚓ 세인트헬레나 출항 — 7구간 남대서양 사파이어·터콰이즈 항해의 시작' : '⚓ 제주항 출항 — 1인칭 360° 항해의 시작'))))));
+      logJournal('arrive', S.region === 'okinawa' ? '⚓ 나하항 출항 — 2구간 오키나와 에메랄드 항해의 시작' : (S.region === 'taiwan' ? '⚓ 화롄항 출항 — 3구간 타이완 해협 사파이어 항해의 시작' : (S.region === 'southchinasea' ? '⚓ 다낭항 출항 — 4구간 남중국해 베트남 해안 항해의 시작' : (S.region === 'indian' ? '⚓ 포트루이스 출항 — 5구간 인도양 에메랄드 라군 항해의 시작' : (S.region === 'southafrica' ? '⚓ 리차즈베이 출항 — 6구간 남아프리카 코발트 항해의 시작' : (S.region === 'southatlantic' ? '⚓ 세인트헬레나 출항 — 7구간 남대서양 사파이어·터콰이즈 항해의 시작' : (S.region === 'caribbean' ? '⚓ 그레나다 출항 — 8구간 카리브해 크리스탈 아쿠아 항해의 시작' : '⚓ 제주항 출항 — 1인칭 360° 항해의 시작')))))));
     }
     if (!S.track.length) S.track = [[S.x, S.z]];
     sheetTitle.hidden = true; sheetArrival.hidden = true; sheetVictory.hidden = true;
@@ -2085,6 +2181,9 @@
     if (port.id === 'sthelena') return '검은 현무암 협곡과 야곱의 사다리가 솟은 세인트헬레나에 닿았어요! 7구간 출항 — 제임스타운 광장과 석조 시계탑, 세인트헬레나 커피와 피시케이크·플로를 즐겨 보세요.';
     if (port.id === 'fernando') return '바다거북 보호 캠프와 모로 두 피쿠가 반기는 페르난두 지 노로냐에 닿았어요! 아사이 볼과 모케카 해물 스튜, 터콰이즈 바이아 두 산슈를 둘러보고 헤시피로 이어서 항해해요.';
     if (port.id === 'recife') return '7구간의 마지막 항구, 헤시피(올린다)에 닿았어요! 카니발 아치와 프레보 우산 거리, 콘페티가 흘날리는 축제 광장에서 카이피리냐와 아카라제를 즐겨요!';
+    if (port.id === 'grenada') return '향신료의 섬 그레나다에 닿았어요! 8구간 출항 — 파스텔 언덕 마을과 세인트조지스 향신료 시장, 라임 주스·소렐 티와 오일다운 스튜, 그랜드 안스 해변을 즐겨 보세요.';
+    if (port.id === 'stlucia') return '쌍둥이 피통 산이 우뚝 솟은 세인트루시아에 닿았어요! 스틸드럼이 울려 퍼지는 ST. LUCIA CARNIVAL 광장과 망고 스무디, 그린피그 & 솔트피시를 즐겨 보세요.';
+    if (port.id === 'panama') return '8구간의 마지막 항구, 파나마(산블라스)에 닿았어요! 쿠나 몰라 천막과 파나마 운하 관문, 라스파도 빙수와 세비체, 산블라스 백사장을 즐겨요!'
     return '제주항에 닻을 내렸어요. 섬에 내려 우물·감귤 가게·노을 벤치를 둘러보세요.';
   }
 
@@ -2144,8 +2243,9 @@
     indian: { title: '🎉 노시베 도착!', lede: '포트루이스(모리셔스) → 레위니옹 → 노시베(마다가스카르), 인도양 에메랄드 라군과 화산섬을 1인칭으로 항해했습니다.', land: '🏝️ 노시베 다시 내리기', next: '다음은 🇿🇦 6구간 · 남아프리카(리차즈베이 → 더반 → 케이프타운) 항로가 기다리고 있어요!', btn: '🇿🇦 6구간 · 남아프리카 출항', log: '🎉 5구간 완주 리포트 — 포트루이스·레위니옹·노시베 정복지 지도 완성' },
     southafrica: { title: '🎉 케이프타운(희망봉) 도착!', lede: '리차즈베이 → 더반 → 케이프타운(희망봉), 남아프리카 해안을 1인칭으로 항해했습니다.', land: '🏝️ 케이프타운 다시 내리기', next: '다음은 🇧🇷 7구간 · 남대서양(세인트헬레나 → 페르난두지노로냐 → 헤시피) 항로가 기다리고 있어요!', btn: '🇧🇷 7구간 · 남대서양 출항', log: '🎉 6구간 완주 리포트 — 리차즈베이·더반·케이프타운 정복지 지도 완성' },
     southatlantic: { title: '🎉 헤시피(올린다) 도착!', lede: '세인트헬레나 → 페르난두 지 노로냐 → 헤시피(올린다), 남대서양 사파이어·터콰이즈 바다를 1인칭으로 항해했습니다.', land: '🏝️ 헤시피 다시 내리기', next: '다음은 🇱🇨 8구간 · 카리브해 항로가 기다리고 있어요!', btn: '🇱🇨 8구간 · 카리브해 출항', log: '🎉 7구간 완주 리포트 — 세인트헬레나·페르난두 지 노로냐·헤시피 정복지 지도 완성' },
+    caribbean: { title: '🎉 파나마(산블라스) 도착!', lede: '그레나다 → 세인트루시아 → 파나마(산블라스), 카리브해 크리스탈 아쿠아 바다를 1인칭으로 항해했습니다.', land: '🏝️ 파나마 산블라스 다시 내리기', next: '다음은 🇪🇨 9구간 · 동태평양(파나마운하 → 갈라파고스) 항로가 기다리고 있어요!', btn: '🇪🇨 9구간 · 동태평양 출항', log: '🎉 8구간 완주 리포트 — 그레나다·세인트루시아·파나마(산블라스) 정복지 지도 완성' },
   };
-  const NEXT_REGION = { jeju: 'okinawa', okinawa: 'taiwan', taiwan: 'southchinasea', southchinasea: 'indian', indian: 'southafrica', southafrica: 'southatlantic', southatlantic: null };
+  const NEXT_REGION = { jeju: 'okinawa', okinawa: 'taiwan', taiwan: 'southchinasea', southchinasea: 'indian', indian: 'southafrica', southafrica: 'southatlantic', southatlantic: 'caribbean', caribbean: null };
   function openVictoryReport() {
     const VT = VICTORY_TEXT[S.region] || VICTORY_TEXT.jeju;
     const STG = STAGE_NO[S.region];
@@ -2159,9 +2259,9 @@
     if (victoryLede) victoryLede.textContent = VT.lede;
     if (btnVictoryOki) {
       // 7구간(남대서양)은 8구간 카리브해가 다음 업데이트 예정이라 예고 버튼을 남기고 클릭하면 안내 토스트 / 6구간은 7구간으로 실제 진입
-      btnVictoryOki.hidden = !(NEXT_REGION[S.region] || S.region === 'southatlantic');
+      btnVictoryOki.hidden = !(NEXT_REGION[S.region] || S.region === 'southatlantic' || S.region === 'caribbean');
       btnVictoryOki.textContent = VT.btn || '';
-      btnVictoryOki.dataset.soon = (S.region === 'southatlantic') ? '1' : '';
+      btnVictoryOki.dataset.soon = (S.region === 'southatlantic' || S.region === 'caribbean') ? '1' : '';
     }
     if (btnVictoryLand) btnVictoryLand.textContent = VT.land;
     if (victoryNextNote) victoryNextNote.textContent = VT.next;
@@ -2229,7 +2329,7 @@
     RT.enc = null; RT.coast = null; RT.gust = null; RT.wake = []; hideEventBar();
     RT.eventNextAt = RT.simTime + 24; RT.gustNextAt = RT.simTime + 14;
     S.visited[PORTS[0].id] = { order: ++S.visitOrder, at: Date.now(), note: PORTS[0].note };
-    logJournal('arrive', S.region === 'okinawa' ? '⚓ 나하항에서 다시 출항 — 에메랄드 항해의 시작' : (S.region === 'taiwan' ? '⚓ 화롄항에서 다시 출항 — 타이완 해협 항해의 시작' : (S.region === 'southchinasea' ? '⚓ 다낭항에서 다시 출항 — 남중국해 항해의 시작' : (S.region === 'indian' ? '⚓ 포트루이스에서 다시 출항 — 인도양 항해의 시작' : (S.region === 'southafrica' ? '⚓ 리차즈베이에서 다시 출항 — 남아프리카 항해의 시작' : (S.region === 'southatlantic' ? '⚓ 세인트헬레나에서 다시 출항 — 남대서양 항해의 시작' : '⚓ 제주항에서 다시 출항 — 새 항해의 시작'))))));
+    logJournal('arrive', S.region === 'okinawa' ? '⚓ 나하항에서 다시 출항 — 에메랄드 항해의 시작' : (S.region === 'taiwan' ? '⚓ 화롄항에서 다시 출항 — 타이완 해협 항해의 시작' : (S.region === 'southchinasea' ? '⚓ 다낭항에서 다시 출항 — 남중국해 항해의 시작' : (S.region === 'indian' ? '⚓ 포트루이스에서 다시 출항 — 인도양 항해의 시작' : (S.region === 'southafrica' ? '⚓ 리차즈베이에서 다시 출항 — 남아프리카 항해의 시작' : (S.region === 'southatlantic' ? '⚓ 세인트헬레나에서 다시 출항 — 남대서양 항해의 시작' : (S.region === 'caribbean' ? '⚓ 그레나다에서 다시 출항 — 카리브해 항해의 시작' : '⚓ 제주항에서 다시 출항 — 새 항해의 시작')))))));
     W.setPalette(DAY_PHASES[S.dayIdx], false, 2.0);
     W.setIslandActive(null);
     setPhase('sail'); W.setCamMode('sail', 0.01); W.blendCam(0.9);
@@ -2246,10 +2346,11 @@
     indian: { back: '🌊 5구간 · 인도양으로 돌아왔어요', go: '🌊 5구간 · 인도양 출항! 포트루이스 → 레위니옹 → 노시베', dep: '🌊 5구간 · 인도양 출항!' },
     southafrica: { back: '🇿🇦 6구간 · 남아프리카로 돌아왔어요', go: '🇿🇦 6구간 · 남아프리카 출항! 리차즈베이 → 더반 → 케이프타운', dep: '🇿🇦 6구간 · 남아프리카 출항!' },
     southatlantic: { back: '🇧🇷 7구간 · 남대서양으로 돌아왔어요', go: '🇧🇷 7구간 · 남대서양 출항! 세인트헬레나 → 페르난두 지 노로냐 → 헤시피', dep: '🇧🇷 7구간 · 남대서양 출항!' },
+    caribbean: { back: '🇱🇨 8구간 · 카리브해로 돌아왔어요', go: '🇱🇨 8구간 · 카리브해 출항! 그레나다 → 세인트루시아 → 파나마', dep: '🇱🇨 8구간 · 카리브해 출항!' },
   };
   function enterRegion(region, opts) {
     opts = opts || {};
-    if (region !== 'okinawa' && region !== 'jeju' && region !== 'taiwan' && region !== 'southchinasea' && region !== 'indian' && region !== 'southafrica' && region !== 'southatlantic') region = 'jeju';
+    if (region !== 'okinawa' && region !== 'jeju' && region !== 'taiwan' && region !== 'southchinasea' && region !== 'indian' && region !== 'southafrica' && region !== 'southatlantic' && region !== 'caribbean') region = 'jeju';
     if (S.region === region && !opts.force) return false;
     if (RT.ready && S.started) { try { save(); } catch (e) { /* ignore */ } }
     // leave any active mode safely
@@ -2625,6 +2726,7 @@
       indian: coldSea ? ['mantaray', 'mantaray', 'whale', 'whale', 'coast'] : ['mantaray', 'mantaray', 'whale', 'coast', 'whale'],
       southafrica: coldSea ? ['orca', 'orca', 'whale', 'whale', 'coast'] : ['orca', 'orca', 'whale', 'coast', 'whale'],
       southatlantic: coldSea ? ['seaturtle', 'seaturtle', 'whale', 'whale', 'coast'] : ['seaturtle', 'seaturtle', 'whale', 'coast', 'whale'],
+      caribbean: coldSea ? ['hammerhead', 'hammerhead', 'whale', 'whale', 'coast'] : ['hammerhead', 'hammerhead', 'whale', 'coast', 'whale'],
     };
     const pool = (POOLS[reg] || POOLS.jeju).filter(t => specialAllowed(t, reg, season));
     let pick = pool[randi(pool.length)];
@@ -2673,6 +2775,11 @@
       logJournal('seaturtle', '🐢 남대서양의 푸른바다거북이 둥근 갑각을 내밀며 물결을 가로질러 왔다');
       showToast('🐢 푸른바다거북이 배 곁으로 헤엄쳐 와요!', 'good', 3200);
       SFX.dolphin();
+    } else if (pick === 'hammerhead') {
+      RT.enc = { type: 'hammerhead', stage: 'meet', t: 0, watchT: 0, done: false, t0: RT.time, choiceMode: true };
+      logJournal('hammerhead', '🦈 카리브해의 귀상어가 망치 머리를 좌우로 흔들며 물결을 가르고 왔다');
+      showToast('🦈 귀상어(해머헤드)가 배 곁으로 헤엄쳐 와요!', 'good', 3200);
+      SFX.whale();
     } else if (pick === 'coast') {
       RT.coast = { phase: 'approach', t: 0 };
       SFX.horn();
@@ -2710,6 +2817,7 @@
     if (type === 'mantaray') return '🐠 인도양의 만타레이가 날개를 펄럭이며 다가와요! 멈추고 바라볼까요?';
     if (type === 'orca') return '🐋 범고래(오르카)가 높은 등지느러미로 물결을 가르며 다가와요! 멈추고 바라볼까요?';
     if (type === 'seaturtle') return '🐢 푸른바다거북이 갑각을 물결 위로 내밀며 다가와요! 배를 멈추고 바라볼까요?';
+    if (type === 'hammerhead') return '🦈 귀상어가 높은 등지느러미로 물결을 가르며 다가와요! 배를 멈추고 바라볼까요?';
     return '바다 친구가 다가왔어요! 가까이서 구경할까요?';
   }
   function encFoldSail() {
@@ -2732,7 +2840,7 @@
   }
   function encPass() {
     const E = RT.enc; if (!E) return;
-    const em = E.type === 'dolphin' ? '🐬' : E.type === 'seal' ? '🦭' : E.type === 'spermwhale' ? '🐳' : E.type === 'dugong' ? '🌿' : E.type === 'mantaray' ? '🐠' : E.type === 'seaturtle' ? '🐢' : '🐋';
+    const em = E.type === 'dolphin' ? '🐬' : E.type === 'seal' ? '🦭' : E.type === 'spermwhale' ? '🐳' : E.type === 'dugong' ? '🌿' : E.type === 'mantaray' ? '🐠' : E.type === 'seaturtle' ? '🐢' : E.type === 'hammerhead' ? '🦈' : '🐋';
     SFX.click();
     if (E.type === 'whaleshark') endEncounter('🐋 고래상어에게 손을 흔들며 지나갔어요');
     else endEncounter(`${em} 바다 친구에게 손을 흔들며 지나갔어요`);
@@ -2955,6 +3063,29 @@
         } else if (!E.done) setEventBar('🐢 푸른바다거북이 물결을 가로질러 헤엄쳐요 — 배를 멈추고 바라보세요', null);
         else setEventBar('🐢 푸른바다거북이 곁을 맴돌아요 — 🏊 수영으로 내려가 함께 헤엄쳐 보세요!', null);
         if (E.t > 42) endEncounter(E.done ? '🐢 푸른바다거북이 터콰이즈 바다로 유유히 사라졌어요' : '🐢 푸른바다거북이 멀어졌어요 — 다음에 또 만나요');
+      } else if (E.type === 'hammerhead') {
+        // 귀상어(카리브해 전용): 망치 머리와 높은 등지느러미가 물결 위로 드러나며 배 곁을 헤엄 — 배를 멈추고 바라보면 관찰 등록
+        const hp = W.CRE.hammerheadPos;
+        const toW = _t1.set(hp.x - W.camera.position.x, 0, hp.z - W.camera.position.z);
+        if (toW.lengthSq() > 0.01) toW.normalize();
+        const fwd = W.cameraFwd(_t2); fwd.y = 0; if (fwd.lengthSq() > 0.0001) fwd.normalize();
+        const looking = toW.dot(fwd) > 0.25;
+        if (E.choiceMode && S.speed < 1.4) E.choiceMode = false;
+        if (S.speed < 1.4 && looking) E.watchT += dt; else E.watchT = Math.max(0, E.watchT - dt * 0.4);
+        if (!E.done && E.watchT > 2.6) {
+          E.done = true;
+          registerSpecial('hammerhead');
+          S.stress = clamp(S.stress - 12, 0, 100);
+          logJournal('hammerhead', '🦈 카리브해의 귀상어가 망치 머리로 물결을 가르며 헤엄쳐 가는 모습을 바라보았다 — 😌 -12');
+          showToast('🦈 귀상어와 눈을 마주했어요! 😌 -12', 'good', 3200); SFX.whale();
+          save(); renderHud();
+        }
+        if (E.choiceMode && !E.done) {
+          const key = `enc-hammerhead-${E.t0.toFixed(1)}-${S.sailOpen ? 's' : 'f'}-${S.anchor ? 'a' : 'n'}`;
+          setEventChoices(encMsg('hammerhead'), encChoiceList(), key);
+        } else if (!E.done) setEventBar('🦈 귀상어가 망치 머리로 물결을 가르며 헤엄쳐요 — 배를 멈추고 바라보세요', null);
+        else setEventBar('🦈 귀상어가 곁을 맴돌아요 — 🏊 수영으로 내려가 함께 헤엄쳐 보세요!', null);
+        if (E.t > 42) endEncounter(E.done ? '🦈 귀상어가 크리스탈 아쿠아 바다로 유유히 사라졌어요' : '🦈 귀상어가 멀어졌어요 — 다음에 또 만나요');
       }
     }
     // coast guard approach
@@ -3020,7 +3151,7 @@
   }
   function currentSpot() {
     const tgt = currentTarget();
-    if (!tgt) return S.region === 'okinawa' ? '에메랄드 산호초 · 이시가키 앞바다' : (S.region === 'taiwan' ? '타이완 해협 · 단수이 앞바다' : (S.region === 'southchinasea' ? '남중국해 산호초 · 리썬섬 앞바다' : (S.region === 'indian' ? '인도양 라군 · 노시베 앞바다' : (S.region === 'southafrica' ? '희망봉 여울 · 케이프타운 앞바다' : (S.region === 'southatlantic' ? '남대서양 산호 여울 · 페르난두 지 노로냐 앞바다' : '여울 낚시터 · 추자도')))));
+    if (!tgt) return S.region === 'okinawa' ? '에메랄드 산호초 · 이시가키 앞바다' : (S.region === 'taiwan' ? '타이완 해협 · 단수이 앞바다' : (S.region === 'southchinasea' ? '남중국해 산호초 · 리썬섬 앞바다' : (S.region === 'indian' ? '인도양 라군 · 노시베 앞바다' : (S.region === 'southafrica' ? '희망봉 여울 · 케이프타운 앞바다' : (S.region === 'southatlantic' ? '남대서양 산호 여울 · 페르난두 지 노로냐 앞바다' : (S.region === 'caribbean' ? '카리브해 산호 여울 · 세인트루시아 피통 산 앞바다' : '여울 낚시터 · 추자도'))))));
     return legFor(tgt).spot;
   }
 
@@ -3178,8 +3309,8 @@
     SWIM.ax = S.x + Rx * 5.0 + Fx * 1.5; SWIM.az = S.z + Rz * 5.0 + Fz * 1.5;
     SWIM.cx = SWIM.ax; SWIM.cz = SWIM.az; SWIM.cy = -1.7;
     SWIM.yaw = -h; SWIM.pitch = -0.14; SWIM.roll = 0;
-    SWIM.t = 0; SWIM.roamT = 0; SWIM.ox = 100; SWIM.turtleMet = false; SWIM.wsSeeT = 0; SWIM.spSeeT = 0; SWIM.dgSeeT = 0; SWIM.mantaSeeT = 0; SWIM.orcaSeeT = 0; SWIM.seaturtleSeeT = 0;
-    swimChip.textContent = `🏊 수영 중 · ${currentSpot().split(' · ')[1] || (S.region === 'okinawa' ? '오키나와 산호 바다' : (S.region === 'taiwan' ? '타이완 해협 사파이어 바다' : (S.region === 'southchinasea' ? '남중국해 터쿼이즈 바다' : (S.region === 'indian' ? '인도양 에메랄드 라군' : (S.region === 'southafrica' ? '남아프리카 코발트 바다' : (S.region === 'southatlantic' ? '남대서양 사파이어·터콰이즈 바다' : '제주 앞바다'))))))}`;
+    SWIM.t = 0; SWIM.roamT = 0; SWIM.ox = 100; SWIM.turtleMet = false; SWIM.wsSeeT = 0; SWIM.spSeeT = 0; SWIM.dgSeeT = 0; SWIM.mantaSeeT = 0; SWIM.orcaSeeT = 0; SWIM.seaturtleSeeT = 0; SWIM.hammerheadSeeT = 0;
+    swimChip.textContent = `🏊 수영 중 · ${currentSpot().split(' · ')[1] || (S.region === 'okinawa' ? '오키나와 산호 바다' : (S.region === 'taiwan' ? '타이완 해협 사파이어 바다' : (S.region === 'southchinasea' ? '남중국해 터쿼이즈 바다' : (S.region === 'indian' ? '인도양 에메랄드 라군' : (S.region === 'southafrica' ? '남아프리카 코발트 바다' : (S.region === 'southatlantic' ? '남대서양 사파이어·터콰이즈 바다' : (S.region === 'caribbean' ? '카리브해 크리스탈 아쿠아 바다' : '제주 앞바다'))))))) }`;
     swimHint.textContent = '화면을 드래그해 둘러보기 · 천천히 앞으로 헤엄쳐요';
     oxVal.textContent = '100%'; oxBar.style.width = '100%'; oxBar.classList.remove('ox-low');
     hint.classList.add('off');
@@ -3284,6 +3415,16 @@
       const look = (dx * sfx + dy * sfy + dz * sfz) / dist;
       if (dist < 26 && look > 0.25) SWIM.seaturtleSeeT += dt; else SWIM.seaturtleSeeT = Math.max(0, SWIM.seaturtleSeeT - dt * 0.5);
       if (SWIM.seaturtleSeeT > 0.8 && !S.specials.seaturtle) { registerSpecial('seaturtle'); renderHud(); }
+    }
+    // 귀상어 — 카리브해 전용: 수영 중 시야에 들어오면 자동 관찰 등록
+    if (S.region === 'caribbean' && W.CRE.hammerheadOn && W.CRE.hammerheadMode === 'swim') {
+      const dx = W.CRE.hammerheadPos.x - SWIM.cx, dy = W.CRE.hammerheadPos.y - SWIM.cy, dz = W.CRE.hammerheadPos.z - SWIM.cz;
+      const dist = Math.hypot(dx, dy, dz) || 1;
+      const cps = Math.cos(SWIM.pitch);
+      const sfx = -Math.sin(SWIM.yaw) * cps, sfy = Math.sin(SWIM.pitch), sfz = -Math.cos(SWIM.yaw) * cps;
+      const look = (dx * sfx + dy * sfy + dz * sfz) / dist;
+      if (dist < 28 && look > 0.25) SWIM.hammerheadSeeT += dt; else SWIM.hammerheadSeeT = Math.max(0, SWIM.hammerheadSeeT - dt * 0.5);
+      if (SWIM.hammerheadSeeT > 0.8 && !S.specials.hammerhead) { registerSpecial('hammerhead'); renderHud(); }
     }
     // turtle encounter
     if (!SWIM.turtleMet && RT.reefAt) {
@@ -3854,7 +3995,7 @@
     btnArriveLand.addEventListener('click', () => { if (RT.arrivalPort) enterIsland(RT.arrivalPort); });
     btnArriveVictory.addEventListener('click', () => { sheetArrival.hidden = true; openVictoryReport(); });
     btnVictoryLand.addEventListener('click', () => { sheetVictory.hidden = true; enterIsland(PORTS[PORTS.length - 1].id); });
-    if (btnVictoryOki) btnVictoryOki.addEventListener('click', () => { initAudio(); SFX.click(); const nr = NEXT_REGION[S.region]; if (!nr) { showToast('🇱🇨 8구간 · 카리브해(그레나다 → 세인트루시아 → 파나마)는 다음 업데이트에서 출항해요!', '', 3000); return; } sheetVictory.hidden = true; enterRegion(nr); });
+    if (btnVictoryOki) btnVictoryOki.addEventListener('click', () => { initAudio(); SFX.click(); const nr = NEXT_REGION[S.region]; if (!nr) { showToast('🇪🇨 9구간 · 동태평양(파나마운하 → 갈라파고스 → 마르키즈)은 다음 업데이트에서 출항해요!', '', 3000); return; } sheetVictory.hidden = true; enterRegion(nr); });
     if (regionSwitch) regionSwitch.addEventListener('click', e => {
       const b = e.target.closest('.rs-btn'); if (!b) return;
       const r = b.dataset.region; if (!r || r === S.region) return;
@@ -4000,6 +4141,7 @@
       else if (st === '5' || st === 'indian' || st === 'indianocean' || st === 'mauritius' || st === 'io') bootRegion = 'indian';
       else if (st === '6' || st === 'southafrica' || st === 'za' || st === 'capetown' || st === 'safrica') bootRegion = 'southafrica';
       else if (st === '7' || st === 'southatlantic' || st === 'sa' || st === 'sat' || st === 'sthelena' || st === 'atlantic') bootRegion = 'southatlantic';
+      else if (st === '8' || st === 'caribbean' || st === 'cb' || st === 'carib' || st === 'grenada' || st === 'stlucia' || st === 'panama') bootRegion = 'caribbean';
     } catch (e) { /* ignore */ }
     applyRegionBindings(bootRegion);
     // saved?
@@ -4058,7 +4200,7 @@
       friends: Object.assign({}, S.friends), specials: Object.assign({}, S.specials), logs: S.logs.length, photos: S.photos,
       lookYaw: +S.lookYaw.toFixed(3), lookPitch: +S.lookPitch.toFixed(3),
       fishing: { active: FISHING.active, phase: FISHING.phase, marker: +FISHING.marker.toFixed(3), zoneStart: +FISHING.zoneStart.toFixed(3), zoneEnd: +FISHING.zoneEnd.toFixed(3), combo: FISHING.combo, fishId: FISHING.fish ? FISHING.fish.id : null, shark: !!FISHING.shark, sharkWillSpawn: !!FISHING.sharkWillSpawn, sinceSharkCasts: RT.sinceSharkCasts },
-      swim: { t: +SWIM.t.toFixed(2), cx: +SWIM.cx.toFixed(2), cy: +SWIM.cy.toFixed(2), cz: +SWIM.cz.toFixed(2), yaw: +SWIM.yaw.toFixed(3), pitch: +SWIM.pitch.toFixed(3), ox: +SWIM.ox.toFixed(1), turtleMet: SWIM.turtleMet, wsSeeT: +SWIM.wsSeeT.toFixed(2), spSeeT: +(SWIM.spSeeT || 0).toFixed(2), dgSeeT: +(SWIM.dgSeeT || 0).toFixed(2), mantaSeeT: +(SWIM.mantaSeeT || 0).toFixed(2), orcaSeeT: +(SWIM.orcaSeeT || 0).toFixed(2), seaturtleSeeT: +(SWIM.seaturtleSeeT || 0).toFixed(2) },
+      swim: { t: +SWIM.t.toFixed(2), cx: +SWIM.cx.toFixed(2), cy: +SWIM.cy.toFixed(2), cz: +SWIM.cz.toFixed(2), yaw: +SWIM.yaw.toFixed(3), pitch: +SWIM.pitch.toFixed(3), ox: +SWIM.ox.toFixed(1), turtleMet: SWIM.turtleMet, wsSeeT: +SWIM.wsSeeT.toFixed(2), spSeeT: +(SWIM.spSeeT || 0).toFixed(2), dgSeeT: +(SWIM.dgSeeT || 0).toFixed(2), mantaSeeT: +(SWIM.mantaSeeT || 0).toFixed(2), orcaSeeT: +(SWIM.orcaSeeT || 0).toFixed(2), seaturtleSeeT: +(SWIM.seaturtleSeeT || 0).toFixed(2), hammerheadSeeT: +(SWIM.hammerheadSeeT || 0).toFixed(2) },
       cam: { x: +W.camera.position.x.toFixed(2), y: +W.camera.position.y.toFixed(2), z: +W.camera.position.z.toFixed(2) },
       modal: RT.modalOpen, bigTab: RT.bigTab, lifeOpen: RT.lifeOpen, paused: RT.paused,
       piCine: RT.piCine.active, breach: W.breachInfo ? W.breachInfo() : null,
@@ -4069,6 +4211,7 @@
       mantaray: { ready: !!(W.mantaRayInfo && W.mantaRayInfo().ready), on: W.CRE.mantarayOn, mode: W.CRE.mantarayMode, x: +W.CRE.mantarayPos.x.toFixed(2), y: +W.CRE.mantarayPos.y.toFixed(2), z: +W.CRE.mantarayPos.z.toFixed(2), swimT: +(W.CRE.mantaSwimT || 0).toFixed(2) },
       orca: { ready: !!(W.orcaInfo && W.orcaInfo().ready), on: W.CRE.orcaOn, mode: W.CRE.orcaMode, x: +W.CRE.orcaPos.x.toFixed(2), y: +W.CRE.orcaPos.y.toFixed(2), z: +W.CRE.orcaPos.z.toFixed(2), swimT: +(W.CRE.orcaSwimT || 0).toFixed(2) },
       seaturtle: { ready: !!(W.seaTurtleInfo && W.seaTurtleInfo().ready), on: W.CRE.seaturtleOn, mode: W.CRE.seaturtleMode, x: +W.CRE.seaturtlePos.x.toFixed(2), y: +W.CRE.seaturtlePos.y.toFixed(2), z: +W.CRE.seaturtlePos.z.toFixed(2), swimT: +(W.CRE.seaturtleSwimT || 0).toFixed(2) },
+      hammerhead: { ready: !!(W.hammerheadInfo && W.hammerheadInfo().ready), on: W.CRE.hammerheadOn, mode: W.CRE.hammerheadMode, x: +W.CRE.hammerheadPos.x.toFixed(2), y: +W.CRE.hammerheadPos.y.toFixed(2), z: +W.CRE.hammerheadPos.z.toFixed(2), swimT: +(W.CRE.hammerheadSwimT || 0).toFixed(2) },
       gust: RT.gust ? { kind: RT.gust.kind, t: +RT.gust.t.toFixed(1) } : null,
       wind: +RT.windSpeed.toFixed(1), simTime: +RT.simTime.toFixed(1),
       render: { calls: W.renderer.info.render.calls, tris: W.renderer.info.render.triangles }, fps: RT.fps,
@@ -4135,7 +4278,7 @@
         RT.enc = null; RT.coast = null; hideEventBar();
         const seasonNow = (W.getSeason && W.getSeason()) || 'winter';
         // 해역 전용 배타 규칙 — 제주: 돌고래·물개, 오키나와: 고래상어, 타이완: 향유고래, 남중국해: 듀공, 인도양: 만타레이, 남아프리카: 범고래, 남대서양: 푸른바다거북
-        if (['dolphin', 'seal', 'whaleshark', 'spermwhale', 'dugong', 'mantaray', 'orca', 'seaturtle'].includes(type) && !specialAllowed(type, S.region, seasonNow)) return false;
+        if (['dolphin', 'seal', 'whaleshark', 'spermwhale', 'dugong', 'mantaray', 'orca', 'seaturtle', 'hammerhead'].includes(type) && !specialAllowed(type, S.region, seasonNow)) return false;
         if (type === 'dolphin' || type === 'seal') { RT.enc = { type, stage: 'meet', t: 0, calmT: 0, accT: 0, t0: RT.time, choiceMode: true }; }
         else if (type === 'whale') { RT.enc = { type: 'whale', stage: 'meet', t: 0, watchT: 0, done: false, t0: RT.time, choiceMode: true }; }
         else if (type === 'whaleshark') { RT.enc = { type: 'whaleshark', stage: 'meet', t: 0, watchT: 0, done: false, t0: RT.time, choiceMode: true }; }
@@ -4144,6 +4287,7 @@
         else if (type === 'mantaray') { RT.enc = { type: 'mantaray', stage: 'meet', t: 0, watchT: 0, done: false, t0: RT.time, choiceMode: true }; }
         else if (type === 'orca') { RT.enc = { type: 'orca', stage: 'meet', t: 0, watchT: 0, done: false, t0: RT.time, choiceMode: true }; }
         else if (type === 'seaturtle') { RT.enc = { type: 'seaturtle', stage: 'meet', t: 0, watchT: 0, done: false, t0: RT.time, choiceMode: true }; }
+        else if (type === 'hammerhead') { RT.enc = { type: 'hammerhead', stage: 'meet', t: 0, watchT: 0, done: false, t0: RT.time, choiceMode: true }; }
         else if (type === 'coast') { RT.coast = { phase: 'approach', t: 0 }; }
         else if (type === 'gust') { RT.nextGustKind = 'gust'; startGust(); }
         else if (type === 'calm') { RT.nextGustKind = 'calm'; startGust(); }
