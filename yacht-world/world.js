@@ -188,7 +188,7 @@
 
   /* ---------------------------------------------------------------- asset cache-busting + CC0 GLB helpers */
   // Cache-busting query so phone Chrome always fetches the fresh build on a single refresh.
-  const ASSET_V = '20270101-3';
+  const ASSET_V = '20270101-4';
   const assetUrl = (p) => p + '?v=' + ASSET_V;
 
   // linear THREE.Color -> soft matte Ghibli pastel (slightly desaturated, lifted, warm-tinted)
@@ -869,6 +869,7 @@
     const GLB = {
       models: {}, pending: 0, loaded: 0, failed: [],
       fishReady: false, treeReady: false, boatReady: false, whaleReady: false, whaleSharkReady: false,
+      dolphinReady: false, sealReady: false, sharkReady: false,
       kinds: {}, treeGeos: {}, treeMat: null, boatGeo: null, boatMat: null, boats: [], treeCount: 0, fishCount: 0,
     };
     const gltfLoader = new T.GLTFLoader();
@@ -882,6 +883,9 @@
       'rowboat': 'pirate-rowboat.glb',
       'humpback-whale': 'humpback-whale.glb',
       'whale-shark': 'whale-shark.glb',
+      'dolphin': 'dolphin.glb',
+      'seal': 'seal.glb',
+      'shark': 'shark.glb',
     };
     // Lazy island pack (mint.gg CC0 PBR .glb, embedded textures resampled 2048→512 + uint16 indices, ~9 MB total).
     // Loaded on demand (prefetch after setting sail / when landing) so the first sail is never blocked by it.
@@ -1858,15 +1862,16 @@
       const belly = new T.MeshStandardMaterial({ color: 0xdbe6f2, roughness: 0.5 });
       for (let i = 0; i < 6; i++) {
         const g = new T.Group();
-        const body = new T.Mesh(new T.SphereGeometry(0.5, 12, 9), mat); body.scale.set(0.62, 0.6, 2.5); g.add(body);
-        const bel = new T.Mesh(new T.SphereGeometry(0.46, 10, 8), belly); bel.scale.set(0.56, 0.42, 2.2); bel.position.y = -0.16; g.add(bel);
-        const fin = new T.Mesh(new T.ConeGeometry(0.24, 0.62, 4), mat); fin.position.set(0, 0.5, 0.1); fin.rotation.x = 0.3; fin.scale.set(0.35, 1, 1); g.add(fin);
-        const snout = new T.Mesh(new T.CylinderGeometry(0.1, 0.17, 0.55, 6), mat); snout.rotation.x = Math.PI / 2; snout.position.z = -1.42; g.add(snout);
-        const tail = new T.Mesh(new T.ConeGeometry(0.55, 0.5, 4), mat); tail.rotation.x = -Math.PI / 2; tail.position.z = 1.35; tail.scale.set(1.4, 1, 0.25); g.add(tail);
-        const fl = new T.Mesh(new T.ConeGeometry(0.2, 0.6, 4), mat); fl.rotation.z = 1.2; fl.position.set(0.42, -0.15, -0.35); fl.scale.z = 0.3; g.add(fl);
-        const fr = new T.Mesh(new T.ConeGeometry(0.2, 0.6, 4), mat); fr.rotation.z = -1.2; fr.position.set(-0.42, -0.15, -0.35); fr.scale.z = 0.3; g.add(fr);
+        const proc = [];
+        const body = new T.Mesh(new T.SphereGeometry(0.5, 12, 9), mat); body.scale.set(0.62, 0.6, 2.5); g.add(body); proc.push(body);
+        const bel = new T.Mesh(new T.SphereGeometry(0.46, 10, 8), belly); bel.scale.set(0.56, 0.42, 2.2); bel.position.y = -0.16; g.add(bel); proc.push(bel);
+        const fin = new T.Mesh(new T.ConeGeometry(0.24, 0.62, 4), mat); fin.position.set(0, 0.5, 0.1); fin.rotation.x = 0.3; fin.scale.set(0.35, 1, 1); g.add(fin); proc.push(fin);
+        const snout = new T.Mesh(new T.CylinderGeometry(0.1, 0.17, 0.55, 6), mat); snout.rotation.x = Math.PI / 2; snout.position.z = -1.42; g.add(snout); proc.push(snout);
+        const tail = new T.Mesh(new T.ConeGeometry(0.55, 0.5, 4), mat); tail.rotation.x = -Math.PI / 2; tail.position.z = 1.35; tail.scale.set(1.4, 1, 0.25); g.add(tail); proc.push(tail);
+        const fl = new T.Mesh(new T.ConeGeometry(0.2, 0.6, 4), mat); fl.rotation.z = 1.2; fl.position.set(0.42, -0.15, -0.35); fl.scale.z = 0.3; g.add(fl); proc.push(fl);
+        const fr = new T.Mesh(new T.ConeGeometry(0.2, 0.6, 4), mat); fr.rotation.z = -1.2; fr.position.set(-0.42, -0.15, -0.35); fr.scale.z = 0.3; g.add(fr); proc.push(fr);
         g.visible = false; dolphinGroup.add(g);
-        dolphins.push({ g, side: i % 2 ? 1 : -1, offset: 6.5 + i * 1.4, fwd: -4 + i * 2.4, phase: i * 1.15, speed: 1.0 + (i % 3) * 0.12 });
+        dolphins.push({ g, proc, side: i % 2 ? 1 : -1, offset: 6.5 + i * 1.4, fwd: -4 + i * 2.4, phase: i * 1.15, speed: 1.0 + (i % 3) * 0.12 });
       }
     }
 
@@ -1878,16 +1883,17 @@
       const mat2 = new T.MeshStandardMaterial({ color: 0x8a7868, roughness: 0.65 });
       for (let i = 0; i < 5; i++) {
         const g = new T.Group();
-        const body = new T.Mesh(new T.SphereGeometry(0.42, 10, 8), mat); body.scale.set(0.9, 0.75, 1.35); g.add(body);
-        const head = new T.Mesh(new T.SphereGeometry(0.3, 10, 8), mat2); head.position.set(0, 0.3, -0.55); head.scale.set(1, 0.95, 1.1); g.add(head);
-        const snout = new T.Mesh(new T.SphereGeometry(0.13, 8, 6), mat2); snout.position.set(0, 0.22, -0.86); g.add(snout);
+        const proc = [];
+        const body = new T.Mesh(new T.SphereGeometry(0.42, 10, 8), mat); body.scale.set(0.9, 0.75, 1.35); g.add(body); proc.push(body);
+        const head = new T.Mesh(new T.SphereGeometry(0.3, 10, 8), mat2); head.position.set(0, 0.3, -0.55); head.scale.set(1, 0.95, 1.1); g.add(head); proc.push(head);
+        const snout = new T.Mesh(new T.SphereGeometry(0.13, 8, 6), mat2); snout.position.set(0, 0.22, -0.86); g.add(snout); proc.push(snout);
         [[-0.12, 0.42, -0.77], [0.12, 0.42, -0.77]].forEach(([x, y, z]) => {
-          const eye = new T.Mesh(new T.SphereGeometry(0.045, 6, 5), new T.MeshBasicMaterial({ color: 0x0a0d10 })); eye.position.set(x, y, z); g.add(eye);
+          const eye = new T.Mesh(new T.SphereGeometry(0.045, 6, 5), new T.MeshBasicMaterial({ color: 0x0a0d10 })); eye.position.set(x, y, z); g.add(eye); proc.push(eye);
         });
-        const fl = new T.Mesh(new T.ConeGeometry(0.16, 0.5, 4), mat); fl.rotation.z = 1.4; fl.position.set(0.4, -0.1, 0.2); fl.scale.z = 0.35; g.add(fl);
-        const fr = new T.Mesh(new T.ConeGeometry(0.16, 0.5, 4), mat); fr.rotation.z = -1.4; fr.position.set(-0.4, -0.1, 0.2); fr.scale.z = 0.35; g.add(fr);
+        const fl = new T.Mesh(new T.ConeGeometry(0.16, 0.5, 4), mat); fl.rotation.z = 1.4; fl.position.set(0.4, -0.1, 0.2); fl.scale.z = 0.35; g.add(fl); proc.push(fl);
+        const fr = new T.Mesh(new T.ConeGeometry(0.16, 0.5, 4), mat); fr.rotation.z = -1.4; fr.position.set(-0.4, -0.1, 0.2); fr.scale.z = 0.35; g.add(fr); proc.push(fr);
         g.visible = false; sealGroup.add(g);
-        seals.push({ g, a: i * 1.3, r: 6.5 + (i % 3) * 1.8, ph: i * 1.9 });
+        seals.push({ g, proc, a: i * 1.3, r: 6.5 + (i % 3) * 1.8, ph: i * 1.9 });
       }
     }
 
@@ -2852,12 +2858,149 @@
 
     // --- shark (fishing interference) ---
     const sharkGroup = new T.Group(); sharkGroup.visible = false; scene.add(sharkGroup);
+    const sharkProc = [];
     {
       const mat = new T.MeshStandardMaterial({ color: 0x47525c, roughness: 0.5 });
-      const body = new T.Mesh(new T.SphereGeometry(0.5, 10, 8), mat); body.scale.set(0.55, 0.55, 2.4); body.position.y = -0.35; sharkGroup.add(body);
-      const fin = new T.Mesh(new T.ConeGeometry(0.36, 0.95, 4), mat); fin.position.set(0, 0.55, -0.1); fin.scale.set(0.28, 1, 1); fin.rotation.x = 0.25; sharkGroup.add(fin);
-      const tail = new T.Mesh(new T.ConeGeometry(0.4, 0.8, 4), mat); tail.rotation.x = -Math.PI / 2; tail.position.set(0, -0.1, 1.5); tail.scale.set(0.3, 1, 1.2); sharkGroup.add(tail);
+      const body = new T.Mesh(new T.SphereGeometry(0.5, 10, 8), mat); body.scale.set(0.55, 0.55, 2.4); body.position.y = -0.35; sharkGroup.add(body); sharkProc.push(body);
+      const fin = new T.Mesh(new T.ConeGeometry(0.36, 0.95, 4), mat); fin.position.set(0, 0.55, -0.1); fin.scale.set(0.28, 1, 1); fin.rotation.x = 0.25; sharkGroup.add(fin); sharkProc.push(fin);
+      const tail = new T.Mesh(new T.ConeGeometry(0.4, 0.8, 4), mat); tail.rotation.x = -Math.PI / 2; tail.position.set(0, -0.1, 1.5); tail.scale.set(0.3, 1, 1.2); sharkGroup.add(tail); sharkProc.push(tail);
     }
+
+    /* ---------- sculpted CC0 돌고래 · 물개 · 낚시 상어 (mint.gg · CC0 1.0 Universal) — v20270101-4 ----------
+       "돌고래 입이 종이컵이야" 지적을 받은 원뿔 주둥이 절차적 파츠를 mint.gg PBR 조각 모델로 전면 교체.
+       · dolphin.glb  = mint.gg Bottlenose Dolphin (남방큰돌고래) 19,230 tris · 1.12 MB · 0.638 × 1.070 × 1.899 m as delivered
+       · seal.glb     = mint.gg Seal (잔점박이·점박이물개) 18,782 tris · 1.37 MB · 1.637 × 1.013 × 1.891 m as delivered
+       · shark.glb    = mint.gg Great White Shark 19,236 tris · 1.43 MB · 0.971 × 0.894 × 1.905 m as delivered
+       세 모델 모두 원본 임베디드 PBR 텍스처(diffuse = sRGB · ORM의 G = roughness · normal)를 그대로 살리고,
+       금속도는 유기질 피부에 맞춰 0으로, 프래그먼트 무늬 오버레이는 얹지 않는다(고래상어 교훈).
+       정점 셰이더는 꼬리로 갈수록 커지는 가벼운 S자 유영 파동만 더한다. mint.gg 조각은 머리가 +Z이므로
+       래퍼를 rotation.y = π로 뒤집어 이 게임의 머리 = 로컬 −Z 규칙에 맞춘다. */
+    function marineSculptParts(gltf) {
+      if (!gltf || !gltf.scene) return null;
+      gltf.scene.updateMatrixWorld(true);
+      const src = [];
+      gltf.scene.traverse((o) => { if (o.isMesh && o.geometry) src.push(o); });
+      if (!src.length) return null;
+      const box = new T.Box3().setFromObject(gltf.scene);
+      const size = box.getSize(new T.Vector3());
+      const ctr = box.getCenter(new T.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z, 0.0001);
+      const parts = src.map((o) => {
+        const geo = o.geometry.clone();
+        geo.applyMatrix4(o.matrixWorld);
+        geo.translate(-ctr.x, -ctr.y, -ctr.z);          // 조각 중심을 래퍼 원점에 (mint 단위, 최장변 ≈ 1.9)
+        geo.computeBoundingSphere();
+        return { geo, srcMat: o.material || {} };
+      });
+      return { parts, maxDim, size };
+    }
+    function marineSculptMaterial(srcMat, uni, cacheKey, skin) {
+      const mat = new T.MeshStandardMaterial({
+        map: srcMat.map || null,
+        normalMap: srcMat.normalMap || null,
+        roughnessMap: srcMat.roughnessMap || null,
+        roughness: srcMat.roughnessMap ? 1.0 : 0.6,
+        metalness: 0.0,
+        color: new T.Color(0xffffff),
+        emissive: new T.Color(skin.emissive), emissiveIntensity: skin.emissiveInt,
+      });
+      if (mat.map) { mat.map.encoding = T.sRGBEncoding; mat.map.anisotropy = 4; mat.map.needsUpdate = true; }
+      if (mat.normalMap) mat.normalMap.anisotropy = 4;
+      if (mat.roughnessMap) mat.roughnessMap.anisotropy = 4;
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uSwimWave = uni.uSwimWave;
+        shader.uniforms.uSwimAmp = uni.uSwimAmp;
+        shader.vertexShader = `uniform float uSwimWave; uniform float uSwimAmp;\n          ` + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          {
+            float tw = 1.0 - smoothstep(${skin.tailZ.toFixed(2)}, ${skin.headZ.toFixed(2)}, position.z);   // 0 at the head (+z) .. 1 at the tail (−z)
+            tw = tw * tw;
+            transformed.x += sin(uSwimWave + position.z * ${skin.kZ.toFixed(2)}) * tw * uSwimAmp;
+            transformed.y += sin(uSwimWave * 0.5 + position.z * ${(skin.kZ * 0.62).toFixed(2)}) * tw * uSwimAmp * ${skin.ampY.toFixed(2)};
+          }`);
+      };
+      mat.customProgramCacheKey = () => cacheKey;
+      return mat;
+    }
+    // --- 남방큰돌고래 떼 (2~4마리, 서로 다른 크기·위상) ---
+    const DOLPHIN_LEN = 3.0;                             // nose-to-fluke metres (남방큰돌고래 2.3–3.0 m)
+    const DOLPHIN_POD = 4;                               // 6개 슬롯 중 4마리만 보여 무리 밀도를 2~4마리로 맞춘다
+    const DOLPHIN_SIZE = [1.0, 0.86, 1.05, 0.93];        // 개체별 크기 차이
+    let dolphinGlbReady = false;
+    function setupDolphinGlb(gltf) {
+      if (dolphinGlbReady) return;
+      const st = marineSculptParts(gltf);
+      if (!st) return;
+      const sc = DOLPHIN_LEN / st.maxDim;
+      dolphins.forEach((d, i) => {
+        if (i >= DOLPHIN_POD) return;
+        const uni = { uSwimWave: { value: i * 1.7 }, uSwimAmp: { value: 0.105 } };
+        const model = new T.Group();
+        model.name = 'dolphin-sculpt';
+        model.rotation.y = Math.PI;                      // 머리 +Z → 이 게임의 머리 −Z
+        model.scale.setScalar(sc * DOLPHIN_SIZE[i]);
+        for (const p of st.parts) {
+          const mat = marineSculptMaterial(p.srcMat, uni, 'yw-dolphin-swim-v1', { headZ: 0.26, tailZ: -0.95, kZ: 3.4, ampY: 0.22, emissive: '#0f263c', emissiveInt: 0.16 });
+          const mesh = new T.Mesh(p.geo, mat); mesh.frustumCulled = false;
+          model.add(mesh);
+        }
+        d.model = model; d.uni = uni; d.glb = true;
+        d.g.add(model);
+        d.proc.forEach((o) => { o.visible = false; });   // 종이컵 주둥이 절차 파츠는 즉시 숨김
+      });
+      dolphinGlbReady = true; GLB.dolphinReady = true;
+    }
+    glbPromises['dolphin'].then((g) => { if (g) setupDolphinGlb(g); });
+    // --- 점박이물개 떼 ---
+    const SEAL_LEN = 1.8;                                // nose-to-tail metres (점박이·잔점박이물개 1.5–1.9 m)
+    const SEAL_SIZE = [1.0, 0.9, 1.04, 0.94, 0.86];
+    let sealGlbReady = false;
+    function setupSealGlb(gltf) {
+      if (sealGlbReady) return;
+      const st = marineSculptParts(gltf);
+      if (!st) return;
+      const sc = SEAL_LEN / st.maxDim;
+      seals.forEach((s, i) => {
+        const uni = { uSwimWave: { value: i * 1.3 }, uSwimAmp: { value: 0.035 } };
+        const model = new T.Group();
+        model.name = 'seal-sculpt';
+        model.rotation.y = Math.PI;
+        model.scale.setScalar(sc * SEAL_SIZE[i]);
+        for (const p of st.parts) {
+          const mat = marineSculptMaterial(p.srcMat, uni, 'yw-seal-swim-v1', { headZ: 0.34, tailZ: -0.95, kZ: 3.0, ampY: 0.3, emissive: '#4a5a68', emissiveInt: 0.42 });
+          const mesh = new T.Mesh(p.geo, mat); mesh.frustumCulled = false;
+          model.add(mesh);
+        }
+        s.model = model; s.uni = uni; s.glb = true;
+        s.g.add(model);
+        s.proc.forEach((o) => { o.visible = false; });
+      });
+      sealGlbReady = true; GLB.sealReady = true;
+    }
+    glbPromises['seal'].then((g) => { if (g) setupSealGlb(g); });
+    // --- 낚시 상어 (밥줄 주변 선회) ---
+    const SHARK_LEN = 3.4;                               // nose-to-tail metres (백상아리 3–4.5 m)
+    let sharkGlbReady = false;
+    let sharkUni = null, sharkModel = null;
+    function setupSharkGlb(gltf) {
+      if (sharkGlbReady) return;
+      const st = marineSculptParts(gltf);
+      if (!st) return;
+      const sc = SHARK_LEN / st.maxDim;
+      const uni = { uSwimWave: { value: 0 }, uSwimAmp: { value: 0.075 } };
+      const model = new T.Group();
+      model.name = 'shark-sculpt';
+      model.rotation.y = Math.PI;
+      model.scale.setScalar(sc);
+      for (const p of st.parts) {
+        const mat = marineSculptMaterial(p.srcMat, uni, 'yw-shark-swim-v1', { headZ: 0.24, tailZ: -0.95, kZ: 3.1, ampY: 0.2, emissive: '#243642', emissiveInt: 0.3 });
+        const mesh = new T.Mesh(p.geo, mat); mesh.frustumCulled = false;
+        model.add(mesh);
+      }
+      sharkUni = uni; sharkModel = model; sharkGroup.add(model);
+      sharkProc.forEach((o) => { o.visible = false; });   // 구체 몸통 + 원뿔 지느러미 숨김
+      sharkGlbReady = true; GLB.sharkReady = true;
+    }
+    glbPromises['shark'].then((g) => { if (g) setupSharkGlb(g); });
 
     // --- coast guard patrol boat ---
     const coastGroup = new T.Group(); coastGroup.visible = false; scene.add(coastGroup);
@@ -4492,6 +4635,7 @@
         const R = _r.set(Math.cos(hrad), 0, Math.sin(hrad));
         const accompany = enc.stage === 'accompany' || enc.stage === 'fed';
         dolphins.forEach((d, i) => {
+          if (i >= DOLPHIN_POD) { if (d.g.visible) d.g.visible = false; return; }
           const cyc = 4.4 + i * 0.25;
           const tt = (time + d.phase * 1.3) % cyc;
           const jumpP = tt < 1.9 ? tt / 1.9 : -1;
@@ -4512,15 +4656,17 @@
             const z = bpos.z + dj[1];
             const y0 = waveY(x, z, time);
             const arc = Math.sin(jumpP * Math.PI);
-            const y = y0 - 0.75 + arc * 3.1;
+            // sculpted GLB: the body centre sits on the waterline so the leap starts/ends at the surface
+            const y = y0 + (d.glb ? 0.02 : -0.75) + arc * (d.glb ? 3.15 : 3.1);
             d.g.visible = true;
             d.g.position.set(x, y, z);
             d.g.rotation.order = 'YXZ';
             // Nose is local -Z: +rotation.x lifts nose up (cos > 0 during ascent), -rotation.x dives nose down (cos < 0 on descent)
-            const pitch = Math.cos(jumpP * Math.PI) * 0.92;
+            const pitch = Math.cos(jumpP * Math.PI) * (d.glb ? 0.78 : 0.92);
             const yaw = -hrad + (accompany ? -d.side * 0.08 : -d.side * 0.22);
             const bank = -d.side * 0.18 * arc;
             d.g.rotation.set(pitch, yaw, bank);
+            if (d.uni) d.uni.uSwimWave.value = time * 8.4 + i * 1.9;      // fast tail beats through the leap
             // Burst splash droplets on exit and dive-in
             if ((jumpP > 0.05 && jumpP < 0.16) || (jumpP > 0.85 && jumpP < 0.96)) {
               if (Math.random() < dt * 26) {
@@ -4534,9 +4680,12 @@
             const x = bpos.x + dj[0];
             const z = bpos.z + dj[1];
             d.g.visible = true;
-            d.g.position.set(x, -1.4, z);
+            // sculpted GLB rides the swell with its back, dorsal fin and beak breaking the surface; old block-out stays submerged
+            const y = d.glb ? (waveY(x, z, time) + 0.075 + Math.sin(time * 1.7 + d.phase) * 0.07) : -1.4;
+            d.g.position.set(x, y, z);
             d.g.rotation.order = 'YXZ';
-            d.g.rotation.set(0, -hrad, 0);
+            d.g.rotation.set(Math.sin(time * 1.1 + d.phase) * 0.035, -hrad, Math.sin(time * 0.9 + i) * 0.04);
+            if (d.uni) d.uni.uSwimWave.value = time * 5.2 + i * 1.9;      // relaxed cruise undulation
           }
         });
       }
@@ -4564,8 +4713,11 @@
           const z = bpos.z + sj[1];
           const y = waveY(x, z, time);
           s.g.visible = true;
-          s.g.position.set(x, y + 0.05 + Math.sin(time * 1.6 + s.ph) * 0.14, z);
+          // sculpted seal pup floats chest-deep: back, head and whiskers break the surface (old block-out bobbed at +0.05)
+          s.g.position.set(x, y + (s.glb ? -0.04 : 0.05) + Math.sin(time * 1.6 + s.ph) * 0.14, z);
           s.g.rotation.y = Math.atan2(-(bpos.x - x), -(bpos.z - z)) + Math.sin(time * 0.8 + s.ph) * 0.4;
+          s.g.rotation.z = Math.sin(time * 1.25 + s.ph) * 0.05;
+          if (s.uni) s.uni.uSwimWave.value = time * 3.4 + i * 1.3;
         });
       }
       // whale
@@ -4643,9 +4795,12 @@
         const shx = target.x + Math.cos(a) * rad;
         const shz = target.z + Math.sin(a) * rad;
         const shs = isOpenWater(shx, shz, CRE_MARGIN.shark) ? { x: shx, z: shz } : safeOceanPoint(shx, shz, CRE_MARGIN.shark);
-        sharkGroup.position.set(shs.x, waveY(shs.x, shs.z, time) + 0.18, shs.z);
+        // sculpted great white: dorsal fin + upper back break the surface, body runs just under it
+        const shy = waveY(shs.x, shs.z, time) + (sharkGlbReady ? -0.54 : 0.18);
+        sharkGroup.position.set(shs.x, shy, shs.z);
         sharkGroup.rotation.y = -a + Math.PI; // tangent
-        sharkGroup.rotation.z = 0.05;
+        sharkGroup.rotation.z = (sharkGlbReady ? 0.02 : 0.05) + Math.sin(time * 1.3) * 0.04;
+        if (sharkUni) sharkUni.uSwimWave.value = time * 4.4;
         sharkGroup.visible = (st.fish.sharkLeave || 0) < 1.0;
       }
       // coastguard
@@ -6528,7 +6683,7 @@
 
     function render() { renderer.render(scene, camera); }
 
-    /* ---------- QA hooks (v20270101-3): creature positions + water margins, island walk collision resolver ---------- */
+    /* ---------- QA hooks (v20270101-4): creature positions + water margins, island walk collision resolver ---------- */
     function qaCreaturePositions() {
       const out = [];
       if (whaleGroup.visible) out.push({ name: BREACH.active ? 'breach-whale' : 'whale', x: CRE.whalePos.x, z: CRE.whalePos.z, margin: BREACH.active ? 30 : CRE_MARGIN.whale });
@@ -6587,6 +6742,11 @@
       getSeason: resolveSeason, getRegion: resolveRegion,
       getSpeciesInfo: () => ({ region: resolveRegion(), season: resolveSeason(), seasonKo: SEASON_KO[resolveSeason()], regionLabel: GLB.regionLabel, seasonTitle: GLB.seasonTitle, species: GLB.species, wildlife: GLB.wildlife }),
       whaleSharkInfo: () => ({ ready: whaleSharkReady, on: CRE.whaleSharkOn, mode: CRE.whaleSharkMode, swimT: CRE.whaleSharkSwimT, pos: CRE.whaleSharkPos }),
+      marineInfo: () => ({
+        dolphin: { ready: dolphinGlbReady, len: DOLPHIN_LEN, pod: DOLPHIN_POD, parts: dolphins.filter((d) => d.glb).length },
+        seal: { ready: sealGlbReady, len: SEAL_LEN, parts: seals.filter((s) => s.glb).length },
+        shark: { ready: sharkGlbReady, len: SHARK_LEN },
+      }),
       getCamMode: () => camMode,
       CRE,
       startBreach, breachAim, breachInfo, endBreach, isBreachActive: () => BREACH.active,
