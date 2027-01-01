@@ -241,6 +241,24 @@
     nearest: null, hintT: 0,
   };
 
+  // 섬 산책 입력 해제 안전장치 — 버튼(포인터)·키보드·전역 이벤트가 꼬여 "혼자 계속 걷는" 상태를 절대 남기지 않는다.
+  function releaseIslandPad(pid, type) {
+    if (!islandPad) return;
+    $$('.pad-btn', islandPad).forEach(b => {
+      if (b._padPid == null) { b.classList.remove('on'); return; }
+      if (pid != null && b._padPid !== pid) return;
+      if (pid == null && type && b._padType && b._padType !== type) return;
+      b._padPid = null; b._padType = null; b.classList.remove('on');
+      if (b.dataset.move) ISLAND.move[b.dataset.move] = false;
+    });
+  }
+  function clearIslandInput() {
+    ISLAND.move = { f: false, b: false, l: false, r: false };
+    ISLAND.keys = { f: false, b: false, l: false, r: false };
+    RT.keys.left = false; RT.keys.right = false;
+    if (islandPad) $$('.pad-btn', islandPad).forEach(b => { b._padPid = null; b._padType = null; b.classList.remove('on'); });
+  }
+
   /* ---------------------------------------------------------------- storage */
   function save() {
     try {
@@ -1369,6 +1387,7 @@
   /* ---------------------------------------------------------------- sail menu drawer (collapsible HUD) */
   let drawerOpen = false;
   function setDrawer(open) {
+    if (open) clearIslandInput();
     drawerOpen = !!open;
     sailDrawer.hidden = !drawerOpen;
     btnMenu.setAttribute('aria-expanded', String(drawerOpen));
@@ -1380,6 +1399,7 @@
 
   /* ---------------------------------------------------------------- phases */
   function setPhase(phase) {
+    if (phase !== 'island') clearIslandInput();
     S.phase = phase; stage.dataset.phase = phase;
     hudSail.hidden = phase !== 'sail' && phase !== 'arrival' && phase !== 'victory' && phase !== 'coast';
     hudFishing.hidden = phase !== 'fishing';
@@ -1744,6 +1764,7 @@
     if (drawerOpen) setDrawer(false);
     sheetArrival.hidden = true; sheetVictory.hidden = true;
     ISLAND.heal.active = false; islandCine.hidden = true; btnIslandAction.hidden = true; islandNear.hidden = true;
+    clearIslandInput();
     applyRegionBindings(region);
     const d = opts.fresh ? null : readSave(region);
     if (d) {
@@ -1789,8 +1810,7 @@
     ISLAND.bob = 0; ISLAND.walkT = 0; ISLAND.cineY = 0; ISLAND.night = false; ISLAND.nearest = null; ISLAND.moving = 0;
     ISLAND.hintT = 0;
     ISLAND.heal = { active: false, t: 0, dur: 4.6, done: false, aimYaw: 0, aimPitch: 0.08, already: false };
-    ISLAND.move = { f: false, b: false, l: false, r: false };
-    ISLAND.keys = { f: false, b: false, l: false, r: false };
+    clearIslandInput();
     islandNear.hidden = true; islandCine.hidden = true; btnIslandAction.hidden = true;
     const th = ISLAND_THEME[portId] || {};
     W.setIslandActive(portId);
@@ -1814,8 +1834,7 @@
     if (S.phase !== 'island') return;
     const portId = ISLAND.portId; const port = PORTS.find(p => p.id === portId);
     ISLAND.heal.active = false; islandCine.hidden = true; btnIslandAction.hidden = true; islandNear.hidden = true;
-    ISLAND.move = { f: false, b: false, l: false, r: false };
-    ISLAND.keys = { f: false, b: false, l: false, r: false };
+    clearIslandInput();
     W.setIslandActive(null); W.setCamMode('sail', 0.55); RT.camMode = 'sail';
     S.anchor = true; S.throttle = 0; S.gear = 0; S.speed = 0;
     setPhase('sail');
@@ -1877,7 +1896,7 @@
       const th = ISLAND_THEME[ISLAND.portId] || {};
       islandCine.hidden = false; islandCine.textContent = th.cine || '🌅 멍때리기…';
       btnIslandAction.hidden = true; islandNear.hidden = true;
-      ISLAND.move = { f: false, b: false, l: false, r: false };
+      clearIslandInput();
       W.islandBurst(ISLAND.portId, 'heal');
       if (SFX.healSound) SFX.healSound(ISLAND.portId);
       if (ISLAND.portId === 'chuja') { W.setPalette('night', false, 2.6); ISLAND.night = true; }
@@ -2559,6 +2578,7 @@
   function openLife() {
     if (!['sail', 'fishing', 'swim'].includes(S.phase)) return;
     if (S.phase !== 'sail') return;
+    clearIslandInput();
     RT.lifeOpen = true; sheetLife.hidden = false; lifePanel.hidden = true;
     syncPaused(); SFX.click(); renderHud();
   }
@@ -2670,6 +2690,7 @@
 
   /* ---------------------------------------------------------------- big modal */
   function openBig(tab) {
+    clearIslandInput();
     RT.modalOpen = true; bigModal.hidden = false; bigModal.setAttribute('aria-hidden', 'false');
     setBigTab(tab || 'codex');
     syncPaused(); SFX.click();
@@ -3002,37 +3023,49 @@
     });
   }
 
+  // 물리 키 코드(e.code) 기준 — 한국어 IME(한글 입력) 상태에서 e.key가 'ㅈ·ㄴ·ㅁ·ㅇ'로 와도
+  // WASD/방향키가 똑같이 눌리고, keyup이 어긋나 키가 눌린 채 굳는 일이 없다.
+  const KEY_CODE_FALLBACK = { w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD', arrowup: 'ArrowUp', arrowdown: 'ArrowDown', arrowleft: 'ArrowLeft', arrowright: 'ArrowRight' };
+  const KEY_DIR_CODE = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
+  function keyCodeOf(e) {
+    if (e.code && KEY_DIR_CODE[e.code]) return e.code;
+    const k = (e.key || '').toLowerCase();
+    return KEY_CODE_FALLBACK[k] || e.code || '';
+  }
   function bindKeys() {
     window.addEventListener('keydown', e => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' || e.code === 'Escape') {
         if (RT.modalOpen) closeBig(); else if (RT.lifeOpen) closeLife(); else if (RT.coastOpen && !btnCgClose.hidden) coastClose(); else if (drawerOpen) setDrawer(false);
         return;
       }
-      const k = e.key.toLowerCase();
-      if (k === 'arrowleft' || k === 'a') { RT.keys.left = true; if (S.phase === 'sail' || S.phase === 'island') e.preventDefault(); }
-      else if (k === 'arrowright' || k === 'd') { RT.keys.right = true; if (S.phase === 'sail' || S.phase === 'island') e.preventDefault(); }
-      else if (k === 'w' || k === 'arrowup') {
-        if (S.phase === 'island') { ISLAND.keys.f = true; e.preventDefault(); }
-        else if (S.phase === 'sail' && !e.repeat) { e.preventDefault(); gearStep(1); }
+      const code = keyCodeOf(e);
+      const dir = KEY_DIR_CODE[code];
+      if (dir) {
+        if (S.phase === 'island') {
+          ISLAND.keys[dir] = true; e.preventDefault(); return;
+        }
+        if (S.phase === 'sail') {
+          if (dir === 'l') { RT.keys.left = true; e.preventDefault(); }
+          else if (dir === 'r') { RT.keys.right = true; e.preventDefault(); }
+          else if (!e.repeat) { gearStep(dir === 'f' ? 1 : -1); e.preventDefault(); }
+        }
+        return;
       }
-      else if (k === 's' || k === 'arrowdown') {
-        if (S.phase === 'island') { ISLAND.keys.b = true; e.preventDefault(); }
-        else if (S.phase === 'sail' && !e.repeat) { e.preventDefault(); gearStep(-1); }
-      }
-      else if (e.code === 'Space' || k === ' ') {
+      if (code === 'Space' || e.key === ' ') {
         if (S.phase === 'fishing') { e.preventDefault(); if (!e.repeat) fishHit(); }
         else if (S.phase === 'island') { e.preventDefault(); if (!e.repeat) islandSpotUse(); }
         else if (S.phase === 'sail') e.preventDefault();
       }
     });
     window.addEventListener('keyup', e => {
-      const k = e.key.toLowerCase();
-      if (k === 'arrowleft' || k === 'a') { RT.keys.left = false; ISLAND.keys.l = false; }
-      if (k === 'arrowright' || k === 'd') { RT.keys.right = false; ISLAND.keys.r = false; }
-      if (k === 'w' || k === 'arrowup') ISLAND.keys.f = false;
-      if (k === 's' || k === 'arrowdown') ISLAND.keys.b = false;
+      const code = keyCodeOf(e);
+      const dir = KEY_DIR_CODE[code];
+      if (!dir) return;
+      ISLAND.keys[dir] = false;
+      if (dir === 'l') RT.keys.left = false;
+      if (dir === 'r') RT.keys.right = false;
     });
-    window.addEventListener('blur', () => { RT.keys.left = false; RT.keys.right = false; ISLAND.keys = { f: false, b: false, l: false, r: false }; ISLAND.move = { f: false, b: false, l: false, r: false }; });
+    window.addEventListener('blur', clearIslandInput);
   }
 
   function bindButtons() {
@@ -3099,16 +3132,38 @@
     btnBackBoat.addEventListener('click', () => { exitIsland(); });
     btnIslandAction.addEventListener('click', () => { islandSpotUse(); });
 
-    // island walk pad (press & hold)
+    // island walk pad (press & hold) — 버튼마다 그 포인터(pointerId)만 추적해 확실히 해제
     $$('.pad-btn', islandPad).forEach(b => {
       const dir = b.dataset.move;
-      const on = e => { e.preventDefault(); initAudio(); ISLAND.move[dir] = true; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } };
-      const off = () => { ISLAND.move[dir] = false; b.classList.remove('on'); };
-      b.addEventListener('pointerdown', on);
-      b.addEventListener('pointerup', off);
-      b.addEventListener('pointercancel', off);
-      b.addEventListener('lostpointercapture', off);
+      const release = e => {
+        if (e && e.pointerId != null && b._padPid != null && e.pointerId !== b._padPid) return;
+        b._padPid = null; b._padType = null; b.classList.remove('on');
+        ISLAND.move[dir] = false;
+      };
+      b.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;   // 우클릭·가운데 클릭 무시
+        if (b._padPid != null) return;                              // 이미 다른 손가락이 누르고 있으면 무시
+        e.preventDefault(); initAudio();
+        b._padPid = e.pointerId; b._padType = e.pointerType || 'mouse';
+        ISLAND.move[dir] = true; b.classList.add('on');
+        try { b.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      });
+      b.addEventListener('pointerup', release);
+      b.addEventListener('pointercancel', release);
+      b.addEventListener('lostpointercapture', release);
+      b.addEventListener('mouseleave', release);                    // 캡처가 안 걸린 브라우저에서도 버튼을 벗어나면 즉시 정지
+      b.addEventListener('contextmenu', e => { e.preventDefault(); release(e); });
+      b.addEventListener('dragstart', e => { e.preventDefault(); release(e); });
     });
+    // 전역 해제 안전장치 — 어디서 손을 떼든·창을 벗어나든·탭을 바꾸든 섬 이동 입력을 모두 0으로
+    window.addEventListener('pointerup', e => releaseIslandPad(e.pointerId), true);
+    window.addEventListener('pointercancel', e => releaseIslandPad(e.pointerId), true);
+    window.addEventListener('mouseup', () => releaseIslandPad(null, 'mouse'), true);
+    window.addEventListener('touchend', e => { if (!e.touches || e.touches.length === 0) clearIslandInput(); }, true);
+    window.addEventListener('touchcancel', () => clearIslandInput(), true);
+    window.addEventListener('contextmenu', () => { if (S.phase === 'island') clearIslandInput(); });
+    window.addEventListener('pagehide', clearIslandInput);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) clearIslandInput(); });
 
     // map stamp list actions
     stampList.addEventListener('click', e => {
@@ -3354,6 +3409,7 @@
       islandTeleport(x, z, yaw) { ISLAND.x = x; ISLAND.z = z; if (yaw != null) ISLAND.yaw = yaw; },
       islandLook(yaw, pitch) { ISLAND.yaw = yaw; if (pitch != null) ISLAND.pitch = pitch; },
       islandMove(dir, on) { ISLAND.move[dir] = !!on; },
+      islandInput() { return { move: Object.assign({}, ISLAND.move), keys: Object.assign({}, ISLAND.keys), rtKeys: Object.assign({}, RT.keys), padOn: islandPad ? $$('.pad-btn.on', islandPad).map(b => b.dataset.move) : [] }; },
       islandSkipHeal() { if (ISLAND.heal.active) ISLAND.heal.t = ISLAND.heal.dur - 0.02; },
       showArrival(id, revisit) { const port = PORTS.find(x => x.id === id); if (port) showArrivalSheet(port, !!revisit, (S.visited[id] && S.visited[id].order) || 1); },
       victoryReport: openVictoryReport,

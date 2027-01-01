@@ -2127,14 +2127,13 @@
     glbPromises['humpback-whale'].then((g) => { if (g) setupWhaleGlb(g); });
 
     /* ---------- sculpted CC0 whale shark (mint.gg · CC0 1.0 Universal — whale-shark.glb, 19,622 tris) ----------
-       오키나와(2구간) 전용. humpback-whale.glb 와 같은 mint.gg 조각 계열 모델을 그대로 쓰고,
-       몸통을 감싸는 물체 좌표계의 흰 물방울 + 연한 격자무늬(어두운 등쪽에만 마스크)와
-       정점 셰이더 S자 유영(꼬리로 갈수록 커지는 가로 파동 + 가슴지느러미 살랑임)을 입힌다. */
+       오키나와(2구간) 전용. mint.gg 조각 모델의 내장 PBR 텍스처(diffuse / ORM / normal)를 그대로 살리고,
+       정점 셰이더 S자 유영(꼬리로 갈수록 커지는 가로 파동 + 가슴지느러미 살랑임)만 입힌다.
+       (절차적 흰 물방울·격자무늬 프래그먼트 오버레이는 2027-01-01 사용자 요청 "무늬가 부담스러워요"로 제거) */
     const whaleSharkGroup = new T.Group(); whaleSharkGroup.visible = false; whaleSharkGroup.rotation.order = 'YXZ'; scene.add(whaleSharkGroup);
     const WHALE_SHARK_LEN = 10.4;                       // metres nose-to-tail (real whale sharks: 5–12 m)
     const whaleSharkUni = {
-      uSwimWave: { value: 0 }, uSwimAmp: { value: 0.10 }, uPattern: { value: 1 },
-      uSpotCol: { value: new T.Color('#f4fcff') },
+      uSwimWave: { value: 0 }, uSwimAmp: { value: 0.10 },
     };
     const whaleSharkMats = [];
     let whaleSharkReady = false;
@@ -2142,9 +2141,7 @@
       material.onBeforeCompile = (shader) => {
         shader.uniforms.uSwimWave = whaleSharkUni.uSwimWave;
         shader.uniforms.uSwimAmp = whaleSharkUni.uSwimAmp;
-        shader.uniforms.uPattern = whaleSharkUni.uPattern;
-        shader.uniforms.uSpotCol = whaleSharkUni.uSpotCol;
-        shader.vertexShader = `uniform float uSwimWave; uniform float uSwimAmp;\n          varying vec3 vWsPos;\n          ` + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        shader.vertexShader = `uniform float uSwimWave; uniform float uSwimAmp;\n          ` + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
           {
             float tw = smoothstep(0.34, -0.95, position.z);   // 0 at the broad head (+z) .. 1 at the crescent tail (−z)
             tw = tw * tw;
@@ -2152,32 +2149,9 @@
             transformed.y += sin(uSwimWave * 0.5 + position.z * 2.1) * tw * uSwimAmp * 0.22;
             float fin = smoothstep(0.42, 0.72, abs(position.x));
             transformed.y += sin(uSwimWave * 0.85 + 0.6) * fin * 0.04;
-            vWsPos = position;
           }`);
-        shader.fragmentShader = `uniform float uPattern; uniform vec3 uSpotCol;\n          varying vec3 vWsPos;\n          ` + shader.fragmentShader
-          .replace('#include <map_fragment>', `#include <map_fragment>
-          float wsLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-          float wsDark = 1.0 - smoothstep(0.30, 0.60, wsLum);                 // 어두운 등쪽 피부에만 (흰 배·흰 패치는 제외)
-          float wsAng = atan(vWsPos.x, vWsPos.y + 0.115);                     // 등줄기 0, 배쪽 ±π
-          float wsDorsal = smoothstep(2.05, 1.22, abs(wsAng));
-          float wsDz = 0.112; float wsDa = 0.33;
-          float wsRow = floor(vWsPos.z / wsDz + 0.5);
-          float wsZf = fract(vWsPos.z / wsDz + 0.5) - 0.5;
-          float wsOff = mod(abs(wsRow), 2.0) * 0.5;
-          float wsCol = floor(wsAng / wsDa + wsOff + 0.5);
-          float wsAf = fract(wsAng / wsDa + wsOff + 0.5) - 0.5;
-          float wsH1 = fract(sin(wsRow * 12.9898 + wsCol * 78.233) * 43758.5453);
-          float wsH2 = fract(sin(wsRow * 39.346 + wsCol * 11.135) * 24634.6345);
-          float wsRad = 0.225 + 0.115 * wsH1;
-          vec2 wsCell = vec2(wsZf, wsAf * wsDa * 0.25 / wsDz);
-          float wsDot = smoothstep(wsRad, wsRad * 0.50, length(wsCell)) * step(0.10, wsH2);
-          float wsGrid = max(smoothstep(0.425, 0.5, abs(wsZf)), smoothstep(0.415, 0.5, abs(wsAf)) * 0.9);
-          float wsPat = clamp(wsDot + wsGrid * 0.36, 0.0, 1.0) * wsDorsal * wsDark * uPattern;
-          diffuseColor.rgb = mix(diffuseColor.rgb, uSpotCol, clamp(wsPat * 0.95, 0.0, 1.0));`)
-          .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          totalEmissiveRadiance += uSpotCol * wsPat * 0.26;`);
       };
-      material.customProgramCacheKey = () => 'yw-whaleshark-skin-v1';
+      material.customProgramCacheKey = () => 'yw-whaleshark-swim-v2';
     }
     function setupWhaleSharkGlb(gltf) {
       if (whaleSharkReady || !gltf || !gltf.scene) return;
