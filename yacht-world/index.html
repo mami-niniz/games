@@ -6,7 +6,7 @@
   <title>요트로 세계여행 · 3D</title>
   <meta name="description" content="제주항에서 성산포, 추자도까지 — 360° 1인칭 3D 요트 항해, 낚시, 수영, 밤바다 힐링">
   <meta name="theme-color" content="#0e3b46">
-  <link rel="stylesheet" href="styles.css?v=20270101-6">
+  <link rel="stylesheet" href="styles.css?v=20270101-7">
 </head>
 <body>
 <div class="page">
@@ -383,7 +383,7 @@
           <button class="cta" id="btnStart" type="button">출항하기</button>
           <button class="cta ghost" id="btnContinue" type="button" hidden>이어서 하기<small> · 이 기기에 저장</small></button>
         </div>
-        <p class="save-note" id="saveNote">이 기기에 자동 저장 · 🐟 해양친구 31종 도감 · 🗺️ 정박 지도</p>
+        <p class="save-note" id="saveNote">이 기기에 자동 저장 · 🐟 해양친구 37종 도감 · 🗺️ 정박 지도</p>
         <details class="title-guide" id="titleGuide">
           <summary>조작 방법 보기</summary>
           <ol class="guide" id="guideList"></ol>
@@ -474,10 +474,11 @@
             <button class="cf-chip" data-region="okinawa" type="button" role="tab" aria-selected="false">🌺 오키나와 <small>0/7종</small></button>
             <button class="cf-chip" data-region="taiwan" type="button" role="tab" aria-selected="false">🌏 타이완 <small>0/6종</small></button>
             <button class="cf-chip" data-region="southchinasea" type="button" role="tab" aria-selected="false">🇻🇳 남중국해 <small>0/6종</small></button>
+            <button class="cf-chip" data-region="indian" type="button" role="tab" aria-selected="false">🌊 인도양 <small>0/6종</small></button>
           </div>
           <div class="codex-grid" id="codexGrid"></div>
           <div class="special-wrap">
-            <div class="special-head">✨ 특별한 조우 <span id="specialCount">(0/3)</span></div>
+            <div class="special-head">✨ 특별한 조우 <span id="specialCount">(0/6)</span></div>
             <div class="special-grid" id="specialGrid"></div>
           </div>
           <p class="modal-foot">낚시·수영·교감으로 만난 친구는 이 기기에 자동 저장됩니다.</p>
@@ -492,11 +493,18 @@
             <button class="rs-btn emerald" data-region="okinawa" type="button" aria-pressed="false">🌺 2구간 오키나와</button>
             <button class="rs-btn sapphire" data-region="taiwan" type="button" aria-pressed="false">🌏 3구간 타이완</button>
             <button class="rs-btn southsea" data-region="southchinasea" type="button" aria-pressed="false">🇻🇳 4구간 남중국해</button>
+            <button class="rs-btn ocean" data-region="indian" type="button" aria-pressed="false">🌊 5구간 인도양</button>
+            <span class="rs-btn soon" aria-disabled="true">🇿🇦 6 남아프리카<em>예정</em></span>
+            <span class="rs-btn soon" aria-disabled="true">🌊 7 남대서양<em>예정</em></span>
+            <span class="rs-btn soon" aria-disabled="true">🏝️ 8 카리브해<em>예정</em></span>
+            <span class="rs-btn soon" aria-disabled="true">🐢 9 동태평양<em>예정</em></span>
+            <span class="rs-btn soon" aria-disabled="true">🌺 10 남태평양<em>예정</em></span>
+            <span class="rs-btn soon" aria-disabled="true">🏠 11 귀항<em>예정</em></span>
           </div>
           <div class="map-wrap" id="mapSvg"></div>
           <div class="map-stats" id="mapStats"></div>
           <div class="stamp-list" id="stampList"></div>
-          <div class="milkrun-title">🌏 세계일주 Milk Run · 7구간 예고</div>
+          <div class="milkrun-title">🌏 세계일주 Milk Run · 11구간 항로</div>
           <div class="milkrun" id="milkRun"></div>
         </div>
       </div>
@@ -507,7 +515,7 @@
 
 <script src="vendor/three.min.js?v=20261229-2"></script>
 <script src="vendor/GLTFLoader.js?v=20261229-2"></script>
-<script src="world.js?v=20270101-6"></script>
-<script src="app.js?v=20270101-6"></script>
+<script src="world.js?v=20270101-7"></script>
+<script src="app.js?v=20270101-7"></script>
 </body>
 </html>
