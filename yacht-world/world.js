@@ -39,9 +39,21 @@
     { x: 20120, z: 760, r: 4.2 }, { x: 19880, z: 330, r: 3.6 }, { x: 19230, z: 800, r: 4.0 }, { x: 18840, z: 960, r: 4.4 },
     { x: 19020, z: 1350, r: 4.0 }, { x: 18240, z: 1120, r: 4.2 }, { x: 20010, z: 560, r: 3.4 }, { x: 18790, z: 1480, r: 3.6 },
   ];
-  const REGION_PORTS = { jeju: PORTS, okinawa: OKINAWA_PORTS };
-  const REGION_REEFS = { jeju: REEFS, okinawa: OKINAWA_REEFS };
-  const REGION_BOUND = { jeju: { x: 372, z: -386, r: 1150 }, okinawa: { x: 19520, z: 770, r: 1150 } };
+  /* ---- 3구간 · 타이완 해협 (stage 3) — real lat/lon (화롄항 → 지룽항 → 타이베이 단수이), its own far sea
+     (x ≈ 38100–40500) so Jeju and Okinawa never share water with Taiwan. ---- */
+  const TAIWAN_PORTS = [
+    { id: 'hualien', name: '화롄항', x: 40200, z: 640, R: 112, H: 12, dockR: 168, lat: 23.9872, lon: 121.6015 },
+    { id: 'keelung', name: '지룽항', x: 39360, z: 300, R: 104, H: 9, dockR: 166, lat: 25.1276, lon: 121.7392 },
+    { id: 'taipei', name: '타이베이(단수이)', x: 38380, z: 860, R: 108, H: 8, dockR: 168, lat: 25.1695, lon: 121.4408 },
+  ];
+  const TAIWAN_REEFS = [
+    { x: 40360, z: 700, r: 4.2 }, { x: 40460, z: 520, r: 3.6 }, { x: 40040, z: 900, r: 4.0 }, { x: 39850, z: 560, r: 4.4 },
+    { x: 39500, z: 180, r: 4.2 }, { x: 39180, z: 160, r: 3.6 }, { x: 39560, z: 440, r: 4.0 },
+    { x: 38200, z: 960, r: 4.4 }, { x: 38560, z: 990, r: 3.8 }, { x: 38240, z: 640, r: 4.0 },
+  ];
+  const REGION_PORTS = { jeju: PORTS, okinawa: OKINAWA_PORTS, taiwan: TAIWAN_PORTS };
+  const REGION_REEFS = { jeju: REEFS, okinawa: OKINAWA_REEFS, taiwan: TAIWAN_REEFS };
+  const REGION_BOUND = { jeju: { x: 372, z: -386, r: 1150 }, okinawa: { x: 19520, z: 770, r: 1150 }, taiwan: { x: 39300, z: 700, r: 1300 } };
   const WAVES = [
     [0.96, 0.28, 0.055, 62],
     [0.70, 0.71, 0.060, 38],
@@ -124,6 +136,30 @@
     },
   };
   for (const k of Object.keys(OKI_OVERRIDE)) { PAL[k + 'Oki'] = Object.assign({}, PAL[k], OKI_OVERRIDE[k]); }
+  /* ---- 타이완 해협(3구간): 짙은 청록·사파이어 바다 + 황금빛 등대 노을/맑은 낮 (제주 쪽빛·오키나와 에메랄드와 구분) ---- */
+  const TW_OVERRIDE = {
+    sunset: {
+      skyTop: '#1b356b', skyMid: '#7a5a8f', skyHorizon: '#ffc078', skyWarm: '#ff8a3c', skyBottom: '#e0a070',
+      oceanDeep: '#032b4d', oceanShallow: '#1c8a94', oceanFoam: '#ffe9c8', oceanGlow: '#79ffe4', fogColor: '#f0c090',
+      sunColor: '#ffe0a0', dirColor: '#ffb070', hemiSky: '#ffd4a8', hemiGround: '#0f4458',
+      uwFog: '#2f8f9c', uwDeep: '#1a6688', uwShallow: '#9be2d6', uwSun: '#ffe8c0',
+    },
+    dawn: {
+      skyTop: '#21417a', skyMid: '#6f6796', skyHorizon: '#ffd08c', skyWarm: '#ff9a4e', skyBottom: '#e5a874',
+      oceanDeep: '#063359', oceanShallow: '#22959f', oceanFoam: '#ffecd0', oceanGlow: '#7fffe6', fogColor: '#f2c898',
+      uwFog: '#3396a2', uwDeep: '#1c6d90', uwShallow: '#a0e8dc', uwSun: '#ffefd0',
+    },
+    night: {
+      oceanDeep: '#021b33', oceanShallow: '#0c6d86', oceanFoam: '#bfe8f2', oceanGlow: '#63ffe6', fogColor: '#071a33',
+      uwFog: '#0e3a58', uwDeep: '#092846', uwShallow: '#4698b2', uwSun: '#e2eeff',
+    },
+    day: {
+      skyTop: '#1452a6', skyMid: '#3f86cf', skyHorizon: '#c6e6f8', skyWarm: '#ffe4ba', skyBottom: '#aed8ea',
+      oceanDeep: '#043a68', oceanShallow: '#1f9eac', oceanFoam: '#ffffff', oceanGlow: '#7dffe6', fogColor: '#aee0ec',
+      uwFog: '#2596a6', uwDeep: '#116e9a', uwShallow: '#aaeadf', uwSun: '#fff4d8',
+    },
+  };
+  for (const k of Object.keys(TW_OVERRIDE)) { PAL[k + 'Tw'] = Object.assign({}, PAL[k], TW_OVERRIDE[k]); }
   const COLOR_KEYS = ['skyTop', 'skyMid', 'skyHorizon', 'skyWarm', 'skyBottom', 'cloudLit', 'cloudDark', 'sunColor', 'moonColor', 'fogColor', 'oceanDeep', 'oceanShallow', 'oceanFoam', 'oceanGlow', 'hemiSky', 'hemiGround', 'dirColor', 'uwFog', 'uwDeep', 'uwShallow', 'uwSun'];
   const NUM_KEYS = ['cloudAmt', 'sunGlow', 'sunSize', 'sunAz', 'sunEl', 'moonAmt', 'moonAz', 'moonEl', 'stars', 'hemiInt', 'dirInt', 'horizonWarm', 'night', 'winGlow', 'beam', 'exposure', 'uwHemi', 'uwDir'];
 
@@ -152,7 +188,7 @@
 
   /* ---------------------------------------------------------------- asset cache-busting + CC0 GLB helpers */
   // Cache-busting query so phone Chrome always fetches the fresh build on a single refresh.
-  const ASSET_V = '20261230-2';
+  const ASSET_V = '20270101-3';
   const assetUrl = (p) => p + '?v=' + ASSET_V;
 
   // linear THREE.Color -> soft matte Ghibli pastel (slightly desaturated, lifted, warm-tinted)
@@ -320,6 +356,24 @@
           ['coral-grouper', 3, 13.0, -2.4, 0.16, 1.2, -1, 0.85, {}],
         ],
         bobber: [['yellow-tang', 2, 0.60], ['cowfish', 1, 0.55], ['mandarinfish', 1, 0.44]],
+      }),
+    },
+    /* ---- 3구간 · 타이완 해협: 사파이어·청록 바다, 대만흰살농어·황다랑어·은갈치·날치·자주복·부시리 ---- */
+    taiwan: {
+      label: '타이완 해협 · 화롄 · 지룽 · 단수이', climate: '아열대 해협 (쿠로시오 지류 · 타이완 해협)',
+      seasons: allSeasons({
+        title: '타이완 해협 — 황다랑어·부시리 떼, 대만흰살농어, 자주복, 날치, 은갈치',
+        species: ['황다랑어·부시리 무리', '대만흰살농어', '자주복', '날치', '은갈치', '자주복·거북복'],
+        wildlife: ['turtle', 'whale'],
+        schools: [
+          ['cardinalfish', 12, 12.5, -2.9, 0.15, 0.5, 1, 0.52, {}],
+          ['cardinalfish', 9, 19.5, -3.8, 0.11, 2.8, -1, 0.48, {}],
+          ['yellow-tang', 7, 15.0, -3.2, 0.13, 4.1, 1, 0.56, {}],
+          ['cowfish', 4, 9.5, -2.6, 0.12, 1.7, -1, 0.52, {}],
+          ['coral-grouper', 4, 13.5, -2.4, 0.16, 1.2, -1, 0.9, {}],
+          ['mandarinfish', 5, 7.8, -2.5, 0.19, 3.7, 1, 0.4, {}],
+        ],
+        bobber: [['cardinalfish', 3, 0.5], ['yellow-tang', 1, 0.56], ['cowfish', 1, 0.52]],
       }),
     },
     southeast_asia: {
@@ -1041,6 +1095,7 @@
     const rowboatSpots = [    // moored CC0 rowboats near Jeju / Seongsanpo / Okinawa piers: [x, z, rotY]
       [96, 41, -0.5], [87, 71, 0.8], [676, 149, -0.9],
       [20538, 512, -0.6], [20472, 700, 0.9], [19656, 532, 0.5], [18662, 1290, -0.5],
+      [40330, 618, -0.5], [39488, 286, 0.8], [38508, 842, -0.6],
     ];
     const windowMats = [];
     const beaconSprites = [];
@@ -1135,7 +1190,7 @@
       return { bodies, roofs, pts };
     }
 
-    function buildTrees(parent, seed, cx, cz, count, rx, rz, groundH, islandIdx, oki) {
+    function buildTrees(parent, seed, cx, cz, count, rx, rz, groundH, islandIdx, oki, tw) {
       let s = seed; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
       const geo = new T.IcosahedronGeometry(1, 1);
       const mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
@@ -1153,7 +1208,7 @@
         mesh.setColorAt(i, new T.Color(cols[Math.floor(rnd() * cols.length)]));
         const orangeHere = !oki && rnd() < 0.6;
         if (orangeHere) oranges.push(x + (rnd() - 0.5) * sc, y0 + sc * 1.1 + rnd() * sc * 0.4, z + sc * 0.5);
-        treeSlots.push({ x, y0, z, sc, island: islandIdx || 0, rot: rnd() * Math.PI * 2, pick: rnd(), pick2: rnd(), oki: !!oki });
+        treeSlots.push({ x, y0, z, sc, island: islandIdx || 0, rot: rnd() * Math.PI * 2, pick: rnd(), pick2: rnd(), oki: !!oki, tw: !!tw });
       }
       mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       parent.add(mesh);
@@ -1320,12 +1375,12 @@
       const hill1 = makeLand(54, 26, '#6aae5c', '#3d8660', 6.1); hill1.position.set(cx - 78, -2.2, cz - 42); g.add(hill1);
       const hill2 = makeLand(40, 18, '#69aa5c', '#3b8262', 8.3); hill2.position.set(cx + 96, -2.2, cz + 58); g.add(hill2);
       // breakwater curving west toward harbor mouth
-      buildRocks(g, 11, [[56, 56], [70, 40], [66, 24], [50, 12], [34, 6], [20, 3]], 80, 11, 2.8, 5.4, 0.3);
+      buildRocks(g, 11, [[cx + 56, cz + 56], [cx + 70, cz + 40], [cx + 66, cz + 24], [cx + 50, cz + 12], [cx + 34, cz + 6], [cx + 20, cz + 3]], 80, 11, 2.8, 5.4, 0.3);
       const pier = new T.Mesh(new T.BoxGeometry(24, 1.8, 8), new T.MeshStandardMaterial({ color: 0xd9d2c2, roughness: 0.9 }));
-      pier.position.set(30, 0.9, 46); pier.rotation.y = -0.4; g.add(pier);
-      makeLighthouse(48, 26, 20, 0xf6f2e9, g);
-      makeLighthouse(88, 60, 11, 0xe2503c, g);
-      buildVillage(g, 51, 4, 56, 40, 46, 36, gh);
+      pier.position.set(cx + 30, 0.9, cz + 46); pier.rotation.y = -0.4; g.add(pier);
+      makeLighthouse(cx + 48, cz + 26, 20, 0xf6f2e9, g);
+      makeLighthouse(cx + 88, cz + 60, 11, 0xe2503c, g);
+      buildVillage(g, 51, cx + 4, cz + 56, 40, 46, 36, gh);
       buildTrees(g, 61, cx + 4, cz + 4, 52, R * 0.78, R * 0.78, gh, 3, true);
       // white coral sand islet offshore
       const isletA = makeLand(34, 4.5, '#f0e8d0', '#8fc98a', 11.2); isletA.position.set(cx - 40, -1.4, cz + 168); g.add(isletA);
@@ -1365,6 +1420,78 @@
       const coralCay = makeLand(30, 3.6, '#f2ead4', '#8ed0a0', 13.6); coralCay.position.set(cx3 - 96, -1.4, cz3 + 120); g3.add(coralCay);
     }
 
+    /* ---------- TAIWAN (3구간) — deep teal/sapphire strait islands in their own far sea ---------- */
+    const twGroup = new T.Group();
+    twGroup.visible = false;
+    scene.add(twGroup);
+    {
+      // HUALIEN — eastern coast harbour under a towering Pacific cliff, big white-red lighthouse
+      const P = TAIWAN_PORTS[0]; const cx = P.x, cz = P.z, R = P.R, H = P.H;
+      const g = new T.Group(); twGroup.add(g);
+      const land = makeLand(R, H, '#5f9f6a', '#2f7a63', 7.1); land.position.set(cx, -1.8, cz); g.add(land);
+      const beach = new T.Mesh(new T.CylinderGeometry(R * 1.04, R * 1.08, 1.8, 44, 1, true), new T.MeshStandardMaterial({ color: '#f0e2be', roughness: 1, side: T.DoubleSide }));
+      beach.position.set(cx, -0.8, cz); g.add(beach);
+      const gh = landHeightFn(cx, cz, R, H); islandH.push(gh);
+      // Pacific cliff wall rising behind the harbour
+      const cliffA = makeLand(92, 82, '#7d8a70', '#4a7f6e', 5.3, true); cliffA.position.set(cx - 88, -3.0, cz - 62); g.add(cliffA);
+      const cliffB = makeLand(66, 52, '#77866c', '#456f66', 8.8, true); cliffB.position.set(cx + 66, -2.6, cz - 80); g.add(cliffB);
+      buildRocks(g, 13, [[cx + 58, cz + 58], [cx + 72, cz + 42], [cx + 68, cz + 26], [cx + 52, cz + 13], [cx + 36, cz + 7], [cx + 22, cz + 4]], 86, 11, 3.0, 5.8, 0.3);
+      const pier = new T.Mesh(new T.BoxGeometry(24, 1.8, 8), new T.MeshStandardMaterial({ color: 0xd6cdb8, roughness: 0.9 }));
+      pier.position.set(cx + 30, 0.9, cz + 46); pier.rotation.y = -0.4; g.add(pier);
+      makeLighthouse(cx + 50, cz + 28, 22, 0xf6f2e9, g);
+      makeLighthouse(cx + 90, cz + 62, 11, 0xe2503c, g);
+      buildVillage(g, 71, cx + 5, cz + 56, 36, 44, 34, gh);
+      buildTrees(g, 81, cx + 2, cz + 4, 58, R * 0.78, R * 0.78, gh, 6, true, true);
+      const isletT1 = makeLand(32, 5, '#efe4c4', '#5e9f74', 12.2); isletT1.position.set(cx - 46, -1.4, cz + 168); g.add(isletT1);
+
+      // KEELUNG — northern harbour, crowded hillside houses, twin lighthouses (golden night-market glow)
+      const P2 = TAIWAN_PORTS[1]; const cx2 = P2.x, cz2 = P2.z, R2 = P2.R, H2 = P2.H;
+      const g2 = new T.Group(); twGroup.add(g2);
+      const land2 = makeLand(R2, H2, '#61a068', '#307c62', 8.4); land2.position.set(cx2, -1.8, cz2); g2.add(land2);
+      const beach2 = new T.Mesh(new T.CylinderGeometry(R2 * 1.05, R2 * 1.10, 1.8, 44, 1, true), new T.MeshStandardMaterial({ color: '#f2e6c6', roughness: 1, side: T.DoubleSide }));
+      beach2.position.set(cx2, -0.8, cz2); g2.add(beach2);
+      const gh2 = landHeightFn(cx2, cz2, R2, H2); islandH.push(gh2);
+      const hill1 = makeLand(52, 30, '#659f6c', '#377c66', 6.1); hill1.position.set(cx2 - 70, -2.2, cz2 - 40); g2.add(hill1);
+      const hill2 = makeLand(42, 22, '#68a46e', '#367c68', 9.3); hill2.position.set(cx2 + 84, -2.2, cz2 + 52); g2.add(hill2);
+      buildRocks(g2, 11, [[cx2 + 54, cz2 + 54], [cx2 + 68, cz2 + 38], [cx2 + 64, cz2 + 22], [cx2 + 48, cz2 + 11], [cx2 + 32, cz2 + 6], [cx2 + 19, cz2 + 3]], 78, 11, 2.8, 5.4, 0.3);
+      const pier2 = new T.Mesh(new T.BoxGeometry(22, 1.8, 7), new T.MeshStandardMaterial({ color: 0xd6cdb8, roughness: 0.9 }));
+      pier2.position.set(cx2 + 28, 0.9, cz2 + 44); pier2.rotation.y = -0.35; g2.add(pier2);
+      makeLighthouse(cx2 + 46, cz2 + 26, 19, 0xf6f2e9, g2);
+      makeLighthouse(cx2 + 86, cz2 + 58, 10, 0xe2503c, g2);
+      buildVillage(g2, 73, cx2 + 4, cz2 + 54, 46, 46, 36, gh2);
+      buildTrees(g2, 83, cx2 + 4, cz2 + 4, 50, R2 * 0.78, R2 * 0.78, gh2, 7, true, true);
+
+      // TAIPEI / TANSHUI — river-mouth sunset harbour, prominent red lighthouse, distant Taipei 101 silhouette
+      const P3 = TAIWAN_PORTS[2]; const cx3 = P3.x, cz3 = P3.z, R3 = P3.R, H3 = P3.H;
+      const g3 = new T.Group(); twGroup.add(g3);
+      const land3 = makeLand(R3, H3, '#629e66', '#337a62', 9.6); land3.position.set(cx3, -1.8, cz3); g3.add(land3);
+      const beach3 = new T.Mesh(new T.CylinderGeometry(R3 * 1.05, R3 * 1.09, 1.8, 44, 1, true), new T.MeshStandardMaterial({ color: '#f4e4bc', roughness: 1, side: T.DoubleSide }));
+      beach3.position.set(cx3, -0.8, cz3); g3.add(beach3);
+      const gh3 = landHeightFn(cx3, cz3, R3, H3); islandH.push(gh3);
+      const hill3 = makeLand(58, 28, '#679f6a', '#397c66', 7.7); hill3.position.set(cx3 - 72, -2.3, cz3 - 48); g3.add(hill3);
+      const hill4 = makeLand(44, 20, '#69a46c', '#387c68', 10.5); hill4.position.set(cx3 + 80, -2.2, cz3 + 46); g3.add(hill4);
+      buildRocks(g3, 31, [[cx3 + 52, cz3 + 52], [cx3 + 66, cz3 + 38], [cx3 + 60, cz3 + 22], [cx3 + 46, cz3 + 12], [cx3 + 32, cz3 + 6], [cx3 + 20, cz3 + 3]], 74, 11, 2.8, 5.4, 0.3);
+      const pier3 = new T.Mesh(new T.BoxGeometry(24, 1.8, 8), new T.MeshStandardMaterial({ color: 0xd6cdb8, roughness: 0.9 }));
+      pier3.position.set(cx3 + 30, 0.9, cz3 + 46); pier3.rotation.y = -0.4; g3.add(pier3);
+      makeLighthouse(cx3 + 48, cz3 + 26, 24, 0xe2503c, g3);
+      makeLighthouse(cx3 + 88, cz3 + 60, 12, 0xf6f2e9, g3);
+      buildVillage(g3, 75, cx3 + 4, cz3 + 56, 38, 44, 34, gh3);
+      buildTrees(g3, 85, cx3 + 2, cz3 + 4, 56, R3 * 0.78, R3 * 0.78, gh3, 8, true, true);
+      // Taipei 101 far silhouette (hazy stacked-tower shape across the river mouth)
+      {
+        const t101 = new T.Group();
+        const haze = new T.MeshStandardMaterial({ color: '#7fa8b0', roughness: 0.95 });
+        const baseT = new T.Mesh(new T.CylinderGeometry(9, 13, 22, 8), haze); baseT.position.y = 11; t101.add(baseT);
+        for (let k = 0; k < 6; k++) {
+          const seg = new T.Mesh(new T.CylinderGeometry(7.4 - k * 0.28, 9.2 - k * 0.34, 16, 8), k % 2 ? new T.MeshStandardMaterial({ color: '#8fbcc2', roughness: 0.9 }) : haze);
+          seg.position.y = 30 + k * 16.5; t101.add(seg);
+        }
+        const spire = new T.Mesh(new T.CylinderGeometry(0.5, 2.2, 34, 8), haze); spire.position.y = 134; t101.add(spire);
+        t101.position.set(cx3 - 78, -3.0, cz3 - 250); t101.scale.setScalar(1.15); g3.add(t101);
+      }
+      const isletT2 = makeLand(28, 4, '#f0e4c4', '#5e9c72', 13.1); isletT2.position.set(cx3 + 112, -1.4, cz3 + 118); g3.add(isletT2);
+    }
+
     /* ---------- reef rocks (hazards, visible) ---------- */
     function buildReefRocks(list, parent) {
       const g = new T.Group(); parent.add(g);
@@ -1387,6 +1514,7 @@
     }
     buildReefRocks(REEFS, islandGroup);
     buildReefRocks(OKINAWA_REEFS, okiGroup);
+    buildReefRocks(TAIWAN_REEFS, twGroup);
 
     /* ---------- buoys ---------- */
     const buoys = [];
@@ -1395,6 +1523,7 @@
         [70, 82, 0xd94a36], [38, -38, 0x3d9a6a], [668, 236, 0xd94a36], [660, 96, 0x3d9a6a],
         [452, -752, 0xd94a36], [320, -770, 0x3d9a6a],
         [20250, 660, 0xd94a36], [19940, 470, 0x3d9a6a], [19040, 860, 0xd94a36], [18780, 1090, 0x3d9a6a],
+        [40324, 610, 0xd94a36], [39480, 282, 0x3d9a6a], [38504, 836, 0xd94a36], [40000, 520, 0x3d9a6a],
       ];
       defs.forEach(([x, z, col]) => {
         const g = new T.Group();
@@ -2405,25 +2534,49 @@
       return clamp(b, 0, 1);
     }
 
+    // Bug A lane picker: the leap spot + both take-off / splash-down points must all lie in open water.
+    // Anchor side is preferred (bearing 36°, 21–23.5 m), otherwise fan out around the yacht until a clear lane is found.
+    function pickBreachLane(gentle) {
+      const F = _bF.set(0, 0, -1).applyQuaternion(boatQuat); F.y = 0; if (F.lengthSq() < 1e-4) F.set(0, 0, -1); F.normalize();
+      const R = _bR.set(1, 0, 0).applyQuaternion(boatQuat); R.y = 0; if (R.lengthSq() < 1e-4) R.set(1, 0, 0); R.normalize();
+      const travel = gentle ? 10.6 : 12.4;
+      _bEye.set(0.78, DECK_Y + 1.45, 3.35).applyQuaternion(boatQuat).add(boatPos);
+      const baseBearing = 36 * DEG, baseDist = gentle ? 23.5 : 21.0, BRM = 34;
+      const candB = [0]; for (let k = 1; k <= 11; k++) { candB.push(k * (Math.PI / 12) * -1); candB.push(k * (Math.PI / 12)); }
+      const candD = [baseDist, baseDist + 6, baseDist + 14, baseDist + 26, baseDist + 42, baseDist + 64];
+      let ox = F.x * Math.cos(baseBearing) * baseDist + R.x * Math.sin(baseBearing) * baseDist;
+      let oz = F.z * Math.cos(baseBearing) * baseDist + R.z * Math.sin(baseBearing) * baseDist;
+      let found = false;
+      for (const dd of candD) {
+        for (const db of candB) {
+          const b = baseBearing + db;
+          const cx0 = F.x * Math.cos(b) * dd + R.x * Math.sin(b) * dd;
+          const cz0 = F.z * Math.cos(b) * dd + R.z * Math.sin(b) * dd;
+          const sx0 = boatPos.x + cx0, sz0 = boatPos.z + cz0;
+          const vx0 = sx0 - _bEye.x, vz0 = sz0 - _bEye.z, vl0 = Math.hypot(vx0, vz0) || 1;
+          const dx0 = -vz0 / vl0, dz0 = vx0 / vl0;
+          if (isOpenWater(sx0, sz0, BRM) && isOpenWater(sx0 - dx0 * travel * 0.5, sz0 - dz0 * travel * 0.5, BRM) && isOpenWater(sx0 + dx0 * travel * 0.5, sz0 + dz0 * travel * 0.5, BRM)) {
+            ox = cx0; oz = cz0; found = true; break;
+          }
+        }
+        if (found) break;
+      }
+      const vx = boatPos.x + ox - _bEye.x, vz = boatPos.z + oz - _bEye.z, vl = Math.hypot(vx, vz) || 1;
+      return { ox, oz, dirX: -vz / vl, dirZ: vx / vl };
+    }
+
     function startBreach(opts) {
       opts = opts || {};
       if (BREACH.active) return false;
       const gentle = !!opts.gentle;
-      const F = _bF.set(0, 0, -1).applyQuaternion(boatQuat); F.y = 0; if (F.lengthSq() < 1e-4) F.set(0, 0, -1); F.normalize();
-      const R = _bR.set(1, 0, 0).applyQuaternion(boatQuat); R.y = 0; if (R.lengthSq() < 1e-4) R.set(1, 0, 0); R.normalize();
-      const bearing = 36 * DEG, dist = gentle ? 23.5 : 21.0;
-      const ox = F.x * Math.cos(bearing) * dist + R.x * Math.sin(bearing) * dist;
-      const oz = F.z * Math.cos(bearing) * dist + R.z * Math.sin(bearing) * dist;
-      BREACH.localX = ox; BREACH.localZ = oz;
-      BREACH.spotX = boatPos.x + ox; BREACH.spotZ = boatPos.z + oz;
-      // frame the leap side-on: the whale crosses the line of sight (camera-right)
-      _bEye.set(0.78, DECK_Y + 1.45, 3.35).applyQuaternion(boatQuat).add(boatPos);
-      const vx = BREACH.spotX - _bEye.x, vz = BREACH.spotZ - _bEye.z;
-      const vl = Math.hypot(vx, vz) || 1;
-      BREACH.dirX = -vz / vl; BREACH.dirZ = vx / vl;
+      const peak = gentle ? 5.8 : 9.8, travel = gentle ? 10.6 : 12.4;
+      const lane = pickBreachLane(gentle);
+      BREACH.localX = lane.ox; BREACH.localZ = lane.oz;
+      BREACH.spotX = boatPos.x + lane.ox; BREACH.spotZ = boatPos.z + lane.oz;
+      BREACH.dirX = lane.dirX; BREACH.dirZ = lane.dirZ;
       BREACH.gentle = gentle;
-      BREACH.peak = gentle ? 5.8 : 9.8;
-      BREACH.travel = gentle ? 10.6 : 12.4;
+      BREACH.peak = peak;
+      BREACH.travel = travel;
       BREACH.focusH = gentle ? 3.1 : 5.2;
       BREACH.t = 0; BREACH.active = true; BREACH.state = 'buildup';
       BREACH.accSpray = 0; BREACH.splashDone = false;
@@ -2534,7 +2687,12 @@
       const t = BREACH.t;
       if (t >= BREACH.dur) { endBreach(); return; }
 
-      // the breach spot drifts with the yacht so the framing stays rock solid
+      // the breach spot drifts with the yacht so the framing stays rock solid — and is re-validated every frame so
+      // a drifting or turning yacht can never carry the leap onto an island (Bug A)
+      {
+        const lane = pickBreachLane(BREACH.gentle);
+        if (Math.abs(lane.ox - BREACH.localX) > 0.01 || Math.abs(lane.oz - BREACH.localZ) > 0.01) { BREACH.localX = lane.ox; BREACH.localZ = lane.oz; BREACH.dirX = lane.dirX; BREACH.dirZ = lane.dirZ; }
+      }
       BREACH.spotX = boatPos.x + BREACH.localX; BREACH.spotZ = boatPos.z + BREACH.localZ;
       const spotX = BREACH.spotX, spotZ = BREACH.spotZ, dx = BREACH.dirX, dz = BREACH.dirZ;
       const travel = BREACH.travel, peak = BREACH.peak;
@@ -3846,7 +4004,8 @@
           for (let i = 0; i < n; i++) {
             const fg = sc2.fish[i], u = fg.userData;
             const a = a0 * u.spJ + u.angOff;
-            const x = Math.cos(a) * u.R, z = Math.sin(a) * u.R * 0.84;
+            let x = Math.cos(a) * u.R, z = Math.sin(a) * u.R * 0.84;
+            { const sl = reefLocalSafe(x, z, CRE_MARGIN.fish); x = sl[0]; z = sl[1]; }
             const yy = sc2.y0 + u.yOff + Math.sin(time * u.wobF + u.wob) * 0.45;
             fg.position.set(x, yy, z);
             const vx = -Math.sin(a) * sc2.dir, vz = Math.cos(a) * 0.84 * sc2.dir;
@@ -3871,7 +4030,8 @@
             for (let i = 0; i < inst.length; i++) {
               const u = inst[i];
               const a = a0 * u.spJ + u.angOff;
-              const x = Math.cos(a) * u.R, z = Math.sin(a) * u.R * 0.84;
+              let x = Math.cos(a) * u.R, z = Math.sin(a) * u.R * 0.84;
+              { const sl = reefLocalSafe(x, z, CRE_MARGIN.fish); x = sl[0]; z = sl[1]; }
               const yy = gs.y0 + u.yOff + Math.sin(time * u.wobF + u.wob) * 0.45;
               const vx = -Math.sin(a) * gs.dir, vz = Math.cos(a) * 0.84 * gs.dir;
               // head-first along the orbit tangent (local -Z is the nose), plus gentle side-to-side sway
@@ -3991,12 +4151,14 @@
       GLB.treeMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, emissive: new T.Color('#3f5c4c'), emissiveIntensity: 0.15 });
       const buckets = {};       // jeju tree slots (islandGroup)
       const okiBuckets = {};    // okinawa tree slots (okiGroup) — palms only, dense tropical groves
+      const twBuckets = {};     // taiwan tree slots (twGroup) — palms only
       for (const s of treeSlots) {
         let key;
-        if (s.oki) {
+        if (s.oki || s.tw) {
           key = s.pick < 0.52 ? 'palm-curved' : 'palm-tall';
           if (!GLB.treeGeos[key]) key = 'palm-tall' in GLB.treeGeos ? 'palm-tall' : (GLB.treeGeos['palm-curved'] ? 'palm-curved' : avail[0]);
-          (okiBuckets[key] || (okiBuckets[key] = [])).push(s);
+          const bk = s.tw ? twBuckets : okiBuckets;
+          (bk[key] || (bk[key] = [])).push(s);
           continue;
         }
         if (s.y0 < 4.2) key = s.pick < 0.52 ? 'palm-curved' : 'palm-tall';
@@ -4024,6 +4186,7 @@
       }
       placeTreeBuckets(buckets, islandGroup, false);
       placeTreeBuckets(okiBuckets, okiGroup, true);
+      placeTreeBuckets(twBuckets, twGroup, true);
       treeProc.forEach((o) => { o.mesh.visible = false; if (o.oranges) o.oranges.visible = false; });
       GLB.treeReady = true; GLB.treeCount = totalTrees;
     });
@@ -4056,6 +4219,23 @@
         if (reg === 'jeju' && key === 'turbot') {
           // 광어: 모래 바닥에 녹아드는 부드러운 모래빛 갈색
           return glbPastel(mat.color, { desat: 0.22, lift: 0.20, mix: '#e8d3a8', mixAmt: 0.34, minL: 0.40 });
+        }
+        if (reg === 'taiwan' && key === 'cardinalfish') {
+          // 황다랑어·부시리 떼: 푸른 등에 금빛 옆줄기가 번뜩이는 은청색
+          const c = glbPastel(mat.color, { desat: 0.50, lift: 0.20, mix: '#c8dcea', mixAmt: 0.58, minL: 0.36, maxL: 0.80 });
+          return c.lerp(new T.Color('#f2c65a'), 0.30);
+        }
+        if (reg === 'taiwan' && key === 'yellow-tang') {
+          // 황금빛 지느러미: 짙은 금황색
+          return glbPastel(mat.color, { desat: -0.04, lift: 0.14, mix: '#ffc94a', mixAmt: 0.34, minL: 0.46 });
+        }
+        if (reg === 'taiwan' && key === 'coral-grouper') {
+          // 붉바리·대만흰살농어: 진한 산호빛 주홍
+          return glbPastel(mat.color, { desat: -0.02, lift: 0.14, mix: '#ffb59a', mixAmt: 0.22, minL: 0.4 });
+        }
+        if (reg === 'taiwan' && key === 'cowfish') {
+          // 자주복: 푸른 자줏빛 바탕에 밝은 점
+          return glbPastel(mat.color, { desat: 0.06, lift: 0.16, mix: '#5a86b8', mixAmt: 0.34, minL: 0.38 });
         }
         if (reg === 'okinawa' && key === 'cardinalfish') {
           // 오키나와 노랑·주황 줄무늬 열대어 떼: 밝고 따뜻한 주황빛
@@ -4158,6 +4338,70 @@
     };
     let wsWasSwim = false;
     let wsFoamAcc = 0;
+
+    /* ================================================================ OPEN-WATER GUARD (v20270101-3 · Bug A)
+       Every marine creature must stay in the sea — never on an island disc or reef. Island discs are the
+       active region PORTS (x, z, R); margin = creature half-length + safety (whale 6.4 m + 30 m ≥ 36 m,
+       small creatures ≥ 14 m). Boat-relative formations rotate around the yacht to the nearest open angle;
+       reef-local swimmers (fish schools, turtle, jellies, diving whale shark) are projected out radially. */
+    const CRE_MARGIN = { whale: 40, whaleShark: 16, dolphin: 14, seal: 14, shark: 10, coast: 12, turtle: 14, jelly: 12, fish: 8 };
+    function regionIslands() { return REGION_PORTS[resolveRegion()] || PORTS; }
+    function regionReefs() { return REGION_REEFS[resolveRegion()] || REEFS; }
+    function waterBlockPen(x, z, margin) {
+      let worst = -1e9;
+      for (const p of regionIslands()) { const pen = (p.R + margin) - Math.hypot(x - p.x, z - p.z); if (pen > worst) worst = pen; }
+      const rm = Math.min(margin, 9);
+      for (const rf of regionReefs()) { const pen = (rf.r + rm) - Math.hypot(x - rf.x, z - rf.z); if (pen > worst) worst = pen; }
+      return worst;
+    }
+    function isOpenWater(x, z, margin) { return waterBlockPen(x, z, margin) <= 0; }
+    function safeOceanPoint(x, z, margin) {
+      const EP = 0.03;
+      for (let it = 0; it < 14; it++) {
+        let moved = false;
+        for (const p of regionIslands()) {
+          const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), min = p.R + margin + EP;
+          if (d < min) { const nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0; x = p.x + nx * min; z = p.z + nz * min; moved = true; }
+        }
+        const rm = Math.min(margin, 9);
+        for (const rf of regionReefs()) {
+          const dx = x - rf.x, dz = z - rf.z, d = Math.hypot(dx, dz), min = rf.r + rm + EP;
+          if (d < min) { const nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0; x = rf.x + nx * min; z = rf.z + nz * min; moved = true; }
+        }
+        if (!moved) break;
+      }
+      return { x, z };
+    }
+    // Boat-relative offset (ox, oz): blocked → rotate around the boat at the same radius to the nearest open angle.
+    function openWaterOffset(cx, cz, ox, oz, margin) {
+      if (isOpenWater(cx + ox, cz + oz, margin)) return [ox, oz];
+      const r = Math.hypot(ox, oz) || 1, a0 = Math.atan2(oz, ox);
+      for (let step = 1; step <= 12; step++) {
+        for (const s of [1, -1]) {
+          const a = a0 + s * step * (Math.PI / 12);
+          if (isOpenWater(cx + Math.cos(a) * r, cz + Math.sin(a) * r, margin)) return [Math.cos(a) * r, Math.sin(a) * r];
+        }
+      }
+      for (let rr = r + 8; rr <= r + 160; rr += 8) {
+        for (let k = 0; k < 24; k++) {
+          const a = a0 + k * (Math.PI / 12);
+          if (isOpenWater(cx + Math.cos(a) * rr, cz + Math.sin(a) * rr, margin)) return [Math.cos(a) * rr, Math.sin(a) * rr];
+        }
+      }
+      const sp = safeOceanPoint(cx + ox, cz + oz, margin);
+      return [sp.x - cx, sp.z - cz];
+    }
+    // Reef-local (reefGroup child) point kept in open water: world point is projected out of island discs, then mapped back.
+    function reefLocalSafe(x, z, margin) {
+      const rpx = reefGroup.position.x, rpz = reefGroup.position.z, ry = reefGroup.rotation.y;
+      const cr = Math.cos(ry), sr = Math.sin(ry);
+      const wx = rpx + x * cr + z * sr, wz = rpz - x * sr + z * cr;
+      if (isOpenWater(wx, wz, margin)) return [x, z];
+      const sp = safeOceanPoint(wx, wz, margin);
+      const dx = sp.x - rpx, dz = sp.z - rpz;
+      return [dx * cr - dz * sr, dx * sr + dz * cr];
+    }
+    function oceanMarginFor(name) { return CRE_MARGIN[name] || 14; }
     /* ---------- 오키나와 고래상어: 수영 해저 S자 유영 + 수면 조우 나란히 유영 ---------- */
     function updateWhaleShark(dt, time, st, bpos) {
       const oki = resolveRegion() === 'okinawa';
@@ -4176,9 +4420,17 @@
         const dlat = 6.6 * 0.165 * Math.cos(tau * 0.165 - 0.62);
         const fwd = 13.2 + 1.0 * Math.sin(tau * 0.13 + 0.5);
         const dfwd = 1.0 * 0.13 * Math.cos(tau * 0.13 + 0.5);
-        const x = bpos.x + R.x * lat + F.x * fwd;
-        const z = bpos.z + R.z * lat + F.z * fwd;
-        const vx = R.x * dlat + F.x * dfwd, vz = R.z * dlat + F.z * dfwd;
+        // Bug A: keep the whole glide path in open water — if the sea-side lane is blocked by an island, rotate the offset around the yacht
+        let ox = R.x * lat + F.x * fwd, oz = R.z * lat + F.z * fwd;
+        let vx = R.x * dlat + F.x * dfwd, vz = R.z * dlat + F.z * dfwd;
+        if (!isOpenWater(bpos.x + ox, bpos.z + oz, CRE_MARGIN.whaleShark)) {
+          const off = openWaterOffset(bpos.x, bpos.z, ox, oz, CRE_MARGIN.whaleShark);
+          const da = Math.atan2(off[1], off[0]) - Math.atan2(oz, ox);
+          ox = off[0]; oz = off[1];
+          const ca = Math.cos(da), sa = Math.sin(da);
+          const nvx = vx * ca - vz * sa; vz = vx * sa + vz * ca; vx = nvx;
+        }
+        const x = bpos.x + ox, z = bpos.z + oz;
         const yaw = Math.atan2(-vx, -vz) + 0.10 * Math.sin(tau * 0.42);
         // 등·등지느러미·꼬리지느러미가 수면 위로 드러나 갑판에서도 선명하게 보인다
         const y = waveY(x, z, time) + 0.72 + Math.sin(time * 0.9) * 0.07;
@@ -4208,8 +4460,9 @@
         const vlx = (drdth * Math.sin(th) + rr * Math.cos(th)) * 0.104;
         const vlz = (-drdth * Math.cos(th) + rr * Math.sin(th)) * 0.104;
         const ry = reefGroup.rotation.y;
-        const wx = reefGroup.position.x + lx * Math.cos(ry) + lz * Math.sin(ry);
-        const wz = reefGroup.position.z - lx * Math.sin(ry) + lz * Math.cos(ry);
+        let wx = reefGroup.position.x + lx * Math.cos(ry) + lz * Math.sin(ry);
+        let wz = reefGroup.position.z - lx * Math.sin(ry) + lz * Math.cos(ry);
+        if (!isOpenWater(wx, wz, CRE_MARGIN.whaleShark)) { const spw = safeOceanPoint(wx, wz, CRE_MARGIN.whaleShark); wx = spw.x; wz = spw.z; }
         const wvx = vlx * Math.cos(ry) + vlz * Math.sin(ry);
         const wvz = -vlx * Math.sin(ry) + vlz * Math.cos(ry);
         const y = -2.35 + 0.30 * Math.sin(th * 2.2 + 0.9);
@@ -4254,8 +4507,9 @@
             // Forward parabolic leap: surge ahead through the arc, nose-up on exit, level at peak, nose-down on entry
             const surge = (jumpP - 0.5) * 9.5;
             const fwdJ = fwdOff + surge;
-            const x = bpos.x + R.x * lat + F.x * fwdJ;
-            const z = bpos.z + R.z * lat + F.z * fwdJ;
+            const dj = openWaterOffset(bpos.x, bpos.z, R.x * lat + F.x * fwdJ, R.z * lat + F.z * fwdJ, CRE_MARGIN.dolphin);
+            const x = bpos.x + dj[0];
+            const z = bpos.z + dj[1];
             const y0 = waveY(x, z, time);
             const arc = Math.sin(jumpP * Math.PI);
             const y = y0 - 0.75 + arc * 3.1;
@@ -4276,8 +4530,9 @@
               }
             }
           } else {
-            const x = bpos.x + R.x * lat + F.x * fwdOff;
-            const z = bpos.z + R.z * lat + F.z * fwdOff;
+            const dj = openWaterOffset(bpos.x, bpos.z, R.x * lat + F.x * fwdOff, R.z * lat + F.z * fwdOff, CRE_MARGIN.dolphin);
+            const x = bpos.x + dj[0];
+            const z = bpos.z + dj[1];
             d.g.visible = true;
             d.g.position.set(x, -1.4, z);
             d.g.rotation.order = 'YXZ';
@@ -4304,8 +4559,9 @@
             lat = Math.cos(ang) * s.r;
             fwdOff = Math.sin(ang) * s.r - 2;
           }
-          const x = bpos.x + R.x * lat + F.x * fwdOff;
-          const z = bpos.z + R.z * lat + F.z * fwdOff;
+          const sj = openWaterOffset(bpos.x, bpos.z, R.x * lat + F.x * fwdOff, R.z * lat + F.z * fwdOff, CRE_MARGIN.seal);
+          const x = bpos.x + sj[0];
+          const z = bpos.z + sj[1];
           const y = waveY(x, z, time);
           s.g.visible = true;
           s.g.position.set(x, y + 0.05 + Math.sin(time * 1.6 + s.ph) * 0.14, z);
@@ -4322,8 +4578,15 @@
         const R = _r.set(Math.cos(hrad), 0, Math.sin(hrad));
         const lat = 26 + Math.sin(time * 0.12) * 3;
         const fwdOff = 34;
-        const x = bpos.x + R.x * lat + F.x * fwdOff;
-        const z = bpos.z + R.z * lat + F.z * fwdOff;
+        const wox = R.x * lat + F.x * fwdOff, woz = R.z * lat + F.z * fwdOff;
+        let wja = 0;
+        let wof = [wox, woz];
+        if (!isOpenWater(bpos.x + wox, bpos.z + woz, CRE_MARGIN.whale)) {
+          wof = openWaterOffset(bpos.x, bpos.z, wox, woz, CRE_MARGIN.whale);
+          wja = Math.atan2(wof[1], wof[0]) - Math.atan2(woz, wox);
+        }
+        const x = bpos.x + wof[0];
+        const z = bpos.z + wof[1];
         const surfT = (time - (enc.t0 || time)) % 26;
         let surf = 0;
         if (surfT < 9) surf = Math.sin(Math.min(1, surfT / 3.5) * Math.PI / 2) * Math.sin(Math.min(1, (9 - surfT) / 2.5) * Math.PI / 2);
@@ -4331,7 +4594,7 @@
         CRE.whaleSurf = surf;
         const y = (whaleGlbReady ? -3.25 + surf * 2.85 : -3.55 + surf * 5.4) + Math.sin(time * 0.5) * 0.16;
         whaleGroup.position.set(x, y, z);
-        whaleGroup.rotation.y = -hrad + Math.PI * 0.5 + 0.35 + Math.sin(time * 0.1) * 0.1;
+        whaleGroup.rotation.y = -hrad + Math.PI * 0.5 + 0.35 + wja + Math.sin(time * 0.1) * 0.1;
         whaleGroup.rotation.x = Math.sin(time * 0.62) * 0.055;
         whaleGroup.rotation.z = Math.sin(time * 0.48 + 0.6) * 0.06;
         whaleTail.rotation.x = Math.sin(time * 0.85) * 0.32 + 0.05;
@@ -4377,9 +4640,10 @@
         const target = st.fish.sharkPos || _v3.set(bpos.x + 4.5, 0, bpos.z);
         const a = time * 0.55 + (st.fish.sharkT || 0);
         const rad = 4.2 + (st.fish.sharkLeave || 0) * 9;
-        const x = target.x + Math.cos(a) * rad;
-        const z = target.z + Math.sin(a) * rad;
-        sharkGroup.position.set(x, waveY(x, z, time) + 0.18, z);
+        const shx = target.x + Math.cos(a) * rad;
+        const shz = target.z + Math.sin(a) * rad;
+        const shs = isOpenWater(shx, shz, CRE_MARGIN.shark) ? { x: shx, z: shz } : safeOceanPoint(shx, shz, CRE_MARGIN.shark);
+        sharkGroup.position.set(shs.x, waveY(shs.x, shs.z, time) + 0.18, shs.z);
         sharkGroup.rotation.y = -a + Math.PI; // tangent
         sharkGroup.rotation.z = 0.05;
         sharkGroup.visible = (st.fish.sharkLeave || 0) < 1.0;
@@ -4395,8 +4659,9 @@
         if (showC.phase === 'approach') dist = lerp(150, 15, smooth(0, 1, showC.t));
         else if (showC.phase === 'halt') dist = 15 + Math.sin(time * 0.8) * 0.6;
         else dist = 15 + showC.t * 90;
-        const x = bpos.x + F.x * dist + R.x * lat;
-        const z = bpos.z + F.z * dist + R.z * lat;
+        const cj = openWaterOffset(bpos.x, bpos.z, F.x * dist + R.x * lat, F.z * dist + R.z * lat, CRE_MARGIN.coast);
+        const x = bpos.x + cj[0];
+        const z = bpos.z + cj[1];
         coastGroup.position.set(x, waveY(x, z, time) - 0.15, z);
         coastGroup.rotation.y = -hrad + Math.PI + Math.sin(time * 0.5) * 0.06;
         coastGroup.rotation.z = Math.sin(time * 1.1) * 0.03;
@@ -4407,7 +4672,8 @@
       const turtleOn = st.reefAt && (st.camMode === 'swim' || st.camMode === 'fishing' || st.phase === 'swim');
       if (turtleOn) {
         const a = time * 0.16;
-        const tx = Math.cos(a) * 9.5, tz = Math.sin(a) * 7.5;
+        const tl = reefLocalSafe(Math.cos(a) * 9.5, Math.sin(a) * 7.5, CRE_MARGIN.turtle);
+        const tx = tl[0], tz = tl[1];
         turtle.visible = true;
         turtle.position.set(tx, -2.1 + Math.sin(time * 0.7) * 0.25, tz);
         turtle.rotation.y = Math.atan2(Math.sin(a) * 9.5, -Math.cos(a) * 7.5);
@@ -4441,7 +4707,8 @@
       jellyGroups.forEach((jg) => {
         jg.visible = true;
         const u = jg.userData;
-        jg.position.set(u.x + Math.sin(time * 0.22 + u.ph) * 1.6, u.y + Math.sin(time * 0.6 + u.ph) * 0.5, u.z + Math.cos(time * 0.18 + u.ph) * 1.2);
+        const jl = reefLocalSafe(u.x + Math.sin(time * 0.22 + u.ph) * 1.6, u.z + Math.cos(time * 0.18 + u.ph) * 1.2, CRE_MARGIN.jelly);
+        jg.position.set(jl[0], u.y + Math.sin(time * 0.6 + u.ph) * 0.5, jl[1]);
         jg.rotation.z = Math.sin(time * 0.5 + u.ph) * 0.15;
         if (jg.children[0]) jg.children[0].scale.y = 1 + Math.sin(time * 1.4 + u.ph) * 0.08;
         if (u.tentacles) u.tentacles.forEach((t) => { t.m.rotation.x = Math.sin(time * 0.9 + u.ph + t.ph) * 0.16; t.m.rotation.z = Math.cos(time * 0.75 + u.ph + t.ph) * 0.14; });
@@ -4490,6 +4757,75 @@
     scene.add(shoreRoot);
     const shoreDefs = {};
     let shoreActiveId = null;
+
+    /* ---------- island walk colliders (v20270101-3) — solid props block the 1st-person walker ---------- */
+    const SHORE_PLAYER_R = 0.72;
+    function shColliderRadius(p) {
+      switch (p.t) {
+        case 'well': return 1.25; case 'cottage': return 2.45; case 'lighthouse': return 2.15;
+        case 'campfire': return 1.15; case 'bench': return 0.95; case 'palm': return 0.5;
+        case 'pine': return 0.75; case 'redtower': return 2.2; default: return 0;
+      }
+    }
+    function buildShoreColliders(def) {
+      const cols = [];
+      for (const p of def.props) {
+        if (p.t === 'pier' || p.t === 'shiba') continue;   // walkable pier deck / tiny dog: no wall
+        if (p.t === 'wall') {
+          for (let i = 0; i < p.pts.length - 1; i++) cols.push({ type: 'seg', ax: p.pts[i][0], az: p.pts[i][1], bx: p.pts[i + 1][0], bz: p.pts[i + 1][1], r: 0.42, kind: 'wall' });
+          continue;
+        }
+        const r = shColliderRadius(p);
+        if (r > 0 && p.x != null) cols.push({ type: 'circle', x: p.x, z: p.z, r, kind: p.t });
+      }
+      for (const rc of (def.rockCols || [])) cols.push({ type: 'circle', x: rc.x, z: rc.z, r: rc.r, kind: 'rock' });
+      def.colliders = cols;
+    }
+    function resolveShoreMove(def, x0, z0, x1, z1, pr) {
+      pr = pr == null ? SHORE_PLAYER_R : pr;
+      const cols = def.colliders || [];
+      let x = x1, z = z1;
+      for (let iter = 0; iter < 4; iter++) {
+        let hit = false;
+        for (const c of cols) {
+          if (c.type === 'circle') {
+            const dx = x - c.x, dz = z - c.z, min = c.r + pr, d2 = dx * dx + dz * dz;
+            if (d2 < min * min) {
+              let nx, nz; const d = Math.sqrt(d2);
+              if (d > 1e-4) { nx = dx / d; nz = dz / d; }
+              else { const px = x0 - c.x, pz = z0 - c.z, pl = Math.hypot(px, pz) || 1; nx = px / pl; nz = pz / pl; }
+              x = c.x + nx * min; z = c.z + nz * min; hit = true;
+            }
+          } else {
+            const ex = c.bx - c.ax, ez = c.bz - c.az, l2 = ex * ex + ez * ez || 1;
+            const t = clamp(((x - c.ax) * ex + (z - c.az) * ez) / l2, 0, 1);
+            const qx = c.ax + ex * t, qz = c.az + ez * t;
+            const dx = x - qx, dz = z - qz, min = c.r + pr, d2 = dx * dx + dz * dz;
+            if (d2 < min * min) {
+              let nx, nz; const d = Math.sqrt(d2);
+              if (d > 1e-4) { nx = dx / d; nz = dz / d; }
+              else {
+                const l = Math.sqrt(l2), nx0 = -ez / l, nz0 = ex / l;
+                const s = ((x0 - qx) * nx0 + (z0 - qz) * nz0) >= 0 ? 1 : -1;
+                nx = nx0 * s; nz = nz0 * s;
+              }
+              x = qx + nx * min; z = qz + nz * min; hit = true;
+            }
+          }
+        }
+        if (!hit) break;
+      }
+      const maxR = def.radius;
+      let rr = Math.hypot(x, z);
+      if (rr > maxR) { x = x / rr * maxR; z = z / rr * maxR; }
+      for (const c of cols) {
+        if (c.type !== 'circle') continue;
+        const dx = x - c.x, dz = z - c.z, min = c.r + pr, d = Math.hypot(dx, dz);
+        if (d < min && d > 1e-4) { x = c.x + dx / d * min; z = c.z + dz / d * min; }
+      }
+      rr = Math.hypot(x, z); if (rr > maxR) { x = x / rr * maxR; z = z / rr * maxR; }
+      return { x, z };
+    }
 
 
     function shDistSeg(px, pz, ax, az, bx, bz) {
@@ -4564,7 +4900,8 @@
 
       // base washes
       const OKI = !!def.oki;   // subtropical coral-sand / emerald theme for Okinawa shore islands
-      g.fillStyle = OKI ? '#7fbf66' : '#84b36c'; g.fillRect(0, 0, N, N);
+      const TW = !!def.tw;     // Taiwan shore: golden-sand / deep-teal strait theme
+      g.fillStyle = OKI ? (TW ? '#75b166' : '#7fbf66') : '#84b36c'; g.fillRect(0, 0, N, N);
       gb.fillStyle = '#808080'; gb.fillRect(0, 0, N, N);
       gr.fillStyle = '#f4f4f4'; gr.fillRect(0, 0, N, N);
 
@@ -4605,9 +4942,9 @@
       gb.globalAlpha = 1;
 
       // beach ring: dry sand → wet sand → shallow underwater
-      ringFill(g, 24.0, 31.3, OKI ? '#faf3de' : '#eedcb7');
-      ringFill(g, 29.0, 31.7, OKI ? '#e8dcb8' : '#d3ba90');
-      ringFill(g, 31.0, 38.4, OKI ? '#3fdcc6' : '#9c8e74');
+      ringFill(g, 24.0, 31.3, TW ? '#f7e6ba' : (OKI ? '#faf3de' : '#eedcb7'));
+      ringFill(g, 29.0, 31.7, TW ? '#e7d3a0' : (OKI ? '#e8dcb8' : '#d3ba90'));
+      ringFill(g, 31.0, 38.4, TW ? '#2f9aa8' : (OKI ? '#3fdcc6' : '#9c8e74'));
       ringFill(gb, 24.0, 31.3, '#8c8c8c');
       ringFill(gb, 29.0, 31.7, '#6a6a6a');
       ringFill(gb, 31.0, 38.4, '#555555');
@@ -4636,7 +4973,7 @@
       }
 
       // sand paths (stamped organic edges)
-      const pathCols = OKI ? ['#f6ebc8', '#eedfb4', '#fbf2d4'] : ['#ead6a8', '#e2cb9a', '#f0deb4'];
+      const pathCols = TW ? ['#f5e3b2', '#ead49c', '#fbf0cc'] : (OKI ? ['#f6ebc8', '#eedfb4', '#fbf2d4'] : ['#ead6a8', '#e2cb9a', '#f0deb4']);
       const stampPath = (ax, az, bx, bz) => {
         const L = Math.hypot(bx - ax, bz - az), steps = Math.max(2, Math.ceil(L / 0.20));
         for (let k = 0; k <= steps; k++) {
@@ -4797,6 +5134,7 @@
       const cols = ['#ffffff', '#e6e1d7', '#d2ccc0', '#f0ebe1', '#dfe6d2', '#cfd3c8'];
       list.forEach((r, i) => {
         const sy = r.s * (0.6 + ((i * 13) % 10) / 34);
+        if (r.s >= 0.85 && Math.hypot(r.x, r.z) < 24.5) (def.rockCols || (def.rockCols = [])).push({ x: r.x, z: r.z, r: r.s * 0.72 });
         const y = r.y != null ? r.y : def.heightAt(r.x, r.z) + sy * 0.34;
         d.position.set(r.x, y, r.z);
         d.rotation.set((i * 0.37) % 0.9 - 0.3, i * 2.3 % 6.28, (i * 0.53) % 0.6 - 0.3);
@@ -4986,7 +5324,7 @@
       switch (p.t) {
         case 'well': return 1.3; case 'cottage': return 2.55; case 'lighthouse': return 2.3;
         case 'campfire': return 1.45; case 'bench': return 0.95; case 'palm': return 0.55;
-        case 'pine': return 0.8; case 'shiba': return 0.85; default: return 0.9;
+        case 'pine': return 0.8; case 'shiba': return 0.85; case 'redtower': return 2.6; default: return 0.9;
       }
     }
     function shPlaceStoneWall(def, pts, h) {
@@ -5143,7 +5481,7 @@
 
     /* ---------- shore island factory ---------- */
     function buildShoreIsland(cfg) {
-      const def = { id: cfg.id, origin: cfg.origin, radius: 25.5, start: cfg.start, spots: [], spotMap: {}, birds: [], excl: [], props: cfg.props || [], oki: !!cfg.oki };
+      const def = { id: cfg.id, origin: cfg.origin, radius: 25.5, start: cfg.start, spots: [], spotMap: {}, birds: [], excl: [], props: cfg.props || [], oki: !!cfg.oki, tw: !!cfg.tw };
       def.heightAt = makeShoreHeight(cfg.seed, cfg.bumps);
       const root = new T.Group(); root.position.set(cfg.origin[0], 0, cfg.origin[1]); root.visible = false;
       shoreRoot.add(root); def.root = root;
@@ -5163,6 +5501,7 @@
       for (const sp of cfg.spots) { addShoreSpot(def, sp); def.spots.push(sp); }
       shFlora(def, cfg.seed, { paths: cfg.paths, tufts: cfg.tufts, flowers: cfg.flowers });
       cfg.decorate(def);
+      buildShoreColliders(def);
       def.fire = def.fire || null; def.beam = def.beam || null;
       def.glbBuild = shBuildProps;
       shoreDefs[cfg.id] = def;
@@ -5467,6 +5806,172 @@
       },
     });
 
+    /* ---------- HUALIEN (화롄항 · 3구간 출발 · 우롱 밀크티 · 루로우판 · 태평양 절벽 전망 · 화롄 등대 포토) ---------- */
+    buildShoreIsland({
+      id: 'hualien', origin: [10200, 0], seed: 7.3, oki: true, tw: true,
+      bumps: [[-10, -5, 0.5, 6], [9, -6, 0.55, 6], [10, 7, 0.28, 5]],
+      paths: [[0, 23, 0, 9.5], [0, 9.5, 8.2, 6.2], [0, 9.5, -7.4, 6.4], [0, 9.5, -2.6, -3.4], [0, 9.5, 11.0, -2.4]],
+      start: { x: 0, z: 10.5, yaw: 0 },
+      spots: [
+        shSpot('water', 'water', '\ud83e\uddcb', '우롱 밀크티', '우롱 밀크티 식수 보급', -7.4, 6.4),
+        shSpot('food', 'food', '\ud83c\udf71', '루로우판', '화롄 루로우판 보급', 8.2, 6.2),
+        shSpot('heal', 'heal', '\ud83c\udf0a', '태평양 절벽 전망', '태평양 절벽 파도 전망 힐링', -2.6, -3.4, { aimYaw: -2.0, aimPitch: 0.09 }),
+        shSpot('photo', 'photo', '\ud83d\udcf8', '화롄 등대 포토', '화롄 등대 포토 스팟', 11.0, -2.4),
+      ],
+      props: [
+        { t: 'pier' },
+        { t: 'well', x: -7.4, z: 4.2, h: 2.05, rot: -0.35 },
+        { t: 'cottage', x: 8.4, z: 10.2, h: 4.2, face: [8.2, 6.2] },
+        { t: 'bench', x: -2.6, z: -3.4, face: [1.14, -1.84], h: 1.02 },
+        { t: 'lighthouse', x: 15.4, z: -9.8, h: 12.5, rot: 0.7 },
+        { t: 'palm', x: -11.5, z: 9.5, h: 7.2, rot: 0.4 },
+        { t: 'palm', x: -10.8, z: -6.5, h: 6.6, rot: 1.2 },
+        { t: 'palm', x: 13.4, z: -6.6, h: 6.9, rot: 2.1 },
+        { t: 'palm', x: -12.8, z: -1.2, h: 6.4, rot: 0.3 },
+        { t: 'palm', x: 6.6, z: -9.8, h: 6.8, rot: 1.7 },
+        { t: 'palm', x: 15.4, z: 6.8, h: 6.8, rot: 2.8 },
+        { t: 'palm', x: -5.6, z: 13.8, h: 7.4, rot: 1.1 },
+        { t: 'palm', x: 11.8, z: 12.6, h: 6.4, rot: 2.4 },
+        { t: 'palm', x: 1.5, z: -15.8, h: 7.2, rot: 0.8 },
+        { t: 'palm', x: -15.8, z: -9.8, h: 6.8, rot: 1.9 },
+        { t: 'palm', x: 15.6, z: 0.4, h: 6.0, rot: 0.2 },
+        { t: 'palm', x: -16.4, z: 4.2, h: 7.0, rot: 1.5 },
+        { t: 'palm', x: -6.8, z: -13.4, h: 6.6, rot: 2.6 },
+        { t: 'palm', x: 9.2, z: -13.6, h: 7.0, rot: 0.9 },
+        { t: 'shiba', x: 3.6, z: 9.9, h: 0.9, rot: 0.4 },
+        { t: 'wall', pts: [[-9.8, 10.8], [-10.9, 5.6], [-10.3, 0.8], [-8.9, -2.2]], h: 0.78 },
+      ],
+      decorate(def) {
+        const rocks = shRingRocks(def, 17.3, 42);
+        for (let i = 0; i < 9; i++) rocks.push({ x: 12.6 + i * 0.42, z: -4.6 - (i % 3) * 0.75, s: 0.95 + (i % 3) * 0.4 });
+        rocks.push({ x: 14.4, z: -3.4, s: 1.5 }, { x: 10.0, z: -5.4, s: 1.05 }, { x: 15.2, z: 6.2, s: 1.0 });
+        shRocks(def, rocks);
+        shFishTray(def.root, 7.1, def.heightAt(7.1, 8.0), 8.0, 1.1);
+        shOrangeCrate(def.root, 5.9, def.heightAt(5.9, 9.2), 9.2, 0.3);
+        // towering Pacific cliff wall across the bay
+        const cliff = makeLand(92, 62, '#7f9080', '#5c8a84', 4.9, true); cliff.position.set(-118, -2.5, -178); def.root.add(cliff);
+        const cliff2 = makeLand(40, 24, '#7a8e7c', '#54857e', 8.3, true); cliff2.position.set(48, -1.8, -120); def.root.add(cliff2);
+        def.yacht = makeShoreYacht(22, 27, 0.5); def.root.add(def.yacht.g);
+        shAddGulls(def, 3, 0, -6, 20);
+      },
+    });
+
+    /* ---------- KEELUNG (지룽항 · 버블티 · 지룽 야시장 만두 · 지룽항 노을 · 지룽 등대 포토) ---------- */
+    buildShoreIsland({
+      id: 'keelung', origin: [11200, 0], seed: 8.6, oki: true, tw: true,
+      bumps: [[9, -5, 0.5, 6], [-9, 5, 0.42, 5], [-7, -6, 0.32, 4]],
+      paths: [[0, 23, 0, 9.5], [0, 9.5, -8.1, 6.0], [0, 9.5, 7.8, 6.2], [0, 9.5, -3.0, -3.5], [0, 9.5, 11.2, -2.5]],
+      start: { x: 0, z: 10.5, yaw: 0 },
+      spots: [
+        shSpot('water', 'water', '\ud83e\uddcb', '버블티', '지룽 버블티 식수 보급', 7.8, 6.2),
+        shSpot('food', 'food', '\ud83c\udf5c', '야시장 만두', '지룽 야시장 만두 보급', -8.1, 6.0),
+        shSpot('heal', 'heal', '\ud83c\udf07', '지룽항 노을', '지룽항 노을 힐링', -3.0, -3.5, { aimYaw: -0.01, aimPitch: 0.1 }),
+        shSpot('photo', 'photo', '\ud83d\udcf8', '지룽 등대 포토', '지룽 등대 포토 스팟', 11.2, -2.5),
+      ],
+      props: [
+        { t: 'pier' },
+        { t: 'well', x: 7.8, z: 3.9, h: 2.05, rot: 0.5 },
+        { t: 'cottage', x: -10.4, z: 3.0, h: 4.2, face: [-8.1, 6.0] },
+        { t: 'bench', x: -3.0, z: -3.5, face: [-3.05, -8.5], h: 1.02 },
+        { t: 'lighthouse', x: 15.6, z: -9.8, h: 11.5, rot: 0.7 },
+        { t: 'palm', x: -12.4, z: 9.6, h: 7.0, rot: 0.5 },
+        { t: 'palm', x: 12.6, z: 8.6, h: 6.8, rot: 2.3 },
+        { t: 'palm', x: -11.2, z: -4.6, h: 7.2, rot: 1.4 },
+        { t: 'palm', x: 7.6, z: 12.8, h: 6.6, rot: 0.9 },
+        { t: 'palm', x: -4.6, z: 14.2, h: 6.8, rot: 2.8 },
+        { t: 'palm', x: 14.6, z: 13.4, h: 6.2, rot: 1.8 },
+        { t: 'palm', x: 5.2, z: -11.8, h: 7.0, rot: 0.2 },
+        { t: 'palm', x: -12.6, z: -10.4, h: 6.6, rot: 0.4 },
+        { t: 'palm', x: -7.2, z: -12.8, h: 7.0, rot: 1.9 },
+        { t: 'palm', x: 18.0, z: -5.4, h: 6.4, rot: 2.5 },
+        { t: 'palm', x: 2.4, z: -14.2, h: 6.8, rot: 0.9 },
+        { t: 'palm', x: -15.6, z: -6.6, h: 6.4, rot: 1.2 },
+        { t: 'palm', x: -16.2, z: 2.6, h: 6.8, rot: 2.2 },
+        { t: 'palm', x: 10.2, z: -8.4, h: 7.2, rot: 1.1 },
+        { t: 'palm', x: -9.4, z: 12.8, h: 6.4, rot: 0.7 },
+        { t: 'shiba', x: 3.2, z: 9.6, h: 0.9, rot: 0.7 },
+      ],
+      decorate(def) {
+        const hill = makeLand(30, 22, '#69a86a', '#3d8262', 3.3); hill.position.set(-12, -1.4, -135); def.root.add(hill);
+        const skirt = makeLand(40, 3, '#f0e2bc', '#6aa88a', 3.3); skirt.position.set(-12, -1.4, -135); def.root.add(skirt);
+        const ore = makeLand(26, 10, '#76a86c', '#4f9270', 6.3); ore.position.set(26, -1.4, -34); def.root.add(ore);
+        const rocks = shRingRocks(def, 18.7, 42, [Math.atan2(-1, 0.6)]);
+        for (let i = 0; i < 8; i++) rocks.push({ x: 12.8 + i * 0.4, z: -4.9 - (i % 3) * 0.7, s: 0.9 + (i % 3) * 0.38 });
+        rocks.push({ x: 14.6, z: -4.1, s: 1.4 }, { x: 10.2, z: -5.6, s: 1.05 });
+        shRocks(def, rocks);
+        shFishTray(def.root, -7.0, def.heightAt(-7.0, 4.4), 4.4, 0.55);
+        shOrangeCrate(def.root, -5.2, def.heightAt(-5.2, 4.6), 4.6, -0.25);
+        def.yacht = makeShoreYacht(-20, 29, -0.55); def.root.add(def.yacht.g);
+        shAddGulls(def, 4, 0, -22, 22);
+      },
+    });
+
+    /* ---------- TAIPEI / TANSHUI (3구간 최종 목적지 · 우롱 버블티 · 단수이 아게이 · 단수이 노을 · 타이베이 101 원경 · 붉은 등대) ---------- */
+    buildShoreIsland({
+      id: 'taipei', origin: [12200, 0], seed: 9.9, oki: true, tw: true,
+      bumps: [[-10, -4, 0.5, 6], [10, -4, 0.45, 5], [-10, 6, 0.35, 5]],
+      paths: [[0, 23, 0, 9.5], [0, 9.5, -8.4, 5.2], [0, 9.5, 8.8, 2.5], [0, 9.5, 0, -3.2], [0, 9.5, 9.8, -4.2]],
+      start: { x: 0, z: 10.5, yaw: 0 },
+      spots: [
+        shSpot('water', 'water', '\ud83e\uddcb', '우롱 버블티', '우롱 버블티 식수 보급', 8.8, 2.5),
+        shSpot('food', 'food', '\ud83c\udf5c', '단수이 아게이', '단수이 아게이 보급', -8.4, 5.2),
+        shSpot('heal', 'heal', '\ud83c\udf07', '단수이 노을', '단수이 강변 노을 힐링', 0, -3.0, { aimYaw: -0.08, aimPitch: 0.12 }),
+        shSpot('photo', 'photo', '\ud83d\udcf8', '타이베이 101 원경', '타이베이 101 원경 포토 스팟', 9.8, -4.2),
+      ],
+      props: [
+        { t: 'pier' },
+        { t: 'well', x: 8.8, z: 0.8, h: 2.05, rot: -0.7 },
+        { t: 'cottage', x: -10.2, z: 2.4, h: 4.2, face: [-8.4, 5.2] },
+        { t: 'bench', x: 0, z: -3.0, face: [0, -7.2], h: 1.02 },
+        { t: 'bench', x: -2.2, z: -5.0, face: [0, -7.2], h: 1.02 },
+        { t: 'bench', x: 2.2, z: -4.9, face: [0, -7.2], h: 1.02 },
+        { t: 'redtower', x: 15.2, z: -9.8, h: 17 },
+        { t: 'palm', x: -11.8, z: -6.0, h: 6.8, rot: 0.4 },
+        { t: 'palm', x: -9.0, z: -11.2, h: 7.2, rot: 1.3 },
+        { t: 'palm', x: 8.6, z: -12.8, h: 7.0, rot: 2.0 },
+        { t: 'palm', x: -14.6, z: 6.0, h: 6.4, rot: 1.9 },
+        { t: 'palm', x: 14.8, z: 6.6, h: 6.6, rot: 2.6 },
+        { t: 'palm', x: 5.0, z: 11.8, h: 6.4, rot: 0.3 },
+        { t: 'palm', x: -4.6, z: 14.6, h: 6.6, rot: 2.9 },
+        { t: 'palm', x: -12.8, z: 11.4, h: 6.8, rot: 0.6 },
+        { t: 'palm', x: 12.8, z: 11.2, h: 6.6, rot: 2.2 },
+        { t: 'palm', x: -15.4, z: 0.4, h: 7.0, rot: 1.0 },
+        { t: 'palm', x: 15.8, z: 12.2, h: 6.2, rot: 0.5 },
+        { t: 'palm', x: -6.4, z: -14.4, h: 7.0, rot: 1.6 },
+        { t: 'palm', x: 3.0, z: -15.2, h: 6.6, rot: 2.4 },
+        { t: 'shiba', x: 3.4, z: 9.8, h: 0.9, rot: 0.4 },
+        { t: 'wall', pts: [[-5.8, -8.6], [-1.8, -9.4], [1.8, -9.4], [5.8, -8.6]], h: 0.74 },
+      ],
+      decorate(def) {
+        const c1 = makeLand(18, 14, '#5aa066', '#3d8462', 8.1); c1.position.set(-25, -2.2, -20); def.root.add(c1);
+        const c2 = makeLand(16, 12, '#5ea466', '#3d8462', 9.4); c2.position.set(24, -2.2, -21); def.root.add(c2);
+        const c3 = makeLand(12, 8, '#5fa064', '#428a66', 10.2); c3.position.set(-29, -1.8, 4); def.root.add(c3);
+        const rocks = shRingRocks(def, 19.9, 40);
+        for (let i = 0; i < 8; i++) rocks.push({ x: 11.2 + i * 0.42, z: -6.0 - (i % 3) * 0.7, s: 0.9 + (i % 3) * 0.36 });
+        rocks.push({ x: 13.4, z: -5.4, s: 1.35 }, { x: 8.8, z: -6.6, s: 1.0 });
+        shRocks(def, rocks);
+        // signature red lighthouse (붉은 등대) on the point
+        const rl = makeLighthouse(15.2, -9.8, 17, 0xe2503c, def.root);
+        rl.position.y = def.heightAt(15.2, -9.8) - 0.15;
+        // far Taipei 101 silhouette across the river mouth
+        {
+          const t101 = new T.Group();
+          const haze = new T.MeshStandardMaterial({ color: '#86aeb4', roughness: 0.95 });
+          const bt = new T.Mesh(new T.CylinderGeometry(7, 10, 18, 8), haze); bt.position.y = 9; t101.add(bt);
+          for (let k = 0; k < 6; k++) {
+            const seg = new T.Mesh(new T.CylinderGeometry(5.6 - k * 0.22, 7 - k * 0.26, 13, 8), haze);
+            seg.position.y = 24 + k * 13.5; t101.add(seg);
+          }
+          const sp = new T.Mesh(new T.CylinderGeometry(0.4, 1.7, 28, 8), haze); sp.position.y = 110; t101.add(sp);
+          t101.position.set(-34, -2.4, -178); def.root.add(t101);
+        }
+        shFishTray(def.root, -7.0, def.heightAt(-7.0, 4.2), 4.2, 0.5);
+        shOrangeCrate(def.root, -5.0, def.heightAt(-5.0, 4.2), 4.2, -0.2);
+        def.yacht = makeShoreYacht(-20, 30, -0.5); def.root.add(def.yacht.g);
+        shAddGulls(def, 3, 0, -6, 20);
+      },
+    });
+
     /* ---------- shore particle pool (water drops · sparkles · embers) ---------- */
     const shPool = (() => {
       const N = 220;
@@ -5601,7 +6106,8 @@
     function getIslandInfo(portId) {
       const d = shoreDefs[portId]; if (!d) return null;
       return {
-        id: portId, origin: d.origin, radius: d.radius, start: d.start,
+        id: portId, origin: d.origin, radius: d.radius, start: d.start, playerR: SHORE_PLAYER_R,
+        colliders: (d.colliders || []).map(c => c.type === 'circle' ? { type: 'circle', x: c.x, z: c.z, r: c.r, kind: c.kind } : { type: 'seg', ax: c.ax, az: c.az, bx: c.bx, bz: c.bz, r: c.r, kind: c.kind }),
         spots: d.spots.map(s => ({ id: s.id, kind: s.kind, icon: s.icon, short: s.short, label: s.label, x: s.x, z: s.z, y: s.y, r: s.r, aimYaw: s.aimYaw, aimPitch: s.aimPitch })),
         heightAt: (x, z) => d.heightAt(x, z),
       };
@@ -5624,24 +6130,30 @@
       camBlend.fromPos.copy(camera.position); camBlend.fromQuat.copy(camera.quaternion); camBlend.fromFov = camera.fov;
     }
 
+    const PAL_SUFFIX = { jeju: '', okinawa: 'Oki', taiwan: 'Tw' };
+    function paletteKeyFor(name) {
+      const sfx = PAL_SUFFIX[resolveRegion()] || '';
+      return (sfx && PAL[name + sfx]) ? name + sfx : name;
+    }
     function setPalette(name, instant, boost) {
       if (!PAL[name]) return;
-      const key = (resolveRegion() === 'okinawa' && PAL[name + 'Oki']) ? name + 'Oki' : name;
+      const key = paletteKeyFor(name);
       tgt = buildPal(key); palName = name; palBoost = boost || 1;
       if (instant) { const n = buildPal(key); for (const k in cur) { if (cur[k] && cur[k].copy) cur[k].copy(n[k]); else cur[k] = n[k]; } }
     }
-    // Region switch (2구간 오키나와 ↔ 1구간 제주): island sets, shoal highlight, coral-sand tint & emerald palette.
+    // Region switch (3구간 타이완 ↔ 2구간 오키나와 ↔ 1구간 제주): island sets, shoal highlight, underwater tint & palette.
     function applyWorldRegion(r) {
-      const oki = r === 'okinawa';
-      islandGroup.visible = !oki;
+      const oki = r === 'okinawa', tw = r === 'taiwan';
+      islandGroup.visible = !oki && !tw;
       okiGroup.visible = oki;
-      const ports = oki ? OKINAWA_PORTS : PORTS;
+      if (twGroup) twGroup.visible = tw;
+      const ports = tw ? TAIWAN_PORTS : (oki ? OKINAWA_PORTS : PORTS);
       for (let i = 0; i < 3; i++) { const p = ports[i]; if (oceanUni.uIslands.value[i]) oceanUni.uIslands.value[i].set(p.x, p.z, p.R, i * 2.1); }
       if (uwRegionTint) {
-        // Okinawa: bright coral sand + sunnier caustics underwater
-        uwRegionTint.sandMat.color.set(oki ? '#fff7ea' : '#ffffff'); uwRegionTint.sandMat.needsUpdate = true;
-        uwRegionTint.coralMat.emissiveIntensity = oki ? 0.34 : 0.2;
-        uwRegionTint.sandUni.uCaustCol.value.set(oki ? '#eafff4' : '#e9f7e8');
+        // Okinawa: bright coral sand; Taiwan: golden sand + deep teal caustics
+        uwRegionTint.sandMat.color.set(oki ? '#fff7ea' : (tw ? '#fff2d8' : '#ffffff')); uwRegionTint.sandMat.needsUpdate = true;
+        uwRegionTint.coralMat.emissiveIntensity = oki ? 0.34 : (tw ? 0.26 : 0.2);
+        uwRegionTint.sandUni.uCaustCol.value.set(oki ? '#eafff4' : (tw ? '#d9fff2' : '#e9f7e8'));
       }
       if (PAL[palName]) setPalette(palName, false, 2.4);
     }
@@ -6013,11 +6525,59 @@
 
     function render() { renderer.render(scene, camera); }
 
+    /* ---------- QA hooks (v20270101-3): creature positions + water margins, island walk collision resolver ---------- */
+    function qaCreaturePositions() {
+      const out = [];
+      if (whaleGroup.visible) out.push({ name: BREACH.active ? 'breach-whale' : 'whale', x: CRE.whalePos.x, z: CRE.whalePos.z, margin: BREACH.active ? 30 : CRE_MARGIN.whale });
+      if (BREACH.active) {
+        const tx = BREACH.spotX, tz = BREACH.spotZ, dx = BREACH.dirX, dz = BREACH.dirZ, half = BREACH.travel * 0.5;
+        out.push({ name: 'breach-exit', x: tx - dx * half, z: tz - dz * half, margin: 34 });
+        out.push({ name: 'breach-mid', x: tx, z: tz, margin: 34 });
+        out.push({ name: 'breach-dive', x: tx + dx * half, z: tz + dz * half, margin: 34 });
+      }
+      if (whaleSharkGroup.visible) out.push({ name: 'whaleshark', x: whaleSharkGroup.position.x, z: whaleSharkGroup.position.z, margin: CRE_MARGIN.whaleShark });
+      if (dolphinGroup.visible) dolphins.forEach((d, i) => { if (d.g.visible) out.push({ name: 'dolphin' + i, x: d.g.position.x, z: d.g.position.z, margin: CRE_MARGIN.dolphin }); });
+      if (sealGroup.visible) seals.forEach((s, i) => out.push({ name: 'seal' + i, x: s.g.position.x, z: s.g.position.z, margin: CRE_MARGIN.seal }));
+      if (sharkGroup.visible) out.push({ name: 'shark', x: sharkGroup.position.x, z: sharkGroup.position.z, margin: CRE_MARGIN.shark });
+      if (coastGroup.visible) out.push({ name: 'coast', x: coastGroup.position.x, z: coastGroup.position.z, margin: CRE_MARGIN.coast });
+      if (turtle.visible) out.push({ name: 'turtle', x: CRE.turtlePos.x, z: CRE.turtlePos.z, margin: CRE_MARGIN.turtle });
+      if (reefGroup.visible && jellyGroups[0]) out.push({ name: 'jelly', x: CRE.jellyPos.x, z: CRE.jellyPos.z, margin: CRE_MARGIN.jelly });
+      if (reefGroup.visible) {
+        const ry = reefGroup.rotation.y, rpx = reefGroup.position.x, rpz = reefGroup.position.z, cr = Math.cos(ry), sr = Math.sin(ry);
+        if (!glbFishActive) for (const sc2 of fishSchools) for (const fg of sc2.fish) {
+          if (!fg.visible) continue;
+          const lx = fg.position.x, lz = fg.position.z;
+          out.push({ name: 'fishP', x: rpx + lx * cr + lz * sr, z: rpz - lx * sr + lz * cr, margin: CRE_MARGIN.fish });
+        }
+        if (glbFishActive) for (const gs of glbFishSets) {
+          const arr = gs.mesh.instanceMatrix.array;
+          for (let i = 0; i < gs.inst.length; i++) {
+            const lx = arr[i * 16 + 12], lz = arr[i * 16 + 14];
+            out.push({ name: 'fishG:' + gs.kind, x: rpx + lx * cr + lz * sr, z: rpz - lx * sr + lz * cr, margin: CRE_MARGIN.fish });
+          }
+        }
+      }
+      return out;
+    }
+    function qaIslands() {
+      const r = resolveRegion();
+      return {
+        region: r,
+        islands: (REGION_PORTS[r] || PORTS).map(p => ({ id: p.id, name: p.name, x: p.x, z: p.z, R: p.R })),
+        reefs: (REGION_REEFS[r] || REEFS).map(p => ({ x: p.x, z: p.z, r: p.r })),
+      };
+    }
+    function resolveIslandMove(portId, x0, z0, x1, z1, pr) {
+      const def = shoreDefs[portId]; if (!def) return { x: x1, z: z1 };
+      return resolveShoreMove(def, x0, z0, x1, z1, pr);
+    }
+
     return {
       renderer, scene, camera, boatPos, boatQuat, cur,
       resize, update, render, setPalette, setCamMode, blendCam, setUnderwater, capture, waveY,
       GLB, panoReady, whaleGroup, whaleTail, glbFishSets, glbBobberSets,
-      setIslandActive, getIslandInfo, islandBurst,
+      setIslandActive, getIslandInfo, islandBurst, resolveIslandMove,
+      qa: { creatures: qaCreaturePositions, islands: qaIslands, isOpenWater, safeOceanPoint, openWaterOffset, breach: breachInfo, whalePos: () => CRE.whalePos, dolphinGroup, sealGroup, sharkGroup, coastGroup, turtle, whaleSharkGroup, reefGroup },
       prefetchShore: loadShoreModels,
       whenShoreReady: () => shoreLoadPromise || Promise.resolve(false),
       isShoreReady: () => GLB.shoreReady,
@@ -6026,7 +6586,7 @@
       whaleSharkInfo: () => ({ ready: whaleSharkReady, on: CRE.whaleSharkOn, mode: CRE.whaleSharkMode, swimT: CRE.whaleSharkSwimT, pos: CRE.whaleSharkPos }),
       getCamMode: () => camMode,
       CRE,
-      startBreach, breachAim, breachInfo, isBreachActive: () => BREACH.active,
+      startBreach, breachAim, breachInfo, endBreach, isBreachActive: () => BREACH.active,
       cameraFwd(out) {
         return (out || new T.Vector3()).set(0, 0, -1).applyQuaternion(camera.quaternion);
       },
@@ -6035,7 +6595,7 @@
 
   window.YW = {
     create: createWorld,
-    PORTS, REEFS, OKINAWA_PORTS, OKINAWA_REEFS, REGION_PORTS, REGION_REEFS, REGION_BOUND, WAVES, PAL, dirFromAzEl,
+    PORTS, REEFS, OKINAWA_PORTS, OKINAWA_REEFS, TAIWAN_PORTS, TAIWAN_REEFS, REGION_PORTS, REGION_REEFS, REGION_BOUND, WAVES, PAL, dirFromAzEl,
     REGION_SEASON_SPECIES, SEASONS, SEASON_KO, seasonFromMonth, autoSeason,
     getSeason: resolveSeason, getRegion: resolveRegion,
     setSeason: window.YW_SET_SEASON, setRegion: window.YW_SET_REGION,
