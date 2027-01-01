@@ -3013,13 +3013,13 @@
         }
       }
       const colors = new Float32Array(pos.count * 3);
-      const cJungle = new T.Color('#3f8a4e'), cJungle2 = new T.Color('#5aa85e'), cRock = new T.Color('#6a6357'), cRock2 = new T.Color('#8f8776'), tmp = new T.Color();
+      const cJungle = new T.Color('#2c7342'), cJungle2 = new T.Color('#3f8a50'), cRock = new T.Color('#55504a'), cRock2 = new T.Color('#7b756b'), tmp = new T.Color();
       for (let i = 0; i < pos.count; i++) {
         const y = Math.max(0, pos.getY(i)); const ang = Math.atan2(pos.getZ(i), pos.getX(i)); const t = clamp(y / H, 0, 1);
         const n = 0.5 + 0.5 * Math.sin(ang * 5 + y * 0.10 + seed) * Math.sin(ang * 2.6 + seed * 1.9);
         tmp.copy(cJungle).lerp(cJungle2, n * 0.8);
-        tmp.lerp(cRock, smooth(0.52, 0.86, t) * (0.45 + n * 0.35));
-        tmp.lerp(cRock2, smooth(0.86, 1.0, t) * 0.5);
+        tmp.lerp(cRock, smooth(0.36, 0.76, t) * (0.58 + n * 0.34));
+        tmp.lerp(cRock2, smooth(0.80, 1.0, t) * 0.55);
         colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
       }
       geo.setAttribute('color', new T.BufferAttribute(colors, 3));
