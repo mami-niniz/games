@@ -1060,12 +1060,14 @@ button:active { transform: translateY(1px); }
 .cf-chip[data-region="taiwan"].on { background: #e8f3fb; border-color: #4a9bc9; color: #0f3f63; }
 .region-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 9px; }
 .rs-label { font-size: 10.5px; font-weight: 800; color: #8a6332; margin-right: 2px; }
-.rs-btn { flex: 1 1 auto; min-height: 36px; padding: 0 10px; border-radius: 12px; background: #efe5d3; color: var(--ink); font-size: 12px; font-weight: 800; border: 1.5px solid #dccdb8; white-space: nowrap; }
+.rs-btn { flex: 1 1 auto; min-height: 34px; padding: 0 8px; border-radius: 12px; background: #efe5d3; color: var(--ink); font-size: 11.5px; font-weight: 800; border: 1.5px solid #dccdb8; white-space: nowrap; }
 .rs-btn.emerald { background: #e2f8f1; border-color: #7fd9c2; color: #0f5e52; }
 .rs-btn.sapphire { background: #e6f2fb; border-color: #7bb9de; color: #10456b; }
+.rs-btn.southsea { background: #e3f8f2; border-color: #6fd3c4; color: #0d5c55; }
 .rs-btn.on { box-shadow: 0 0 0 2px var(--orange) inset; }
 .rs-btn.emerald.on { box-shadow: 0 0 0 2px var(--mint-deep) inset; }
 .rs-btn.sapphire.on { box-shadow: 0 0 0 2px #2f87bb inset; }
+.rs-btn.southsea.on { box-shadow: 0 0 0 2px #12a59c inset; }
 .cta.emerald { background: linear-gradient(180deg, #33d6b4, #12a58c); color: #053a31; border: 0; font-weight: 900; }
 .victory-next-note { margin: 10px 2px 2px; font-size: 12px; font-weight: 700; color: #6b4a26; text-align: center; }
 .mr-node.done { border: 1.5px solid var(--mint-deep); background: #e9fbf5; }
