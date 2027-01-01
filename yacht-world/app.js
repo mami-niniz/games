@@ -102,12 +102,20 @@
   const RARITY_LABEL = { 1: '흔함', 2: '보기 드묾', 3: '아주 드묾' };
   const RARITY_WEIGHT = { 1: 6, 2: 2.6, 3: 1.05 };
 
+  // 특별한 조우 — habitat 은 실제 출현 해역과 1:1로 맞춘다(도감 배지 + 확률 조우 풀이 같은 규칙을 쓴다).
+  //   · 혹등고래: 제주·오키나와·타이완 모든 해역의 회유로 (전 해역)
+  //   · 점박이물개: 찬바다 서식 — 제주 해역의 가을~겨울에만 (오키나와 아열대 산호초·타이완 해협에서는 만날 수 없음)
+  //   · 발광 해파리: 어느 해역이든 밤바다 수영에서
   const SPECIALS = [
-    { id: 'whale', emoji: '🐋', name: '혹등고래', note: '멈춘 배 옆에서 분수를 뿜었다' },
-    { id: 'seal', emoji: '🦭', name: '점박이물개', note: '물고기를 나눠 주니 함께 헤엄쳤다' },
-    { id: 'jelly', emoji: '✨', name: '발광 해파리', note: '밤바다 수영 중 만난 은은한 빛' },
+    { id: 'whale', emoji: '🐋', name: '혹등고래', habitat: '전 해역', note: '멈춘 배 옆에서 분수를 뿜었다' },
+    { id: 'seal', emoji: '🦭', name: '점박이물개', habitat: '제주 · 가을~겨울', note: '물고기를 나눠 주니 함께 헤엄쳤다' },
+    { id: 'jelly', emoji: '✨', name: '발광 해파리', habitat: '밤바다 수영 · 전 해역', note: '밤바다 수영 중 만난 은은한 빛' },
   ];
   const SPECIAL_BY_ID = Object.fromEntries(SPECIALS.map(s => [s.id, s]));
+  // 점박이물개가 실제로 나올 수 있는 해역·계절 (startRandomEncounter 풀과 도감 배지가 함께 본다)
+  const SEAL_REGIONS = ['jeju'];
+  const SEAL_SEASONS = ['autumn', 'winter'];
+  const sealAllowed = (region, season) => SEAL_REGIONS.includes(region) && SEAL_SEASONS.includes(season);
 
   const LEGS_BY_REGION = {
     jeju: [
@@ -133,12 +141,29 @@
     { no: 6, name: '인도양', sub: '싱가포르→스리랑카' },
     { no: 7, name: '아라비아해', sub: '스리랑카→두바이' },
   ];
-  const RECIPES = [
-    { id: 'mauguk', name: '🍲 옥돔 미역국', desc: '잡은 물고기 1마리 · 🐟 식량 -8 · 💧 +2', fish: 1, food: 8, stress: 24, water: 2 },
-    { id: 'mulhoe', name: '🍣 제주 물회', desc: '잡은 물고기 1마리 · 🐟 식량 -10 · 💧 +6', fish: 1, food: 10, stress: 20, water: 6 },
-    { id: 'ramen', name: '🍜 해물 라면', desc: '🐟 식량 -14 · 💧 -3', fish: 0, food: 14, stress: 16, water: -3 },
-    { id: 'salad', name: '🥗 감귤 샐러드', desc: '🐟 식량 -4', fish: 0, food: 4, stress: 10, water: 0 },
-  ];
+  // 선실 요리 — 항해 중인 해역의 현지 레시피만 나온다 (1구간 제주 / 2구간 오키나와 / 3구간 타이완).
+  // 계산 규칙은 기존과 동일: fish=잡은 물고기 소모, food=식량 소모, water=수분 변화(+보급/-소모), stress=스트레스 감소.
+  const RECIPES_BY_REGION = {
+    jeju: [
+      { id: 'mauguk', name: '🍲 옥돔 미역국', desc: '잡은 물고기 1마리 · 🐟 식량 -8 · 💧 +2', fish: 1, food: 8, stress: 24, water: 2 },
+      { id: 'mulhoe', name: '🍣 제주 물회', desc: '잡은 물고기 1마리 · 🐟 식량 -10 · 💧 +6', fish: 1, food: 10, stress: 20, water: 6 },
+      { id: 'ramen', name: '🍜 해물 라면', desc: '🐟 식량 -14 · 💧 -3', fish: 0, food: 14, stress: 16, water: -3 },
+      { id: 'salad', name: '🥗 감귤 샐러드', desc: '🐟 식량 -4', fish: 0, food: 4, stress: 10, water: 0 },
+    ],
+    okinawa: [
+      { id: 'okisoba', name: '🍜 오키나와 소바', desc: '🐟 식량 -12 · 💧 +2', fish: 0, food: 12, stress: 18, water: 2 },
+      { id: 'goya', name: '🥗 고야 참푸루', desc: '🐟 식량 -6 · 💧 +1', fish: 0, food: 6, stress: 15, water: 1 },
+      { id: 'shikuwasa', name: '🍹 시콰사 에이드', desc: '🐟 식량 -2 · 💧 +14', fish: 0, food: 2, stress: 12, water: 14 },
+      { id: 'okisashimi', name: '🍣 오키나와 사시미 정식', desc: '잡은 물고기 1마리 · 🐟 식량 -10 · 💧 +4', fish: 1, food: 10, stress: 22, water: 4 },
+    ],
+    taiwan: [
+      { id: 'luroufan', name: '🍚 루로우판', desc: '🐟 식량 -14 · 💧 -2', fish: 0, food: 14, stress: 20, water: -2 },
+      { id: 'jilungdumpling', name: '🥟 지룽 만두', desc: '🐟 식량 -9 · 💧 -1', fish: 0, food: 9, stress: 15, water: -1 },
+      { id: 'bubbletea', name: '🧋 우롱 버블티', desc: '🐟 식량 -3 · 💧 +12', fish: 0, food: 3, stress: 12, water: 12 },
+      { id: 'taiwanseafood', name: '🍲 타이완 해물탕', desc: '잡은 물고기 1마리 · 🐟 식량 -12 · 💧 +6', fish: 1, food: 12, stress: 26, water: 6 },
+    ],
+  };
+  const recipesFor = (region) => RECIPES_BY_REGION[region] || RECIPES_BY_REGION.jeju;
 
   const DAY_PHASES = ['sunset', 'night', 'day'];
   const PHASE_KO = { sunset: '노을', night: '밤', day: '낮' };
@@ -362,6 +387,7 @@
     LEGS.splice(0, LEGS.length, ...LEGS_BY_REGION[region]);
     if (YW.setRegion) YW.setRegion(region);
     if (W && W.setIslandActive) W.setIslandActive(null);
+    RT.codexRegion = null;      // 해역을 바꾸면 도감 탭도 새 해역을 기본으로
     applyRegionChrome();
   }
   function resetRegionState(region) {
@@ -864,10 +890,12 @@
     }
     specialCountEl.textContent = `(${specialsFound()}/3)`;
     specialGrid.innerHTML = SPECIALS.map(s => {
+      const badge = `<span class="cc-badge" data-habitat="${s.id}">📍 ${s.habitat}</span>`;
       if (S.specials[s.id]) {
-        return `<div class="codex-card found"><span class="cc-icon">${specialSVG(s)}</span><span class="cc-name">${s.name}</span><span class="cc-stars">✦ 특별한 조우</span><span class="cc-meta">${s.note}</span></div>`;
+        return `<div class="codex-card found" data-id="${s.id}"><span class="cc-icon">${specialSVG(s)}</span><span class="cc-name">${s.name}</span><span class="cc-stars">✦ 특별한 조우</span>${badge}<span class="cc-meta">${s.note}</span></div>`;
       }
-      return `<div class="codex-card locked"><span class="cc-icon q">?</span><span class="cc-name">???</span><span class="cc-stars">· · ·</span><span class="cc-meta">${s.id === 'jelly' ? '밤바다 수영에서…' : '항해 중 만날 수 있어요'}</span></div>`;
+      const hint = s.id === 'jelly' ? '밤바다 수영에서 만나요' : (s.id === 'seal' ? '제주 해역 · 가을~겨울 항해에서 만나요' : '항해 중 만날 수 있어요');
+      return `<div class="codex-card locked" data-id="${s.id}"><span class="cc-icon q">?</span><span class="cc-name">???</span><span class="cc-stars">· · ·</span>${badge}<span class="cc-meta">${hint}</span></div>`;
     }).join('');
   }
 
@@ -2158,22 +2186,27 @@
   }
 
   function startRandomEncounter() {
-    // 원산지·계절별 야생동물 (REGION_SEASON_SPECIES와 같은 규칙): 봄·여름 제주는 남방큰돌고래가, 가을·겨울은 혹등고래 회유기가 많다
+    // 원산지·계절별 야생동물 (REGION_SEASON_SPECIES와 같은 규칙)
+    //   · 제주: 가을·겨울은 혹등고래 회유기 + 점박이물개(찬바다), 봄·여름은 남방큰돌고래 중심
+    //   · 오키나와: 고래상어가 수면을 미끄러지듯 지나간다 (점박이물개 없음 — 아열대 산호초)
+    //   · 타이완 해협: 혹등고래·남방큰돌고래·해양경찰 (점박이물개 없음 — 아열대 해협)
     const season = (W.getSeason && W.getSeason()) || 'winter';
     const coldSea = season === 'autumn' || season === 'winter';
-    // 오키나와 해역: 낮·노을에도 고래상어가 수면을 미끄러지듯 지나간다 (제주 풀은 그대로 유지)
     const oki = S.region === 'okinawa';
     const tw = S.region === 'taiwan';
+    const sealHere = sealAllowed(S.region, season);
     const pool = tw
-      ? (coldSea ? ['whale', 'whale', 'dolphin', 'seal', 'coast', 'whale']
-                 : ['dolphin', 'dolphin', 'whale', 'whale', 'seal', 'coast'])
+      ? (coldSea ? ['whale', 'whale', 'dolphin', 'coast', 'whale']
+                 : ['dolphin', 'dolphin', 'whale', 'whale', 'coast'])
       : oki
-      ? (coldSea ? ['whaleshark', 'whaleshark', 'whale', 'dolphin', 'seal', 'coast']
-                 : ['whaleshark', 'whaleshark', 'dolphin', 'dolphin', 'seal', 'whale', 'coast'])
+      ? (coldSea ? ['whaleshark', 'whaleshark', 'whale', 'dolphin', 'coast']
+                 : ['whaleshark', 'whaleshark', 'dolphin', 'dolphin', 'whale', 'coast'])
       : (coldSea ? ['whale', 'whale', 'dolphin', 'seal', 'coast']
-                 : ['dolphin', 'dolphin', 'dolphin', 'seal', 'whale', 'coast']);
+                 : ['dolphin', 'dolphin', 'dolphin', 'whale', 'coast']);
     let pick = pool[randi(pool.length)];
+    if (pick === 'seal' && !sealHere) pick = pool.find(x => x !== 'seal') || 'coast';
     if (pick === RT.lastEncType) pick = pool[randi(pool.length)];
+    if (pick === 'seal' && !sealHere) pick = 'dolphin';
     RT.lastEncType = pick;
     if (pick === 'dolphin' || pick === 'seal') {
       const name = pick === 'dolphin' ? '남방큰돌고래 떼' : '점박이물개 떼';
@@ -2690,11 +2723,11 @@
         <div class="life-note">🌬️ 돌풍 땐 돛을 접으면 안정 보너스! 🌤️ 무풍 땐 전진(엔진)을 보태 보세요.</div>`;
       SFX.tick();
     } else if (kind === 'cook') {
-      const rows = RECIPES.map(r => {
+      const rows = recipesFor(S.region).map(r => {
         const ok = S.fishStock >= r.fish && S.food >= r.food;
         return `<div class="cook-row"><div><b>${r.name}</b><small>${r.desc} → 😌 스트레스 -${r.stress}</small></div><button type="button" data-act="cook" data-id="${r.id}" ${ok ? '' : 'disabled'}>${ok ? '요리하기' : '재료 부족'}</button></div>`;
       }).join('');
-      lifePanel.innerHTML = `<h4>🍲 요리 — 배 안의 따뜻한 한 끼</h4>${rows}<div class="life-note">보유: 물고기 ${S.fishStock}마리 · 식량 ${Math.round(S.food)}% · 스트레스 ${Math.round(S.stress)}</div>`;
+      lifePanel.innerHTML = `<h4>🍲 요리 — ${REGION_NAME[S.region]} 현지 한 끼</h4>${rows}<div class="life-note">보유: 물고기 ${S.fishStock}마리 · 식량 ${Math.round(S.food)}% · 스트레스 ${Math.round(S.stress)}</div>`;
       SFX.tick();
     } else if (kind === 'sleep') {
       lifePanel.innerHTML = `<h4>😴 수면 · 시간대</h4>
@@ -2712,7 +2745,7 @@
     }
   }
   function doCook(id) {
-    const r = RECIPES.find(x => x.id === id); if (!r) return;
+    const r = recipesFor(S.region).find(x => x.id === id); if (!r) { showToast('이 해역에서는 만들 수 없는 요리예요', 'warn', 1500); return; }
     if (S.fishStock < r.fish || S.food < r.food) { showToast('재료가 부족해요', 'warn', 1500); return; }
     S.fishStock -= r.fish; S.food = clamp(S.food - r.food + (r.food ? 0 : 0), 0, 100);
     S.water = clamp(S.water + r.water, 0, 100);
@@ -2777,6 +2810,8 @@
   function openBig(tab) {
     clearIslandInput();
     RT.modalOpen = true; bigModal.hidden = false; bigModal.setAttribute('aria-hidden', 'false');
+    // 도감을 열면 지금 항해 중인 해역 탭이 기본 선택 (오키나와에서 열면 🌺 오키나와 탭)
+    if (tab == null || tab === 'codex') RT.codexRegion = S.region;
     setBigTab(tab || 'codex');
     syncPaused(); SFX.click();
   }
@@ -2790,7 +2825,7 @@
     tabCodex.hidden = tab !== 'codex'; tabJournal.hidden = tab !== 'journal'; tabMap.hidden = tab !== 'map';
     bigTitle.textContent = tab === 'codex' ? '해양친구 도감' : tab === 'journal' ? '항해 일지' : '항해 지도';
     bigEyebrow.textContent = tab === 'codex' ? `만난 친구 ${foundCount()}/${FISH.length}` : tab === 'journal' ? `기록 ${S.logs.length}건` : `정박 ${visitedCount()}/3 · 지도가 곧 세이브 파일`;
-    if (tab === 'codex') renderCodex();
+    if (tab === 'codex') { if (!RT.codexRegion) RT.codexRegion = S.region; renderCodex(); }
     if (tab === 'journal') renderJournal();
     if (tab === 'map') renderMap();
   }
@@ -3470,12 +3505,14 @@
       cook: doCook, sleep: doSleep, photo: takePhoto,
       forceEvent(type) {
         RT.enc = null; RT.coast = null; hideEventBar();
+        if (type === 'seal' && !sealAllowed(S.region, (W.getSeason && W.getSeason()) || 'winter')) return false;   // 점박이물개는 제주 찬바다에만
         if (type === 'dolphin' || type === 'seal') { RT.enc = { type, stage: 'meet', t: 0, calmT: 0, accT: 0, t0: RT.time, choiceMode: true }; }
         else if (type === 'whale') { RT.enc = { type: 'whale', stage: 'meet', t: 0, watchT: 0, done: false, t0: RT.time, choiceMode: true }; }
         else if (type === 'whaleshark') { RT.enc = { type: 'whaleshark', stage: 'meet', t: 0, watchT: 0, done: false, t0: RT.time, choiceMode: true }; }
         else if (type === 'coast') { RT.coast = { phase: 'approach', t: 0 }; }
         else if (type === 'gust') { RT.nextGustKind = 'gust'; startGust(); }
         else if (type === 'calm') { RT.nextGustKind = 'calm'; startGust(); }
+        return true;
       },
       feed: feedEncounter,
       // QA: 현재 해역의 랜덤 조우 풀에서 한 번 뽑는다 (조우 타입 반환). 오키나와에만 고래상어가 나오는지 검증용

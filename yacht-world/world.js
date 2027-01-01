@@ -188,7 +188,7 @@
 
   /* ---------------------------------------------------------------- asset cache-busting + CC0 GLB helpers */
   // Cache-busting query so phone Chrome always fetches the fresh build on a single refresh.
-  const ASSET_V = '20270101-4';
+  const ASSET_V = '20270101-5';
   const assetUrl = (p) => p + '?v=' + ASSET_V;
 
   // linear THREE.Color -> soft matte Ghibli pastel (slightly desaturated, lifted, warm-tinted)
@@ -358,22 +358,25 @@
         bobber: [['yellow-tang', 2, 0.60], ['cowfish', 1, 0.55], ['mandarinfish', 1, 0.44]],
       }),
     },
-    /* ---- 3구간 · 타이완 해협: 사파이어·청록 바다, 대만흰살농어·황다랑어·은갈치·날치·자주복·부시리 ---- */
+    /* ---- 3구간 · 타이완 해협: 사파이어·청록 바다, 대만흰살농어·황다랑어·은갈치·날치·자주복·부시리 ----
+       수중 어종: 산호초 열대어(만다린피시·거북복 떼) 대신 은빛·청색·황금 회유어 조합 —
+       은빛 카디널피시 떼(은갈치·대만흰살농어 무리), 푸른 등에 금빛 옆줄의 카디널피시 떼(황다랑어·부시리),
+       금빛 옐로탱(황금 회유어), 은회색 그루퍼(대만흰살농어), 작은 자줏빛 복어(자주복)만 남긴다. */
     taiwan: {
       label: '타이완 해협 · 화롄 · 지룽 · 단수이', climate: '아열대 해협 (쿠로시오 지류 · 타이완 해협)',
       seasons: allSeasons({
         title: '타이완 해협 — 황다랑어·부시리 떼, 대만흰살농어, 자주복, 날치, 은갈치',
-        species: ['황다랑어·부시리 무리', '대만흰살농어', '자주복', '날치', '은갈치', '자주복·거북복'],
+        species: ['황다랑어·부시리 무리', '대만흰살농어', '은갈치', '날치', '자주복'],
         wildlife: ['turtle', 'whale'],
         schools: [
-          ['cardinalfish', 12, 12.5, -2.9, 0.15, 0.5, 1, 0.52, {}],
-          ['cardinalfish', 9, 19.5, -3.8, 0.11, 2.8, -1, 0.48, {}],
-          ['yellow-tang', 7, 15.0, -3.2, 0.13, 4.1, 1, 0.56, {}],
-          ['cowfish', 4, 9.5, -2.6, 0.12, 1.7, -1, 0.52, {}],
-          ['coral-grouper', 4, 13.5, -2.4, 0.16, 1.2, -1, 0.9, {}],
-          ['mandarinfish', 5, 7.8, -2.5, 0.19, 3.7, 1, 0.4, {}],
+          ['cardinalfish', 14, 13.5, -3.0, 0.22, 0.5, 1, 0.92, {}],
+          ['cardinalfish', 10, 21.5, -4.1, 0.16, 2.8, -1, 0.84, {}],
+          ['cardinalfish', 8, 9.0, -2.2, 0.12, 3.9, -1, 0.72, {}],
+          ['coral-grouper', 4, 14.0, -2.6, 0.16, 1.2, -1, 1.05, {}],
+          ['yellow-tang', 6, 16.0, -3.4, 0.18, 4.1, 1, 0.72, {}],
+          ['cowfish', 3, 10.0, -2.9, 0.12, 1.7, -1, 0.50, {}],
         ],
-        bobber: [['cardinalfish', 3, 0.5], ['yellow-tang', 1, 0.56], ['cowfish', 1, 0.52]],
+        bobber: [['cardinalfish', 3, 0.62], ['yellow-tang', 1, 0.60], ['cowfish', 1, 0.50]],
       }),
     },
     southeast_asia: {
@@ -1156,17 +1159,20 @@
       };
     }
 
-    function buildVillage(parent, seed, cx, cz, count, rx, rz, groundH) {
+    function buildVillage(parent, seed, cx, cz, count, rx, rz, groundH, style) {
       let s = seed; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
       const bodyGeo = new T.BoxGeometry(1, 1, 1);
       const roofGeo = new T.ConeGeometry(0.82, 0.7, 4, 1); roofGeo.rotateY(Math.PI / 4);
       const bodyMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
-      const roofMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
+      const roofMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: style === 'oki' ? 0.58 : 0.8 });
       const bodies = new T.InstancedMesh(bodyGeo, bodyMat, count);
       const roofs = new T.InstancedMesh(roofGeo, roofMat, count);
       const dummy = new T.Object3D();
-      const bodyCols = ['#f2e8d5', '#eadcc4', '#f7f1e4', '#e3e9ea', '#f5e3cf'];
-      const roofCols = ['#d9693a', '#3f7f8c', '#b8553c', '#4a7a68', '#e39a4a', '#8a5a4a'];
+      // 류큐풍 붉은 기와지붕(오키나와) — 주황빛이 도는 테라코타 붉은 기와만 사용, 담은 흰 회벽
+      const bodyCols = style === 'oki' ? ['#fbf5e6', '#f7efdd', '#fff9ec', '#f2e9d6', '#faf1e0']
+        : (style === 'tw' ? ['#f1e7d4', '#eadbc2', '#f6eee0', '#e5e2d8', '#f2e0cc'] : ['#f2e8d5', '#eadcc4', '#f7f1e4', '#e3e9ea', '#f5e3cf']);
+      const roofCols = style === 'oki' ? ['#c8402e', '#bd3829', '#d24c36', '#b03026', '#c94732']
+        : (style === 'tw' ? ['#b8553c', '#8a5a4a', '#c9704a', '#7a6a5c', '#a94a3a'] : ['#d9693a', '#3f7f8c', '#b8553c', '#4a7a68', '#e39a4a', '#8a5a4a']);
       const lights = [];
       for (let i = 0; i < count; i++) {
         const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd());
@@ -1203,8 +1209,16 @@
       const cols = oki ? ['#3f8a52', '#4b9a56', '#357a4a', '#5aa862'] : ['#3f6b45', '#4b7a4a', '#35603f', '#588450'];
       const oranges = [];
       for (let i = 0; i < count; i++) {
-        const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd());
-        const x = cx + Math.cos(a) * rx * rr, z = cz + Math.sin(a) * rz * rr;
+        let x, z;
+        if (oki && !tw) {
+          // 오키나와: 무작위 흩뿌림 대신 해안선을 따라 황금각 간격으로 정돈된 야자수 숲 (0.56R ~ 0.92R 띠)
+          const a = i * 2.399963 + (rnd() - 0.5) * 0.14;
+          const rr = 0.56 + 0.36 * (((i * 0.618034) % 1)) + (rnd() - 0.5) * 0.04;
+          x = cx + Math.cos(a) * rx * rr; z = cz + Math.sin(a) * rz * rr;
+        } else {
+          const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd());
+          x = cx + Math.cos(a) * rx * rr; z = cz + Math.sin(a) * rz * rr;
+        }
         const y0 = groundH(x, z);
         const sc = 2.2 + rnd() * 2.6;
         dummy.position.set(x, y0 + sc * 0.8, z); dummy.rotation.set(0, rnd() * 6, 0); dummy.scale.set(sc, sc * 1.05, sc); dummy.updateMatrix();
@@ -1260,13 +1274,13 @@
       return g;
     }
 
-    function buildRocks(parent, seed, pts, count, spread, sizeMin, sizeMax, yJitter) {
+    function buildRocks(parent, seed, pts, count, spread, sizeMin, sizeMax, yJitter, pal) {
       let s = seed; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
       const geo = new T.DodecahedronGeometry(1, 0);
       const mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
       const mesh = new T.InstancedMesh(geo, mat, count);
       const dummy = new T.Object3D();
-      const cols = ['#3d3f42', '#4a4a4a', '#55514c', '#3a3c40', '#5a554e'];
+      const cols = pal || ['#3d3f42', '#4a4a4a', '#55514c', '#3a3c40', '#5a554e'];
       for (let i = 0; i < count; i++) {
         const p = pts[i % pts.length];
         const x = p[0] + (rnd() - 0.5) * spread, z = p[1] + (rnd() - 0.5) * spread;
@@ -1281,21 +1295,188 @@
       parent.add(mesh);
     }
 
+    /* ---------- regional scenery helpers (v20270101-5) — 현지에 꼭 맞는 섬 배경 소품 ---------- */
+    // 제주 현무암(화산석): 검고 푸른기 도는 돌판 색
+    const BASALT_COLS = ['#25272b', '#2c2e33', '#33353a', '#212327', '#3a393c', '#2a2c30'];
+    // 제주 돌담 — 현무암 돌을 두어 켜 쌓은 낮은 밭담/마을 담 (땅 위에만, 물에 잔 길면 건너뜄다)
+    function buildBasaltWall(parent, seed, pts, gh, h) {
+      let s = seed; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+      const blocks = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const ax = pts[i][0], az = pts[i][1], bx = pts[i + 1][0], bz = pts[i + 1][1];
+        const ang = Math.atan2(bz - az, bx - ax);
+        const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 2.4));
+        for (let k = 0; k < n; k++) {
+          const t = (k + 0.5) / n;
+          const x = ax + (bx - ax) * t + (rnd() - 0.5) * 0.5, z = az + (bz - az) * t + (rnd() - 0.5) * 0.5;
+          const y = gh(x, z); if (y < 0.4) continue;
+          blocks.push([x, y, z, ang + (rnd() - 0.5) * 0.12]);
+        }
+      }
+      if (!blocks.length) return null;
+      const geo = new T.BoxGeometry(1, 1, 1);
+      const mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.98 });
+      const mesh = new T.InstancedMesh(geo, mat, blocks.length * 2);
+      const d = new T.Object3D();
+      const H = h || 1.25;
+      blocks.forEach((b, i) => {
+        const [x, y, z, ang] = b;
+        d.position.set(x, y + H * 0.30, z); d.rotation.set(0, ang, 0); d.scale.set(2.35 + rnd() * 0.3, H * 0.62, 0.78 + rnd() * 0.14); d.updateMatrix();
+        mesh.setMatrixAt(i * 2, d.matrix); mesh.setColorAt(i * 2, new T.Color(BASALT_COLS[Math.floor(rnd() * BASALT_COLS.length)]));
+        d.position.set(x + (rnd() - 0.5) * 0.3, y + H * 0.80, z + (rnd() - 0.5) * 0.3); d.rotation.set(0, ang + (rnd() - 0.5) * 0.1, 0); d.scale.set(1.7 + rnd() * 0.4, H * 0.45, 0.66 + rnd() * 0.12); d.updateMatrix();
+        mesh.setMatrixAt(i * 2 + 1, d.matrix); mesh.setColorAt(i * 2 + 1, new T.Color(BASALT_COLS[Math.floor(rnd() * BASALT_COLS.length)]));
+      });
+      mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      parent.add(mesh);
+      return mesh;
+    }
+    // 제주 유채꽃 밭 — 노란 꽃 점무리 + 잎/줄기 초록 바탕 (작은 클러스터로만, 과하지 않게)
+    function buildFlowerField(parent, seed, cx, cz, rx, rz, count, gh, cols, size) {
+      let s = seed; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+      const leaf = [], petal = [];
+      const colArr = [];
+      const palette = cols || ['#ffe14a', '#ffd23c', '#fff07c', '#ffdd45'];
+      const sc = size || 2.5;
+      for (let i = 0; i < count; i++) {
+        const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd());
+        const x = cx + Math.cos(a) * rx * rr, z = cz + Math.sin(a) * rz * rr;
+        const y = gh(x, z); if (y < 0.25) continue;
+        leaf.push(x, y + 0.32 + rnd() * 0.22, z);
+        petal.push(x + (rnd() - 0.5) * 0.3, y + 0.72 + rnd() * 0.28, z + (rnd() - 0.5) * 0.3);
+        const c = new T.Color(palette[Math.floor(rnd() * palette.length)]); colArr.push(c.r, c.g, c.b);
+      }
+      const mk = (arr, colHex, size, opacity) => {
+        if (!arr.length) return null;
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(arr, 3));
+        const m = new T.PointsMaterial({ map: glowTex, alphaTest: 0.08, color: colHex, size, sizeAttenuation: true, transparent: true, opacity, depthWrite: false });
+        const p = new T.Points(g, m); p.frustumCulled = false; parent.add(p); return p;
+      };
+      mk(leaf, '#5f9a48', sc * 0.85, 0.72);
+      // 멀리서도 유채밭으로 읽히도록 작은 노란 꽃 무더기(낮게 깔린 클러스터)를 드문드문 — 근경용(size 지정)은 생략
+      if (!size) {
+        const nBlob = Math.max(5, Math.round(count / 16));
+        const blobGeo = new T.IcosahedronGeometry(1, 0);
+        const blobMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+        const blobs = new T.InstancedMesh(blobGeo, blobMat, nBlob);
+        const d = new T.Object3D(); let bi = 0;
+        const bcols = ['#f6d928', '#eed026', '#fbe23a', '#e2c62c'];
+        for (let i = 0; i < nBlob; i++) {
+          const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()) * 0.78;
+          const x = cx + Math.cos(a) * rx * rr, z = cz + Math.sin(a) * rz * rr;
+          const y = gh(x, z); if (y < 0.3) continue;
+          d.position.set(x, y + 0.36, z); d.rotation.set(0, rnd() * 6, 0);
+          d.scale.set(1.8 + rnd() * 2.8, 0.55 + rnd() * 0.45, 1.5 + rnd() * 1.9); d.updateMatrix();
+          blobs.setMatrixAt(bi, d.matrix); blobs.setColorAt(bi, new T.Color(bcols[bi % bcols.length])); bi++;
+        }
+        blobs.count = bi; blobs.instanceMatrix.needsUpdate = true; if (blobs.instanceColor) blobs.instanceColor.needsUpdate = true;
+        if (bi) parent.add(blobs);
+      }
+      return mk(petal, '#ffe14a', sc, 0.95);
+    }
+    // 제주 감귤나무 군데 — 둥근 짙은 잎 수관 + 주황 감귤 점
+    function buildCitrusGrove(parent, seed, cx, cz, rx, rz, count, gh) {
+      let s = seed; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+      const geo = new T.IcosahedronGeometry(1, 1);
+      const mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
+      const mesh = new T.InstancedMesh(geo, mat, count);
+      const d = new T.Object3D(); const dots = [];
+      for (let i = 0; i < count; i++) {
+        const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd());
+        const x = cx + Math.cos(a) * rx * rr, z = cz + Math.sin(a) * rz * rr;
+        const y = gh(x, z); const sc = 2.4 + rnd() * 1.2;
+        d.position.set(x, Math.max(y, 0.2) + sc * 0.85, z); d.rotation.set(0, rnd() * 6, 0); d.scale.set(sc, sc * 0.95, sc); d.updateMatrix();
+        mesh.setMatrixAt(i, d.matrix); mesh.setColorAt(i, new T.Color(rnd() < 0.5 ? '#2f6b3f' : '#3b7a45'));
+        for (let k = 0; k < 6; k++) dots.push(x + (rnd() - 0.5) * sc * 1.5, y + sc * 0.85 + (rnd() - 0.3) * sc, z + (rnd() - 0.5) * sc * 1.5);
+      }
+      mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      parent.add(mesh);
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(dots, 3));
+      const om = new T.PointsMaterial({ map: glowTex, alphaTest: 0.08, color: 0xff9226, size: 2.9, sizeAttenuation: true, transparent: true, opacity: 0.95, depthWrite: false });
+      const pts = new T.Points(g, om); pts.frustumCulled = false; parent.add(pts);
+      return mesh;
+    }
+    // 한라산·오름 같은 완만한 방패형 화산 실루엣 (밑이 넓고 꼭대기가 둥근 유순한 곡선 — 완만한 S자 능선)
+    function makeShield(R, H, colA, colB, seed, round) {
+      const pts = [];
+      const N = 20;
+      for (let i = 0; i <= N; i++) {
+        const u = 1 - i / N;                        // 1 = 바깥 기슭 → 0 = 정상 (LatheGeometry는 바깥에서 중심 순서)
+        const rr = R * u;
+        const s = u * u * (3 - 2 * u);             // 양쪽 끝이 완만한 S자 능선
+        const y = H * (1 - Math.pow(s, round || 1));
+        pts.push(new T.Vector2(Math.max(0.01, rr), Math.max(0, y - 0.35 * u)));
+      }
+      const geo = new T.LatheGeometry(pts, 44);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), z = pos.getZ(i); const rr = Math.hypot(x, z);
+        if (rr > 0.5) {
+          const ang = Math.atan2(z, x);
+          const kk = 1 + Math.sin(ang * 3 + seed) * 0.06 + Math.sin(ang * 5.3 + seed * 2.1) * 0.035;
+          pos.setX(i, x * kk); pos.setZ(i, z * kk);
+        }
+      }
+      const colors = new Float32Array(pos.count * 3);
+      const cA = new T.Color(colA), cB = new T.Color(colB), tmp = new T.Color();
+      for (let i = 0; i < pos.count; i++) {
+        const y = Math.max(0, pos.getY(i));
+        const t = clamp(y / Math.max(1, H), 0, 1);
+        tmp.copy(cA).lerp(cB, t);
+        colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
+      }
+      geo.setAttribute('color', new T.BufferAttribute(colors, 3));
+      geo.computeVertexNormals();
+      return new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0 }));
+    }
+    // 타이베이 101 원경 — 8단 역피라미드 대나무 마디 + 유리 커튼월 + 금빛 마디 밴드 (v20270101-5)
+    function makeTaipei101() {
+      const g = new T.Group();
+      const glassA = new T.MeshStandardMaterial({ color: '#4f9aa3', roughness: 0.26, metalness: 0.35, emissive: new T.Color('#1c555c'), emissiveIntensity: 0.30 });
+      const glassB = new T.MeshStandardMaterial({ color: '#68b5b8', roughness: 0.22, metalness: 0.40, emissive: new T.Color('#2a6a6e'), emissiveIntensity: 0.34 });
+      const gold = new T.MeshStandardMaterial({ color: '#e8c26a', roughness: 0.42, metalness: 0.5, emissive: new T.Color('#ffcf6a'), emissiveIntensity: 0.62 });
+      const stone = new T.MeshStandardMaterial({ color: '#93a9aa', roughness: 0.82 });
+      const R2 = Math.SQRT2;
+      // 기단부(쇼핑몰·타워 베이스): 넓은 4각 플린스
+      const plinth = new T.Mesh(new T.CylinderGeometry(11.5 * R2, 13.6 * R2, 14, 4, 1), stone);
+      plinth.rotation.y = Math.PI / 4; plinth.position.y = 7; g.add(plinth);
+      // 8개 마디: 각 마디는 아래가 좁고 위로 갈수록 살짝 벌어지는 역피라미드(대나무 마디) — 위로 갈수록 전체 폭은 좁아진다
+      let y = 14;
+      for (let k = 0; k < 8; k++) {
+        const wb = 7.8 - k * 0.34;         // 마디 아래 반폭
+        const wt = wb + 0.85;               // 마디 위 반폭 (역피라미드 = 위가 넓다)
+        const h = 14.2;
+        const seg = new T.Mesh(new T.CylinderGeometry(wt * R2, wb * R2, h, 4, 1), k % 2 ? glassB : glassA);
+        seg.rotation.y = Math.PI / 4; seg.position.y = y + h / 2; g.add(seg);
+        // 마디 이음부: 금빛 밴드(야간 금빛 포인트)
+        const band = new T.Mesh(new T.CylinderGeometry((wt + 0.32) * R2, (wt + 0.32) * R2, 1.0, 4, 1), gold);
+        band.rotation.y = Math.PI / 4; band.position.y = y + h + 0.15; g.add(band);
+        y += h + 0.72;
+      }
+      // 상단 관측대(금빛 왕관) + 첨탑
+      const crown = new T.Mesh(new T.CylinderGeometry(3.6 * R2, 4.9 * R2, 4.6, 4, 1), gold);
+      crown.rotation.y = Math.PI / 4; crown.position.y = y + 2.3; g.add(crown);
+      const needle = new T.Mesh(new T.CylinderGeometry(0.26, 1.4, 30, 8), stone); needle.position.y = y + 4.6 + 15; g.add(needle);
+      const tipBall = new T.Mesh(new T.SphereGeometry(0.8, 8, 6), gold); tipBall.position.y = y + 4.6 + 10.5; g.add(tipBall);
+      return g;
+    }
+
     /* ---------- JEJU PORT ---------- */
     {
       const P = PORTS[0]; const cx = P.x, cz = P.z, R = P.R, H = P.H;
       const g = new T.Group(); islandGroup.add(g);
-      const land = makeLand(R, H, '#6f7f52', '#42603f', 1.3); land.position.set(cx, -1.8, cz); g.add(land);
-      const beach = new T.Mesh(new T.CylinderGeometry(R * 1.03, R * 1.05, 1.8, 40, 1, true), new T.MeshStandardMaterial({ color: 0xd8c49c, roughness: 1, side: T.DoubleSide }));
+      const land = makeLand(R, H, '#66794f', '#3d5a3d', 1.3); land.position.set(cx, -1.8, cz); g.add(land);
+      const beach = new T.Mesh(new T.CylinderGeometry(R * 1.03, R * 1.05, 1.8, 40, 1, true), new T.MeshStandardMaterial({ color: '#cdb894', roughness: 1, side: T.DoubleSide }));
       beach.position.set(cx, -0.8, cz); g.add(beach);
       const gh = landHeightFn(cx, cz, R, H); islandH.push(gh);
-      // Hallasan silhouette rising behind the harbor
-      const halla = makeLand(150, 185, '#6d6d96', '#8e88b0', 4.4, true); halla.position.set(cx - 360, -4.5, cz); g.add(halla);
-      const oreum1 = makeLand(48, 34, '#6c7a52', '#4a6a46', 2.2); oreum1.position.set(cx - 55, -2.2, cz - 25); g.add(oreum1);
-      const oreum2 = makeLand(36, 24, '#6c7a52', '#48664a', 5.1); oreum2.position.set(cx - 80, -2.2, cz + 55); g.add(oreum2);
-      // breakwater curving east toward harbor mouth
-      buildRocks(g, 11, [[56, 66], [70, 48], [68, 30], [54, 16], [40, 9], [24, 5]], 90, 12, 3.2, 6.5, 0.3);
-      buildRocks(g, 12, [[-30, 190], [-58, 150], [-40, 140]], 26, 10, 3, 5.5, 0.2);
+      // Hallasan — 겹겹이 완만한 방패형 능선(뒤 주봉 + 앞 어깨 능선)이 수평선 너머로 완만하게
+      const hallaBack = makeShield(330, 165, '#547f78', '#8fa9ae', 4.4); hallaBack.position.set(cx - 500, -1.6, cz - 40); g.add(hallaBack);
+      const hallaShoulder = makeShield(190, 88, '#587e68', '#8ea79f', 5.7); hallaShoulder.position.set(cx - 300, -1.4, cz + 96); g.add(hallaShoulder);
+      const oreum1 = makeShield(52, 26, '#5d7c50', '#3f6a44', 2.2); oreum1.position.set(cx - 55, -1.2, cz - 25); g.add(oreum1);
+      const oreum2 = makeShield(40, 19, '#5f7e52', '#40684a', 5.1); oreum2.position.set(cx - 80, -1.2, cz + 55); g.add(oreum2);
+      const oreum3 = makeShield(34, 15, '#607d50', '#446b49', 7.8); oreum3.position.set(cx + 20, -1.0, cz - 78); g.add(oreum3);
+      // breakwater curving east toward harbor mouth — 검은 현무암 돌
+      buildRocks(g, 11, [[56, 66], [70, 48], [68, 30], [54, 16], [40, 9], [24, 5]], 90, 12, 3.2, 6.5, 0.3, BASALT_COLS);
+      buildRocks(g, 12, [[-30, 190], [-58, 150], [-40, 140]], 26, 10, 3, 5.5, 0.2, BASALT_COLS);
       // pier
       const pier = new T.Mesh(new T.BoxGeometry(24, 1.8, 8), new T.MeshStandardMaterial({ color: 0xb8b2a6, roughness: 0.9 }));
       pier.position.set(30, 0.9, 46); pier.rotation.y = -0.4; g.add(pier);
@@ -1305,6 +1486,19 @@
       // village on east slope facing the sea
       buildVillage(g, 31, 6, 62, 42, 48, 38, gh);
       buildTrees(g, 41, cx - 20, cz + 6, 34, R * 0.7, R * 0.7, gh, 0);
+      // 현무암 돌담 — 마을 앞 밭담·해안 담 (땅 위로만 이어지고, 물에 잠기는 구간은 건넌다)
+      buildBasaltWall(g, 14, [[18, 18], [44, 30], [64, 52], [62, 80], [40, 100], [8, 106]], gh, 1.35);
+      buildBasaltWall(g, 15, [[-52, 22], [-26, 16], [-2, 18]], gh, 1.1);
+      buildBasaltWall(g, 16, [[-84, 78], [-60, 96], [-34, 104]], gh, 1.1);
+      // 유채꽃 작은 클러스터 + 감귤나무 군데 — 과하지 않게 작은 점으로
+      buildFlowerField(g, 17, cx - 34, cz - 8, 16, 9, 280, gh);
+      buildFlowerField(g, 18, cx - 22, cz + 66, 15, 8, 280, gh);
+      buildFlowerField(g, 19, cx - 10, cz - 50, 13, 8, 190, gh);
+      buildFlowerField(g, 22, cx + 26, cz + 58, 11, 7, 190, gh);
+      buildFlowerField(g, 23, cx + 58, cz + 42, 12, 7, 200, gh);
+      buildFlowerField(g, 24, cx + 40, cz + 70, 10, 6, 170, gh);
+      buildCitrusGrove(g, 20, cx + 6, cz + 82, 13, 7, 11, gh);
+      buildCitrusGrove(g, 21, cx - 62, cz + 30, 10, 7, 9, gh);
     }
 
     /* ---------- SEONGSANPO ---------- */
@@ -1336,12 +1530,18 @@
       ilchul.position.set(cx + 44, -2.8, cz - 22); ilchul.scale.set(0.84, 0.84, 0.84); g.add(ilchul);
       const oreum = makeLand(46, 30, '#6e7d56', '#4d6d4a', 6.3); oreum.position.set(cx - 40, -2.2, cz - 55); g.add(oreum);
       // harbor on the west side (approached from Jeju)
-      buildRocks(g, 21, [[cx - 82, cz + 44], [cx - 96, cz + 26], [cx - 94, cz + 6], [cx - 84, cz - 10], [cx - 68, cz - 18]], 70, 11, 3.2, 6.2, 0.3);
+      buildRocks(g, 21, [[cx - 82, cz + 44], [cx - 96, cz + 26], [cx - 94, cz + 6], [cx - 84, cz - 10], [cx - 68, cz - 18]], 70, 11, 3.2, 6.2, 0.3, BASALT_COLS);
       // village south-west shore
       buildVillage(g, 23, cx - 36, cz + 46, 32, 40, 34, gh);
       buildTrees(g, 24, cx + 18, cz - 30, 26, 50, 46, (x, z) => Math.max(gh(x, z), 4), 1);
       makeLighthouse(cx - 86, cz + 8, 22, 0xf6f2e9, g);
       makeLighthouse(cx - 58, cz + 76, 11, 0xe2503c, g);
+      // 제주 현무암 돌담 · 유채꽃 · 감귤나무 군데
+      buildBasaltWall(g, 25, [[cx - 62, cz + 30], [cx - 42, cz + 16], [cx - 18, cz + 10], [cx + 6, cz + 14]], gh, 1.2);
+      buildBasaltWall(g, 26, [[cx + 30, cz - 44], [cx + 44, cz - 24], [cx + 46, cz + 2]], gh, 1.1);
+      buildFlowerField(g, 27, cx - 8, cz - 26, 15, 9, 200, gh);
+      buildFlowerField(g, 28, cx + 34, cz + 34, 12, 8, 140, gh);
+      buildCitrusGrove(g, 29, cx + 12, cz + 6, 10, 7, 7, gh);
       // second islet gap
     }
 
@@ -1351,17 +1551,21 @@
       const g = new T.Group(); islandGroup.add(g);
       const land = makeLand(R, H, '#6d7158', '#435d47', 3.3); land.position.set(cx, -1.8, cz); g.add(land);
       const gh = landHeightFn(cx, cz, R, H); islandH.push(gh);
-      // steep rocky oreums
-      const cliff1 = makeLand(56, 74, '#726b60', '#55735a', 8.1); cliff1.position.set(cx - 22, -2.5, cz - 18); g.add(cliff1);
-      const cliff2 = makeLand(44, 54, '#6f6a62', '#51705a', 9.4); cliff2.position.set(cx + 34, -2.5, cz - 44); g.add(cliff2);
-      const cliff3 = makeLand(36, 40, '#767066', '#557458', 10.2); cliff3.position.set(cx - 62, -2.5, cz - 48); g.add(cliff3);
+      // steep rocky oreums — 검은 현무암 절벽
+      const cliff1 = makeLand(56, 74, '#575754', '#4c6a56', 8.1); cliff1.position.set(cx - 22, -2.5, cz - 18); g.add(cliff1);
+      const cliff2 = makeLand(44, 54, '#545450', '#4a6654', 9.4); cliff2.position.set(cx + 34, -2.5, cz - 44); g.add(cliff2);
+      const cliff3 = makeLand(36, 40, '#5a5852', '#4e6a56', 10.2); cliff3.position.set(cx - 62, -2.5, cz - 48); g.add(cliff3);
       // second islet
-      const islet = makeLand(52, 34, '#777063', '#4f6c4a', 12.5); islet.position.set(cx - 118, -2.2, cz + 58); g.add(islet);
-      buildRocks(g, 31, [[cx + 28, cz + 72], [cx + 46, cz + 64], [cx + 58, cz + 46], [cx + 50, cz + 30]], 56, 10, 3, 6, 0.3);
+      const islet = makeLand(52, 34, '#5c5955', '#4a6549', 12.5); islet.position.set(cx - 118, -2.2, cz + 58); g.add(islet);
+      buildRocks(g, 31, [[cx + 28, cz + 72], [cx + 46, cz + 64], [cx + 58, cz + 46], [cx + 50, cz + 30]], 56, 10, 3, 6, 0.3, BASALT_COLS);
       buildVillage(g, 33, cx + 18, cz + 52, 26, 32, 28, gh);
       buildTrees(g, 34, cx - 6, cz - 10, 40, 66, 60, (x, z) => Math.max(gh(x, z), 3), 2);
       makeLighthouse(cx + 42, cz + 66, 17, 0xf6f2e9, g);
       makeLighthouse(cx + 4, cz + 88, 9, 0xe2503c, g);
+      // 추자도 현무암 돌담 · 작은 유채꽃 클러스터
+      buildBasaltWall(g, 35, [[cx - 8, cz + 30], [cx + 10, cz + 22], [cx + 30, cz + 24], [cx + 46, cz + 36]], gh, 1.15);
+      buildFlowerField(g, 36, cx - 6, cz + 14, 12, 7, 130, gh);
+      buildCitrusGrove(g, 37, cx + 42, cz + 8, 8, 6, 5, gh);
     }
 
     /* ---------- OKINAWA (2구간) — subtropical emerald islands in their own far sea ---------- */
@@ -1372,8 +1576,8 @@
       // NAHA — harbor town with white-red lighthouse, wide coral-sand beach, dense palms
       const P = OKINAWA_PORTS[0]; const cx = P.x, cz = P.z, R = P.R, H = P.H;
       const g = new T.Group(); okiGroup.add(g);
-      const land = makeLand(R, H, '#62aa58', '#2f7d58', 4.9); land.position.set(cx, -1.8, cz); g.add(land);
-      const beach = new T.Mesh(new T.CylinderGeometry(R * 1.05, R * 1.09, 1.8, 44, 1, true), new T.MeshStandardMaterial({ color: 0xf6efda, roughness: 1, side: T.DoubleSide }));
+      const land = makeLand(R, H, '#66b25c', '#2f805a', 4.9); land.position.set(cx, -1.8, cz); g.add(land);
+      const beach = new T.Mesh(new T.CylinderGeometry(R * 1.08, R * 1.13, 1.8, 44, 1, true), new T.MeshStandardMaterial({ color: 0xfffaf0, roughness: 1, side: T.DoubleSide }));
       beach.position.set(cx, -0.8, cz); g.add(beach);
       const gh = landHeightFn(cx, cz, R, H); islandH.push(gh);
       const hill1 = makeLand(54, 26, '#6aae5c', '#3d8660', 6.1); hill1.position.set(cx - 78, -2.2, cz - 42); g.add(hill1);
@@ -1384,16 +1588,16 @@
       pier.position.set(cx + 30, 0.9, cz + 46); pier.rotation.y = -0.4; g.add(pier);
       makeLighthouse(cx + 48, cz + 26, 20, 0xf6f2e9, g);
       makeLighthouse(cx + 88, cz + 60, 11, 0xe2503c, g);
-      buildVillage(g, 51, cx + 4, cz + 56, 40, 46, 36, gh);
+      buildVillage(g, 51, cx + 4, cz + 56, 40, 46, 36, gh, 'oki');
       buildTrees(g, 61, cx + 4, cz + 4, 52, R * 0.78, R * 0.78, gh, 3, true);
       // white coral sand islet offshore
-      const isletA = makeLand(34, 4.5, '#f0e8d0', '#8fc98a', 11.2); isletA.position.set(cx - 40, -1.4, cz + 168); g.add(isletA);
+      const isletA = makeLand(34, 4.5, '#fdf7e6', '#93d196', 11.2); isletA.position.set(cx - 40, -1.4, cz + 168); g.add(isletA);
 
       // ZAMAMI — small coral island, many palms, rocky cape, quiet pier
       const P2 = OKINAWA_PORTS[1]; const cx2 = P2.x, cz2 = P2.z, R2 = P2.R, H2 = P2.H;
       const g2 = new T.Group(); okiGroup.add(g2);
-      const land2 = makeLand(R2, H2, '#65b05a', '#33845c', 7.2); land2.position.set(cx2, -1.8, cz2); g2.add(land2);
-      const beach2 = new T.Mesh(new T.CylinderGeometry(R2 * 1.07, R2 * 1.12, 1.8, 44, 1, true), new T.MeshStandardMaterial({ color: 0xf8f2df, roughness: 1, side: T.DoubleSide }));
+      const land2 = makeLand(R2, H2, '#69b65e', '#33895f', 7.2); land2.position.set(cx2, -1.8, cz2); g2.add(land2);
+      const beach2 = new T.Mesh(new T.CylinderGeometry(R2 * 1.09, R2 * 1.15, 1.8, 44, 1, true), new T.MeshStandardMaterial({ color: 0xfffbf2, roughness: 1, side: T.DoubleSide }));
       beach2.position.set(cx2, -0.8, cz2); g2.add(beach2);
       const gh2 = landHeightFn(cx2, cz2, R2, H2); islandH.push(gh2);
       const cape = makeLand(36, 20, '#6eab5e', '#3f8662', 9.9); cape.position.set(cx2 - 54, -2.2, cz2 - 34); g2.add(cape);
@@ -1402,14 +1606,14 @@
       const pier2 = new T.Mesh(new T.BoxGeometry(18, 1.6, 6), new T.MeshStandardMaterial({ color: 0xd9d2c2, roughness: 0.9 }));
       pier2.position.set(cx2 + 16, 0.8, cz2 + 42); pier2.rotation.y = 0.3; g2.add(pier2);
       makeLighthouse(cx2 + 30, cz2 + 40, 14, 0xf6f2e9, g2);
-      buildVillage(g2, 53, cx2 + 6, cz2 + 44, 18, 30, 24, gh2);
+      buildVillage(g2, 53, cx2 + 6, cz2 + 44, 18, 30, 24, gh2, 'oki');
       buildTrees(g2, 63, cx2, cz2, 46, R2 * 0.8, R2 * 0.8, gh2, 4, true);
 
       // ISHIGAKI — largest island: green hills, lighthouse, village, palm groves, long white beach
       const P3 = OKINAWA_PORTS[2]; const cx3 = P3.x, cz3 = P3.z, R3 = P3.R, H3 = P3.H;
       const g3 = new T.Group(); okiGroup.add(g3);
-      const land3 = makeLand(R3, H3, '#5ea656', '#2c7a55', 5.6); land3.position.set(cx3, -1.8, cz3); g3.add(land3);
-      const beach3 = new T.Mesh(new T.CylinderGeometry(R3 * 1.06, R3 * 1.10, 1.8, 44, 1, true), new T.MeshStandardMaterial({ color: 0xf7f1dd, roughness: 1, side: T.DoubleSide }));
+      const land3 = makeLand(R3, H3, '#62ad5a', '#2c7f58', 5.6); land3.position.set(cx3, -1.8, cz3); g3.add(land3);
+      const beach3 = new T.Mesh(new T.CylinderGeometry(R3 * 1.08, R3 * 1.13, 1.8, 44, 1, true), new T.MeshStandardMaterial({ color: 0xfffaf0, roughness: 1, side: T.DoubleSide }));
       beach3.position.set(cx3, -0.8, cz3); g3.add(beach3);
       const gh3 = landHeightFn(cx3, cz3, R3, H3); islandH.push(gh3);
       const mt1 = makeLand(66, 44, '#5f9e6a', '#3a7f66', 7.7); mt1.position.set(cx3 - 34, -2.4, cz3 - 44); g3.add(mt1);
@@ -1419,7 +1623,7 @@
       pier3.position.set(cx3 + 18, 0.9, cz3 + 46); pier3.rotation.y = 0.35; g3.add(pier3);
       makeLighthouse(cx3 + 40, cz3 + 44, 18, 0xf6f2e9, g3);
       makeLighthouse(cx3 - 60, cz3 + 70, 10, 0xe2503c, g3);
-      buildVillage(g3, 55, cx3 + 10, cz3 + 50, 30, 38, 30, gh3);
+      buildVillage(g3, 55, cx3 + 10, cz3 + 50, 30, 38, 30, gh3, 'oki');
       buildTrees(g3, 65, cx3 - 4, cz3 + 2, 54, R3 * 0.78, R3 * 0.78, gh3, 5, true);
       const coralCay = makeLand(30, 3.6, '#f2ead4', '#8ed0a0', 13.6); coralCay.position.set(cx3 - 96, -1.4, cz3 + 120); g3.add(coralCay);
     }
@@ -1436,15 +1640,15 @@
       const beach = new T.Mesh(new T.CylinderGeometry(R * 1.04, R * 1.08, 1.8, 44, 1, true), new T.MeshStandardMaterial({ color: '#f0e2be', roughness: 1, side: T.DoubleSide }));
       beach.position.set(cx, -0.8, cz); g.add(beach);
       const gh = landHeightFn(cx, cz, R, H); islandH.push(gh);
-      // Pacific cliff wall rising behind the harbour
-      const cliffA = makeLand(92, 82, '#7d8a70', '#4a7f6e', 5.3, true); cliffA.position.set(cx - 88, -3.0, cz - 62); g.add(cliffA);
-      const cliffB = makeLand(66, 52, '#77866c', '#456f66', 8.8, true); cliffB.position.set(cx + 66, -2.6, cz - 80); g.add(cliffB);
+      // Pacific cliff wall rising behind the harbour — 화롄 대리석 절벽: 회백색 대리석 면
+      const cliffA = makeLand(92, 82, '#849390', '#e0e5dd', 5.3, true); cliffA.position.set(cx - 88, -3.0, cz - 62); g.add(cliffA);
+      const cliffB = makeLand(66, 52, '#8c9a96', '#d8ded6', 8.8, true); cliffB.position.set(cx + 66, -2.6, cz - 80); g.add(cliffB);
       buildRocks(g, 13, [[cx + 58, cz + 58], [cx + 72, cz + 42], [cx + 68, cz + 26], [cx + 52, cz + 13], [cx + 36, cz + 7], [cx + 22, cz + 4]], 86, 11, 3.0, 5.8, 0.3);
       const pier = new T.Mesh(new T.BoxGeometry(24, 1.8, 8), new T.MeshStandardMaterial({ color: 0xd6cdb8, roughness: 0.9 }));
       pier.position.set(cx + 30, 0.9, cz + 46); pier.rotation.y = -0.4; g.add(pier);
       makeLighthouse(cx + 50, cz + 28, 22, 0xf6f2e9, g);
       makeLighthouse(cx + 90, cz + 62, 11, 0xe2503c, g);
-      buildVillage(g, 71, cx + 5, cz + 56, 36, 44, 34, gh);
+      buildVillage(g, 71, cx + 5, cz + 56, 36, 44, 34, gh, 'tw');
       buildTrees(g, 81, cx + 2, cz + 4, 58, R * 0.78, R * 0.78, gh, 6, true, true);
       const isletT1 = makeLand(32, 5, '#efe4c4', '#5e9f74', 12.2); isletT1.position.set(cx - 46, -1.4, cz + 168); g.add(isletT1);
 
@@ -1462,7 +1666,7 @@
       pier2.position.set(cx2 + 28, 0.9, cz2 + 44); pier2.rotation.y = -0.35; g2.add(pier2);
       makeLighthouse(cx2 + 46, cz2 + 26, 19, 0xf6f2e9, g2);
       makeLighthouse(cx2 + 86, cz2 + 58, 10, 0xe2503c, g2);
-      buildVillage(g2, 73, cx2 + 4, cz2 + 54, 46, 46, 36, gh2);
+      buildVillage(g2, 73, cx2 + 4, cz2 + 54, 46, 46, 36, gh2, 'tw');
       buildTrees(g2, 83, cx2 + 4, cz2 + 4, 50, R2 * 0.78, R2 * 0.78, gh2, 7, true, true);
 
       // TAIPEI / TANSHUI — river-mouth sunset harbour, prominent red lighthouse, distant Taipei 101 silhouette
@@ -1477,21 +1681,25 @@
       buildRocks(g3, 31, [[cx3 + 52, cz3 + 52], [cx3 + 66, cz3 + 38], [cx3 + 60, cz3 + 22], [cx3 + 46, cz3 + 12], [cx3 + 32, cz3 + 6], [cx3 + 20, cz3 + 3]], 74, 11, 2.8, 5.4, 0.3);
       const pier3 = new T.Mesh(new T.BoxGeometry(24, 1.8, 8), new T.MeshStandardMaterial({ color: 0xd6cdb8, roughness: 0.9 }));
       pier3.position.set(cx3 + 30, 0.9, cz3 + 46); pier3.rotation.y = -0.4; g3.add(pier3);
-      makeLighthouse(cx3 + 48, cz3 + 26, 24, 0xe2503c, g3);
-      makeLighthouse(cx3 + 88, cz3 + 60, 12, 0xf6f2e9, g3);
-      buildVillage(g3, 75, cx3 + 4, cz3 + 56, 38, 44, 34, gh3);
+      makeLighthouse(cx3 + 48, cz3 + 26, 30, 0xe23a2a, g3);
+      makeLighthouse(cx3 + 88, cz3 + 60, 10, 0xf6f2e9, g3);
+      buildVillage(g3, 75, cx3 + 4, cz3 + 56, 38, 44, 34, gh3, 'tw');
       buildTrees(g3, 85, cx3 + 2, cz3 + 4, 56, R3 * 0.78, R3 * 0.78, gh3, 8, true, true);
-      // Taipei 101 far silhouette (hazy stacked-tower shape across the river mouth)
+      // 단수이 붉은 벽돌 성채(홍마오청) — 낮게 앉은 붉은 벽돌 건물 + 붉은 기와 지붕
       {
-        const t101 = new T.Group();
-        const haze = new T.MeshStandardMaterial({ color: '#7fa8b0', roughness: 0.95 });
-        const baseT = new T.Mesh(new T.CylinderGeometry(9, 13, 22, 8), haze); baseT.position.y = 11; t101.add(baseT);
-        for (let k = 0; k < 6; k++) {
-          const seg = new T.Mesh(new T.CylinderGeometry(7.4 - k * 0.28, 9.2 - k * 0.34, 16, 8), k % 2 ? new T.MeshStandardMaterial({ color: '#8fbcc2', roughness: 0.9 }) : haze);
-          seg.position.y = 30 + k * 16.5; t101.add(seg);
-        }
-        const spire = new T.Mesh(new T.CylinderGeometry(0.5, 2.2, 34, 8), haze); spire.position.y = 134; t101.add(spire);
-        t101.position.set(cx3 - 78, -3.0, cz3 - 250); t101.scale.setScalar(1.15); g3.add(t101);
+        const fort = new T.Group();
+        const brick = new T.MeshStandardMaterial({ color: '#b04636', roughness: 0.86 });
+        const tile = new T.MeshStandardMaterial({ color: '#8f3328', roughness: 0.7 });
+        const wallF = new T.Mesh(new T.BoxGeometry(22, 7.2, 11), brick); wallF.position.y = 3.6; fort.add(wallF);
+        const roofF = new T.Mesh(new T.ConeGeometry(16.5, 4.4, 4, 1), tile); roofF.rotation.y = Math.PI / 4; roofF.position.y = 7.2 + 2.2; fort.add(roofF);
+        const arch = new T.Mesh(new T.BoxGeometry(2.4, 8.6, 12.2), new T.MeshStandardMaterial({ color: '#e9dcc4', roughness: 0.9 })); arch.position.set(-6, 4.3, 0); fort.add(arch);
+        const fy = gh3(cx3 + 40, cz3 + 28);
+        fort.position.set(cx3 + 40, Math.max(0.2, fy), cz3 + 28); fort.rotation.y = -0.35; g3.add(fort);
+      }
+      // 타이베이 101 원경 — 8단 역피라미드 대나무 마디 + 유리 커튼월 + 금빛 마디 밴드
+      {
+        const t101 = makeTaipei101();
+        t101.position.set(cx3 - 78, -3.0, cz3 - 250); t101.scale.setScalar(1.05); g3.add(t101);
       }
       const isletT2 = makeLand(28, 4, '#f0e4c4', '#5e9c72', 13.1); isletT2.position.set(cx3 + 112, -1.4, cz3 + 118); g3.add(isletT2);
     }
@@ -4304,8 +4512,8 @@
           (bk[key] || (bk[key] = [])).push(s);
           continue;
         }
-        if (s.y0 < 4.2) key = s.pick < 0.52 ? 'palm-curved' : 'palm-tall';
-        else if (s.pick < 0.40) key = 'oak'; else if (s.pick < 0.78) key = 'pine-round'; else key = 'pine';
+        // 제주(1구간): 야자수 대신 해안 소나무·소나무 숲
+        key = s.pick < 0.20 ? 'oak' : (s.pick < 0.56 ? 'pine-round' : 'pine');
         if (!GLB.treeGeos[key]) key = avail[Math.floor(s.pick2 * avail.length) % avail.length];
         (buckets[key] || (buckets[key] = [])).push(s);
       }
@@ -4364,17 +4572,18 @@
           return glbPastel(mat.color, { desat: 0.22, lift: 0.20, mix: '#e8d3a8', mixAmt: 0.34, minL: 0.40 });
         }
         if (reg === 'taiwan' && key === 'cardinalfish') {
-          // 황다랑어·부시리 떼: 푸른 등에 금빛 옆줄기가 번뜩이는 은청색
-          const c = glbPastel(mat.color, { desat: 0.50, lift: 0.20, mix: '#c8dcea', mixAmt: 0.58, minL: 0.36, maxL: 0.80 });
-          return c.lerp(new T.Color('#f2c65a'), 0.30);
+          // 황다랑어·부시리·은갈치 떼: 푸른 등에 금빛 옆줄기가 번뜩이는 은청색 (은빛 살결을 살짝 더 밝게)
+          const c = glbPastel(mat.color, { desat: 0.58, lift: 0.24, mix: '#d3e4f0', mixAmt: 0.66, minL: 0.44, maxL: 0.86 });
+          return c.lerp(new T.Color('#f2c65a'), 0.26);
         }
         if (reg === 'taiwan' && key === 'yellow-tang') {
           // 황금빛 지느러미: 짙은 금황색
           return glbPastel(mat.color, { desat: -0.04, lift: 0.14, mix: '#ffc94a', mixAmt: 0.34, minL: 0.46 });
         }
         if (reg === 'taiwan' && key === 'coral-grouper') {
-          // 붉바리·대만흰살농어: 진한 산호빛 주홍
-          return glbPastel(mat.color, { desat: -0.02, lift: 0.14, mix: '#ffb59a', mixAmt: 0.22, minL: 0.4 });
+          // 대만흰살농어(농어과): 붉은 산호초 색 대신 은회색 비늘 + 푸른빛 등
+          const c = glbPastel(mat.color, { desat: 0.72, lift: 0.26, mix: '#cfdbe4', mixAmt: 0.74, minL: 0.48, maxL: 0.88 });
+          return c.lerp(new T.Color('#6f93b0'), 0.22);
         }
         if (reg === 'taiwan' && key === 'cowfish') {
           // 자주복: 푸른 자줏빛 바탕에 밝은 점
@@ -5684,17 +5893,17 @@
         { t: 'well', x: -7.5, z: 4.2, h: 2.05, rot: -0.35 },
         { t: 'cottage', x: 8.6, z: 10.2, h: 4.2, face: [8.5, 6.0] },
         { t: 'bench', x: -2.5, z: -3.5, face: [1.14, -1.84], h: 1.02 },
-        { t: 'palm', x: -11.5, z: 9.5, h: 6.9, rot: 0.4 },
-        { t: 'palm', x: -10.8, z: -6.5, h: 6.2, rot: 1.2 },
-        { t: 'palm', x: 13.4, z: -8.6, h: 6.6, rot: 2.1 },
-        { t: 'palm', x: -12.8, z: -1.2, h: 6.0, rot: 0.3 },
-        { t: 'palm', x: 6.6, z: -9.8, h: 6.4, rot: 1.7 },
-        { t: 'palm', x: 15.4, z: 6.8, h: 6.5, rot: 2.8 },
-        { t: 'palm', x: -5.6, z: 13.8, h: 7.0, rot: 1.1 },
-        { t: 'palm', x: 11.8, z: 12.6, h: 6.2, rot: 2.4 },
-        { t: 'palm', x: 1.5, z: -15.8, h: 7.0, rot: 0.8 },
-        { t: 'palm', x: -15.8, z: -9.8, h: 6.4, rot: 1.9 },
-        { t: 'palm', x: 15.6, z: 0.4, h: 5.8, rot: 0.2 },
+        { t: 'pine', x: -11.5, z: 9.5, h: 5.4, rot: 0.4 },
+        { t: 'pine', x: -10.8, z: -6.5, h: 5.0, rot: 1.2 },
+        { t: 'pine', x: 13.4, z: -8.6, h: 5.2, rot: 2.1 },
+        { t: 'pine', x: -12.8, z: -1.2, h: 4.8, rot: 0.3 },
+        { t: 'pine', x: 6.6, z: -9.8, h: 5.2, rot: 1.7 },
+        { t: 'pine', x: 15.4, z: 6.8, h: 5.2, rot: 2.8 },
+        { t: 'pine', x: -5.6, z: 13.8, h: 5.6, rot: 1.1 },
+        { t: 'pine', x: 11.8, z: 12.6, h: 5.0, rot: 2.4 },
+        { t: 'pine', x: 1.5, z: -15.8, h: 5.6, rot: 0.8 },
+        { t: 'pine', x: -15.8, z: -9.8, h: 5.2, rot: 1.9 },
+        { t: 'pine', x: 15.6, z: 0.4, h: 4.7, rot: 0.2 },
         { t: 'shiba', x: 3.6, z: 9.9, h: 0.9, rot: 0.4 },
         { t: 'wall', pts: [[-9.8, 10.8], [-10.9, 5.6], [-10.3, 0.8], [-8.9, -2.2]], h: 0.78 },
       ],
@@ -5706,9 +5915,13 @@
         shOrangeCrate(def.root, 5.9, def.heightAt(5.9, 9.2), 9.2, 0.3);
         shOrangeCrate(def.root, 11.4, def.heightAt(11.4, 9.2), 9.2, -0.35);
         shOrangeCrate(def.root, 7.3, def.heightAt(7.3, 7.9), 7.9, 1.1);
-        // distant Hallasan & oreum silhouettes
-        const halla = makeLand(92, 46, '#8f96b2', '#aeb3cb', 4.4, true); halla.position.set(-120, -2.5, -175); def.root.add(halla);
-        const ore = makeLand(26, 10, '#86a27c', '#64886c', 2.2); ore.position.set(-32, -1.2, -46); def.root.add(ore);
+        // 제주 유채꽃 작은 클러스터 (동선 밖 붙임)
+        buildFlowerField(def.root, 77, -10.2, 1.8, 1.9, 1.3, 70, def.heightAt, null, 0.14);
+        buildFlowerField(def.root, 78, 5.2, 0.6, 1.5, 1.1, 46, def.heightAt, null, 0.13);
+        buildFlowerField(def.root, 79, -3.8, -9.6, 1.3, 1.0, 34, def.heightAt, null, 0.13);
+        // distant Hallasan & oreum silhouettes — 완만한 방패형 능선
+        const halla = makeShield(128, 52, '#5e7f76', '#9ab1b4', 4.4); halla.position.set(-120, -2.5, -175); def.root.add(halla);
+        const ore = makeShield(30, 11, '#5d7c50', '#4a6d4c', 2.2); ore.position.set(-32, -1.2, -46); def.root.add(ore);
         def.yacht = makeShoreYacht(22, 27, 0.5); def.root.add(def.yacht.g);
         shAddGulls(def, 3, 0, -6, 20);
       },
@@ -6003,9 +6216,9 @@
         shRocks(def, rocks);
         shFishTray(def.root, 7.1, def.heightAt(7.1, 8.0), 8.0, 1.1);
         shOrangeCrate(def.root, 5.9, def.heightAt(5.9, 9.2), 9.2, 0.3);
-        // towering Pacific cliff wall across the bay
-        const cliff = makeLand(92, 62, '#7f9080', '#5c8a84', 4.9, true); cliff.position.set(-118, -2.5, -178); def.root.add(cliff);
-        const cliff2 = makeLand(40, 24, '#7a8e7c', '#54857e', 8.3, true); cliff2.position.set(48, -1.8, -120); def.root.add(cliff2);
+        // towering Pacific cliff wall across the bay — 회백 대리석 절벽
+        const cliff = makeLand(92, 62, '#849390', '#e0e5dd', 4.9, true); cliff.position.set(-118, -2.5, -178); def.root.add(cliff);
+        const cliff2 = makeLand(40, 24, '#8c9a96', '#d8ded6', 8.3, true); cliff2.position.set(48, -1.8, -120); def.root.add(cliff2);
         def.yacht = makeShoreYacht(22, 27, 0.5); def.root.add(def.yacht.g);
         shAddGulls(def, 3, 0, -6, 20);
       },
@@ -6106,22 +6319,12 @@
         rocks.push({ x: 13.4, z: -5.4, s: 1.35 }, { x: 8.8, z: -6.6, s: 1.0 });
         shRocks(def, rocks);
         // signature red lighthouse (붉은 등대) on the point
-        const rl = makeLighthouse(15.2, -9.8, 17, 0xe2503c, def.root);
+        const rl = makeLighthouse(15.2, -9.8, 17, 0xe23a2a, def.root);
         rl.position.y = def.heightAt(15.2, -9.8) - 0.15;
-        // far Taipei 101 silhouette across the river mouth (bamboo-joint tiers + spire, hazy teal glass)
+        // far Taipei 101 silhouette across the river mouth — 8단 역피라미드 대나무 마디 + 유리 커튼월 + 금빛 마디 밴드
         {
-          const t101 = new T.Group();
-          const glass = new T.MeshStandardMaterial({ color: '#7fb2ac', roughness: 0.85, emissive: new T.Color('#2a4a48'), emissiveIntensity: 0.3 });
-          const glassLt = new T.MeshStandardMaterial({ color: '#a9d8cd', roughness: 0.8, emissive: new T.Color('#3c625c'), emissiveIntensity: 0.35 });
-          const bt = new T.Mesh(new T.CylinderGeometry(5.4, 8.2, 16, 8), glass); bt.position.y = 8; t101.add(bt);
-          for (let k = 0; k < 7; k++) {
-            const seg = new T.Mesh(new T.CylinderGeometry(4.2 - k * 0.20, 5.6 - k * 0.24, 11.4, 8), k % 2 ? glassLt : glass);
-            seg.position.y = 22 + k * 11.8; t101.add(seg);
-            const joint = new T.Mesh(new T.CylinderGeometry(4.9 - k * 0.21, 4.9 - k * 0.21, 1.2, 8), glassLt);
-            joint.position.y = 28 + k * 11.8; t101.add(joint);
-          }
-          const sp = new T.Mesh(new T.CylinderGeometry(0.25, 1.3, 26, 8), glassLt); sp.position.y = 112; t101.add(sp);
-          t101.position.set(-46, -2.4, -205); t101.scale.setScalar(0.92); def.root.add(t101);
+          const t101 = makeTaipei101();
+          t101.position.set(-46, -2.4, -205); t101.scale.setScalar(0.80); def.root.add(t101);
         }
         shFishTray(def.root, -7.0, def.heightAt(-7.0, 4.2), 4.2, 0.5);
         shOrangeCrate(def.root, -5.0, def.heightAt(-5.0, 4.2), 4.2, -0.2);
