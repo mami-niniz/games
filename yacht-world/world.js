@@ -5241,12 +5241,12 @@
         const hrad = st.boat.headingRad;
         const F = _f.set(Math.sin(hrad), 0, -Math.cos(hrad));
         const R = _r.set(Math.cos(hrad), 0, Math.sin(hrad));
-        const lat = -(12.5 + 1.3 * Math.sin(tau * 0.16));
-        const fwd = 13.0 + 2.4 * Math.sin(tau * 0.11 + 0.5);
+        const lat = -(10.5 + 1.2 * Math.sin(tau * 0.16));
+        const fwd = 11.0 + 2.2 * Math.sin(tau * 0.11 + 0.5);
         const off = openWaterOffset(bpos.x, bpos.z, R.x * lat + F.x * fwd, R.z * lat + F.z * fwd, CRE_MARGIN.spermwhale);
         const x = bpos.x + off[0], z = bpos.z + off[1];
-        const breathe = 0.30 * Math.sin(time * 0.55);
-        const y = waveY(x, z, time) - 1.55 + breathe;
+        const breathe = 0.28 * Math.sin(time * 0.55);
+        const y = waveY(x, z, time) - 0.95 + breathe;
         spermWhaleGroup.position.set(x, y, z);
         spermWhaleGroup.rotation.set(Math.sin(time * 0.42) * 0.03, -hrad + Math.sin(tau * 0.22) * 0.10, Math.sin(time * 0.5 + 0.4) * 0.045);
         spermWhaleUni.uSwimWave.value = time * 0.8;
