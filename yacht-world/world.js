@@ -5780,8 +5780,8 @@
         let vx = R.x * dlat + F.x * dfwd, vz = R.z * dlat + F.z * dfwd;
         if (Math.hypot(vx, vz) < 0.05) { vx = F.x; vz = F.z; }
         const yaw = Math.atan2(-vx, -vz);
-        // 만타레이는 수면 근처를 유영한다 — 검은 등과 흰 어깨가 물 위로 드러나고 양 날개 끝이 물결을 스치며 오르내린다
-        const y = waveY(x, z, time) + 0.12 + Math.sin(time * 0.7 + 0.5) * 0.10;
+        // 만타레이는 수면 바로 위를 유영한다 — 검은 등과 흰 어깨, 펼친 날개가 물 위로 드러나고 날개 끝은 물결을 스치며 오르내린다
+        const y = waveY(x, z, time) + 0.30 + Math.sin(time * 0.7 + 0.5) * 0.08;
         mantaGroup.position.set(x, y, z);
         mantaGroup.rotation.set(Math.sin(time * 0.5) * 0.05, yaw, 0.16 * Math.sin(ang * 0.9));
         mantaUni.uFlap.value = time * 2.1;
