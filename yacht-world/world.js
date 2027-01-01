@@ -89,9 +89,22 @@
     { x: 100300, z: 1112, r: 4.2 }, { x: 100020, z: 1096, r: 3.8 }, { x: 100170, z: 916, r: 4.4 },
     { x: 98118, z: 2742, r: 4.2 }, { x: 98062, z: 2576, r: 3.8 }, { x: 98318, z: 2690, r: 4.0 }, { x: 98030, z: 2828, r: 3.4 },
   ];
-  const REGION_PORTS = { jeju: PORTS, okinawa: OKINAWA_PORTS, taiwan: TAIWAN_PORTS, southchinasea: SOUTHCHINA_PORTS, indian: INDIAN_PORTS, southafrica: SA_PORTS };
-  const REGION_REEFS = { jeju: REEFS, okinawa: OKINAWA_REEFS, taiwan: TAIWAN_REEFS, southchinasea: SOUTHCHINA_REEFS, indian: INDIAN_REEFS, southafrica: SA_REEFS };
-  const REGION_BOUND = { jeju: { x: 372, z: -386, r: 1150 }, okinawa: { x: 19520, z: 770, r: 1150 }, taiwan: { x: 39300, z: 700, r: 1300 }, southchinasea: { x: 59210, z: 710, r: 1300 }, indian: { x: 79250, z: 895, r: 1740 }, southafrica: { x: 99252, z: 1648, r: 1830 } };
+  /* ---- 7구간 · 남대서양 (stage 7) — real lat/lon (세인트헬레나 → 페르난두 지 노로냐 → 헤시피(레시피)), its own far sea
+     (x ≈ 118050–120500, z ≈ 60–2070) so the six earlier seas never share water with the South Atlantic. World x/z are a linear
+     projection of the real coordinates (x = 119400 + (lon + 18.5)·80, z = 1000 − (lat + 9.5)·160). ---- */
+  const SAT_PORTS = [
+    { id: 'sthelena', name: '세인트헬레나', x: 120423, z: 2034, R: 108, H: 15, dockR: 168, lat: -15.9650, lon: -5.7089 },
+    { id: 'fernando', name: '페르난두 지 노로냐', x: 118286, z: 97, R: 100, H: 11, dockR: 165, lat: -3.8549, lon: -32.4237 },
+    { id: 'recife', name: '헤시피', x: 118090, z: 768, R: 114, H: 9, dockR: 170, lat: -8.0476, lon: -34.8770 },
+  ];
+  const SAT_REEFS = [
+    { x: 120560, z: 2080, r: 4.2 }, { x: 120540, z: 1900, r: 3.6 }, { x: 120280, z: 1920, r: 4.0 },
+    { x: 118420, z: 170, r: 4.2 }, { x: 118130, z: 190, r: 3.8 }, { x: 118400, z: -20, r: 4.0 },
+    { x: 118220, z: 810, r: 4.2 }, { x: 118020, z: 900, r: 3.8 }, { x: 118180, z: 640, r: 4.4 }, { x: 117950, z: 700, r: 3.4 },
+  ];
+  const REGION_PORTS = { jeju: PORTS, okinawa: OKINAWA_PORTS, taiwan: TAIWAN_PORTS, southchinasea: SOUTHCHINA_PORTS, indian: INDIAN_PORTS, southafrica: SA_PORTS, southatlantic: SAT_PORTS };
+  const REGION_REEFS = { jeju: REEFS, okinawa: OKINAWA_REEFS, taiwan: TAIWAN_REEFS, southchinasea: SOUTHCHINA_REEFS, indian: INDIAN_REEFS, southafrica: SA_REEFS, southatlantic: SAT_REEFS };
+  const REGION_BOUND = { jeju: { x: 372, z: -386, r: 1150 }, okinawa: { x: 19520, z: 770, r: 1150 }, taiwan: { x: 39300, z: 700, r: 1300 }, southchinasea: { x: 59210, z: 710, r: 1300 }, indian: { x: 79250, z: 895, r: 1740 }, southafrica: { x: 99252, z: 1648, r: 1830 }, southatlantic: { x: 119400, z: 1120, r: 1750 } };
   const WAVES = [
     [0.96, 0.28, 0.055, 62],
     [0.70, 0.71, 0.060, 38],
@@ -278,6 +291,36 @@
     },
   };
   for (const k of Object.keys(SA_OVERRIDE)) { PAL[k + 'Za'] = Object.assign({}, PAL[k], SA_OVERRIDE[k]); }
+  /* ---- 남대서양(7구간 · 세인트헬레나~페르난두 지 노로냐~헤시피): 따뜻한 적도 무역풍 바다 — 맑은 사파이어·터콰이즈 바다 + 화사한 열대 하늘 & 황금빛 노을
+     (제주 쪽빛 · 오키나와 에메랄드 · 남아프리카 코발트와 구분되는 로열 사파이어·터콰이즈) ---- */
+  const SAT_OVERRIDE = {
+    sunset: {
+      skyTop: '#1c3a8a', skyMid: '#c26a8a', skyHorizon: '#ffd27a', skyWarm: '#ff9a3e', skyBottom: '#f2b47a',
+      cloudLit: '#ffd9a8', cloudDark: '#6a4a86', cloudAmt: 0.54,
+      sunColor: '#ffe6a8', sunGlow: 1.10, sunSize: 0.034, sunAz: 196, sunEl: 5.0, fogColor: '#f6c088',
+      oceanDeep: '#0a2f86', oceanShallow: '#22c8d6', oceanFoam: '#fff6e4', oceanGlow: '#9afff0',
+      hemiSky: '#ffd9b0', hemiGround: '#0b3a72', dirColor: '#ffb46c', dirInt: 1.28,
+      uwFog: '#1f9fc0', uwDeep: '#0f5a9a', uwShallow: '#aef7f2', uwSun: '#ffeecb',
+    },
+    dawn: {
+      skyTop: '#213f92', skyMid: '#b2709a', skyHorizon: '#ffd692', skyWarm: '#ffa45a', skyBottom: '#f0b680',
+      fogColor: '#f4c290', oceanDeep: '#0c3390', oceanShallow: '#26cfd8', oceanFoam: '#fff8ea', oceanGlow: '#9cfff2',
+      uwFog: '#229fc4', uwDeep: '#115ea0', uwShallow: '#b2f9f4', uwSun: '#fff2d4',
+    },
+    night: {
+      skyTop: '#030c24', skyMid: '#071a3e', skyHorizon: '#123c6e', skyWarm: '#1c4a7c', skyBottom: '#0a1e38',
+      oceanDeep: '#04143a', oceanShallow: '#0e7a9a', oceanFoam: '#c8ecf6', oceanGlow: '#6afff0', fogColor: '#071a36',
+      hemiSky: '#2a4f86', hemiGround: '#051726', uwFog: '#0d4664', uwDeep: '#082e50', uwShallow: '#43a0ba', uwSun: '#e2eeff',
+    },
+    day: {
+      skyTop: '#0a54c2', skyMid: '#2c96e2', skyHorizon: '#d8f4ff', skyWarm: '#fff0c4', skyBottom: '#b8ecf6',
+      cloudLit: '#ffffff', cloudDark: '#93b9d6', cloudAmt: 0.42, fogColor: '#bfeaf4',
+      oceanDeep: '#0c3ea6', oceanShallow: '#22d2dc', oceanFoam: '#ffffff', oceanGlow: '#8ffff4',
+      hemiSky: '#e4f6ff', hemiGround: '#125a86', dirColor: '#fff3d6', dirInt: 1.46,
+      uwFog: '#18a8c8', uwDeep: '#0b5fa6', uwShallow: '#b6fff4', uwSun: '#fff6dc',
+    },
+  };
+  for (const k of Object.keys(SAT_OVERRIDE)) { PAL[k + 'Sat'] = Object.assign({}, PAL[k], SAT_OVERRIDE[k]); }
   const COLOR_KEYS = ['skyTop', 'skyMid', 'skyHorizon', 'skyWarm', 'skyBottom', 'cloudLit', 'cloudDark', 'sunColor', 'moonColor', 'fogColor', 'oceanDeep', 'oceanShallow', 'oceanFoam', 'oceanGlow', 'hemiSky', 'hemiGround', 'dirColor', 'uwFog', 'uwDeep', 'uwShallow', 'uwSun'];
   const NUM_KEYS = ['cloudAmt', 'sunGlow', 'sunSize', 'sunAz', 'sunEl', 'moonAmt', 'moonAz', 'moonEl', 'stars', 'hemiInt', 'dirInt', 'horizonWarm', 'night', 'winGlow', 'beam', 'exposure', 'uwHemi', 'uwDir'];
 
@@ -306,7 +349,7 @@
 
   /* ---------------------------------------------------------------- asset cache-busting + CC0 GLB helpers */
   // Cache-busting query so phone Chrome always fetches the fresh build on a single refresh.
-  const ASSET_V = '20270101-8';
+  const ASSET_V = '20270102-1';
   const assetUrl = (p) => p + '?v=' + ASSET_V;
 
   // linear THREE.Color -> soft matte Ghibli pastel (slightly desaturated, lifted, warm-tinted)
@@ -554,6 +597,27 @@
           ['cowfish', 2, 9.8, -3.0, 0.10, 4.3, 1, 0.50, {}],
         ],
         bobber: [['cardinalfish', 2, 0.55], ['yellow-tang', 1, 0.62]],
+      }),
+    },
+    /* ---- 7구간 · 남대서양: 세인트헬레나 현무암섬 여울 · 페르난두 지 노로냐 터콰이즈 라군 · 헤시피(레시피) 황금 해변 —
+       노랑양쏨·만다린피시·카디널피시 산호초, 혹돔, 큰바리, 거북복, 그리고 남대서양 전용 푸른바다거북 ---- */
+    southatlantic: {
+      label: '남대서양 · 세인트헬레나 · 페르난두 지 노로냐 · 헤시피', climate: '적도 남대서양 (화산섬 여울 · 터콰이즈 보호 라군 · 브라질 황금 해변)',
+      seasons: allSeasons({
+        title: '남대서양 — 노랑양쏨·만다린피시 산호초, 카디널피시 떼, 혹돔, 큰바리, 거북복, 푸른바다거북',
+        species: ['노랑양쏨(yellow tang)', '만다린피시', '카디널피시 떼', '혹돔(나폴레옹피시)', '큰바리(자이언트 그루퍼)', '거북복(cowfish)'],
+        wildlife: ['turtle', 'whale'],
+        schools: [
+          ['yellow-tang', 12, 10.8, -2.8, 0.15, 0.5, 1, 0.66, {}],
+          ['yellow-tang', 7, 18.0, -4.0, 0.11, 3.3, -1, 0.60, {}],
+          ['cardinalfish', 13, 9.0, -2.2, 0.19, 4.0, 1, 0.82, {}],
+          ['cardinalfish', 8, 19.8, -4.4, 0.13, 1.3, -1, 0.76, {}],
+          ['mandarinfish', 8, 7.2, -2.4, 0.19, 4.1, 1, 0.42, {}],
+          ['humphead-wrasse', 2, 15.5, -3.1, 0.10, 1.7, -1, 1.45, {}],
+          ['coral-grouper', 4, 12.6, -2.6, 0.15, 1.2, -1, 1.15, {}],
+          ['cowfish', 3, 9.4, -2.9, 0.12, 1.9, 1, 0.52, {}],
+        ],
+        bobber: [['yellow-tang', 2, 0.62], ['cardinalfish', 1, 0.82], ['mandarinfish', 1, 0.44]],
       }),
     },
     southeast_asia: {
@@ -1102,7 +1166,7 @@
     const GLB = {
       models: {}, pending: 0, loaded: 0, failed: [],
       fishReady: false, treeReady: false, boatReady: false, whaleReady: false, whaleSharkReady: false,
-      dolphinReady: false, sealReady: false, sharkReady: false, spermWhaleReady: false, dugongReady: false, mantaReady: false, orcaReady: false,
+      dolphinReady: false, sealReady: false, sharkReady: false, spermWhaleReady: false, dugongReady: false, mantaReady: false, orcaReady: false, seaTurtleReady: false,
       kinds: {}, treeGeos: {}, treeMat: null, boatGeo: null, boatMat: null, boats: [], treeCount: 0, fishCount: 0,
     };
     const gltfLoader = new T.GLTFLoader();
@@ -1120,6 +1184,7 @@
       'dugong': 'dugong.glb',
       'manta-ray': 'manta-ray.glb',
       'orca': 'orca.glb',
+      'sea-turtle': 'sea-turtle.glb',
       'dolphin': 'dolphin.glb',
       'seal': 'seal.glb',
       'shark': 'shark.glb',
@@ -1138,19 +1203,24 @@
       'shore-pine': 'japanese-black-pine-tree.glb',
       'shore-penguin': 'penguin.glb',
       'shiba': 'low-poly-shiba-inu.glb',
+      // 7구간 남대서양 항구별 고유 육지·해안 생물 (v20270102-1 · mint.gg CC0 원본 무변형)
+      'shore-tortoise': 'giant-tortoise.glb',       // 세인트헬레나 장수 거북 (조너선 모티브)
+      'shore-toucan': 'toucan.glb',                 // 헤시피(브라질) 투칸
+      'shore-turtle': 'sea-turtle.glb',             // 페르난두 지 노로냐 보호 해변 아기 바다거북 (이미 로드한 GLB.models['sea-turtle'] 재사용 — 중복 다운로드·텍스처 없음)
     };
     GLB.shorePending = 0; GLB.shoreLoaded = 0; GLB.shoreFailed = []; GLB.shoreReady = false; GLB.shoreStarted = false;
     let shoreLoadPromise = null;
     function loadShoreModels() {
       if (shoreLoadPromise) return shoreLoadPromise;
       GLB.shoreStarted = true;
-      const keys = Object.keys(SHORE_GLB_FILES);
+      // 'shore-turtle' 은 별도 파일을 다시 받지 않고 이미 로드한 바다거북 GLB(GLB.models['sea-turtle'])를 그대로 재사용한다
+      const keys = Object.keys(SHORE_GLB_FILES).filter(k => k !== 'shore-turtle');
       GLB.shorePending = keys.length;
       shoreLoadPromise = Promise.all(keys.map((k) => gltfLoader.loadAsync(assetUrl('assets/models/' + SHORE_GLB_FILES[k])).then((gltf) => {
         GLB.models[k] = gltf; GLB.shoreLoaded++; return gltf;
       }).catch(() => {
         GLB.shoreFailed.push(k); console.warn('shore CC0 model load failed: ' + SHORE_GLB_FILES[k]); return null;
-      }))).then(() => {
+      })).concat([glbPromises['sea-turtle'] || Promise.resolve(null), glbPromises['giant-tortoise'] || Promise.resolve(null), glbPromises['toucan'] || Promise.resolve(null)])).then(() => {
         for (const id in shoreDefs) { try { shoreDefs[id].glbBuild(shoreDefs[id]); } catch (e) { console.warn('shore glb build failed: ' + id + ' ' + (e && e.message)); } }
         GLB.shoreReady = true;
         return true;
@@ -1412,12 +1482,14 @@
         : (style === 'tw' ? ['#f1e7d4', '#eadbc2', '#f6eee0', '#e5e2d8', '#f2e0cc']
         : (style === 'scs' ? ['#f2c94c', '#f7d66a', '#eab944', '#fae08a', '#f0c050']
         : (style === 'ind' ? ['#f6e7c8', '#f7d9a8', '#e9c8a6', '#f3b9a6', '#a9dcd4', '#fbe9b8']
-        : (style === 'za' ? ['#f7b9c4', '#a9dcd4', '#fbe9a8', '#f6c7a0', '#c9b6f0', '#a8d8f0', '#f7e7c4'] : ['#f2e8d5', '#eadcc4', '#f7f1e4', '#e3e9ea', '#f5e3cf']))));
+        : (style === 'za' ? ['#f7b9c4', '#a9dcd4', '#fbe9a8', '#f6c7a0', '#c9b6f0', '#a8d8f0', '#f7e7c4']
+        : (style === 'sat' ? ['#ffd23e', '#ff7a5a', '#3f8fe0', '#4fd2b0', '#ff9a3c', '#ffd66a', '#f25a6a', '#7a6ae0'] : ['#f2e8d5', '#eadcc4', '#f7f1e4', '#e3e9ea', '#f5e3cf'])))));
       const roofCols = style === 'oki' ? ['#c8402e', '#bd3829', '#d24c36', '#b03026', '#c94732']
         : (style === 'tw' ? ['#b8553c', '#8a5a4a', '#c9704a', '#7a6a5c', '#a94a3a']
         : (style === 'scs' ? ['#a9492f', '#8c3d2a', '#b8563a', '#7e3a2c', '#9a4632']
         : (style === 'ind' ? ['#c0553a', '#a8483a', '#d2694a', '#8e4a3c', '#b54c3a', '#3f8a8a']
-        : (style === 'za' ? ['#e2503c', '#3f8a9a', '#f2a23a', '#7a6ab0', '#c0553a', '#2f7a72'] : ['#d9693a', '#3f7f8c', '#b8553c', '#4a7a68', '#e39a4a', '#8a5a4a']))));
+        : (style === 'za' ? ['#e2503c', '#3f8a9a', '#f2a23a', '#7a6ab0', '#c0553a', '#2f7a72']
+        : (style === 'sat' ? ['#d9603c', '#c24a30', '#e2724a', '#b84a36', '#3f8a9a', '#2f8a84'] : ['#d9693a', '#3f7f8c', '#b8553c', '#4a7a68', '#e39a4a', '#8a5a4a'])))));
       const lights = [];
       for (let i = 0; i < count; i++) {
         const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd());
@@ -1445,7 +1517,7 @@
       return { bodies, roofs, pts };
     }
 
-    function buildTrees(parent, seed, cx, cz, count, rx, rz, groundH, islandIdx, oki, tw, scs, ind, za) {
+    function buildTrees(parent, seed, cx, cz, count, rx, rz, groundH, islandIdx, oki, tw, scs, ind, za, sat) {
       let s = seed; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
       const geo = new T.IcosahedronGeometry(1, 1);
       const mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
@@ -1471,7 +1543,7 @@
         mesh.setColorAt(i, new T.Color(cols[Math.floor(rnd() * cols.length)]));
         const orangeHere = !oki && rnd() < 0.6;
         if (orangeHere) oranges.push(x + (rnd() - 0.5) * sc, y0 + sc * 1.1 + rnd() * sc * 0.4, z + sc * 0.5);
-        treeSlots.push({ x, y0, z, sc, island: islandIdx || 0, rot: rnd() * Math.PI * 2, pick: rnd(), pick2: rnd(), oki: !!oki, tw: !!tw, scs: !!scs, ind: !!ind, za: !!za });
+        treeSlots.push({ x, y0, z, sc, island: islandIdx || 0, rot: rnd() * Math.PI * 2, pick: rnd(), pick2: rnd(), oki: !!oki, tw: !!tw, scs: !!scs, ind: !!ind, za: !!za, sat: !!sat });
       }
       mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       parent.add(mesh);
@@ -2554,6 +2626,315 @@
       const flag = new T.Mesh(new T.PlaneGeometry(9, 5.4), new T.MeshStandardMaterial({ color: '#2c8a56', roughness: 0.8, side: T.DoubleSide })); flag.position.set(cx3 + 80.5, 14.2, cz3 + 66); flag.rotation.y = 0.5; g3.add(flag);
     }
 
+    /* ---------- 7구간 · 남대서양 현지 소품 helpers (v20270102-1) ---------- */
+    // 여러 색으로 번갈아 칠한 우산·천막 캐노피 (원뿔을 부채꼴 조각마다 다른 색으로)
+    function makeStripedCanopy(R, h, nSeg, cols, openEnded) {
+      const geo = new T.ConeGeometry(R, h, nSeg, 1, !!openEnded).toNonIndexed();
+      const pos = geo.attributes.position; const col = new Float32Array(pos.count * 3);
+      const c = new T.Color();
+      for (let i = 0; i < pos.count; i += 3) {
+        const cx = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3;
+        const cz = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3;
+        const a = Math.atan2(cz, cx);
+        let k = Math.floor(((a + Math.PI) / (Math.PI * 2)) * nSeg + 0.5) % nSeg; if (k < 0) k += nSeg;
+        c.set(cols[k % cols.length]);
+        for (let j = 0; j < 3; j++) { col[(i + j) * 3] = c.r; col[(i + j) * 3 + 1] = c.g; col[(i + j) * 3 + 2] = c.b; }
+      }
+      geo.setAttribute('color', new T.BufferAttribute(col, 3));
+      geo.computeVertexNormals();
+      return geo;
+    }
+    const FREVO_COLS = ['#ffd23e', '#ff5a46', '#2fa84f', '#2f7ae0', '#ff8a2e', '#9a5be0', '#f7f3ff', '#f25a9a'];
+    // 프레보 우산 — 브라질 축제의 상징, 알록달록한 우산 (꼭지 + 자루). 로컬 y≈+0.46 이 우산 꼭대기(줄 매는 곳), 자루 끝은 y≈−1.07
+    function makeFrevoUmbrella(scale, cols, poleCol) {
+      const g = new T.Group();
+      // 캐노피는 조명에 덜 칠해지도록 기본 재질(정점 색) — 아래에서 올려다보아도 원색이 화사하게
+      const canopy = new T.Mesh(makeStripedCanopy(1, 0.56, 8, cols || FREVO_COLS, true), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
+      canopy.position.y = 0.22; g.add(canopy);
+      const tip = new T.Mesh(new T.ConeGeometry(0.075, 0.32, 6), new T.MeshStandardMaterial({ color: '#ffd23e', roughness: 0.45, metalness: 0.35 })); tip.position.y = 0.64; g.add(tip);
+      const pole = new T.Mesh(new T.CylinderGeometry(0.045, 0.055, 1.55, 6), new T.MeshStandardMaterial({ color: poleCol || '#f6ecd4', roughness: 0.75 })); pole.position.y = -0.30; g.add(pole);
+      g.scale.setScalar(scale || 1);
+      return g;
+    }
+    // 모로 두 피쿠 — 페르난두 지 노로냐의 상징, 하늘로 솟은 화산 첨탑 바위 (좁고 우뚝한 모놀리스)
+    function makeMorroDoPico(R, H, seed) {
+      const prof = [[1.0, 0], [0.90, 0.06], [0.72, 0.16], [0.56, 0.30], [0.44, 0.46], [0.37, 0.62], [0.33, 0.76], [0.29, 0.88], [0.22, 0.955], [0.12, 0.99], [0.01, 0.995]];
+      const geo = new T.LatheGeometry(prof.map(([r, t]) => new T.Vector2(Math.max(0.02, R * r), H * t)), 36);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i); const rr = Math.hypot(x, z);
+        if (rr > 0.5) {
+          const ang = Math.atan2(z, x);
+          const kk = 1 + Math.sin(ang * 3 + seed) * 0.09 + Math.sin(ang * 7.1 + seed * 2.3) * 0.05 + Math.sin(ang * 13 + y * 0.07) * 0.02;
+          pos.setX(i, x * kk); pos.setZ(i, z * kk);
+        }
+      }
+      const colors = new Float32Array(pos.count * 3);
+      const cGrass = new T.Color('#4f8f5a'), cRock = new T.Color('#4a463f'), cRock2 = new T.Color('#7a7364'), cTop = new T.Color('#938b7a'), tmp = new T.Color();
+      for (let i = 0; i < pos.count; i++) {
+        const y = Math.max(0, pos.getY(i)); const ang = Math.atan2(pos.getZ(i), pos.getX(i));
+        const t = clamp(y / H, 0, 1);
+        const n = 0.5 + 0.5 * Math.sin(ang * 6 + y * 0.11 + seed) * Math.sin(ang * 3 + seed * 1.7);
+        tmp.copy(cRock).lerp(cRock2, n * 0.7);
+        tmp.lerp(cTop, smooth(0.78, 1.0, t) * 0.5);
+        tmp.lerp(cGrass, (1 - smooth(0.02, 0.20, t)) * (0.86 - n * 0.3));
+        colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
+      }
+      geo.setAttribute('color', new T.BufferAttribute(colors, 3));
+      geo.computeVertexNormals();
+      return new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0 }));
+    }
+    // makeShield 라테 곡면의 높이 (밑 y=0 기준) — 야곱의 사다리를 산비탈 곡면에 딱 붙이기 위한 계산
+    function shieldSurfY(hx, hz, R, H, x, z, seed) {
+      const dx = x - hx, dz = z - hz; const rr = Math.hypot(dx, dz); const ang = Math.atan2(dz, dx);
+      let kk = 1;
+      if (seed != null) kk = 1 + Math.sin(ang * 3 + seed) * 0.06 + Math.sin(ang * 5.3 + seed * 2.1) * 0.035;
+      const u = clamp(rr / (R * kk), 0, 1); const s = u * u * (3 - 2 * u);
+      return H * (1 - s) - 0.35 * u;
+    }
+    let _clockFaceTex = null;
+    function clockFaceTexture() {
+      if (_clockFaceTex) return _clockFaceTex;
+      const S = 128; const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+      g.clearRect(0, 0, S, S);
+      g.fillStyle = '#fbf6e6'; g.beginPath(); g.arc(S / 2, S / 2, S * 0.46, 0, Math.PI * 2); g.fill();
+      g.lineWidth = 7; g.strokeStyle = '#2a2e38'; g.stroke();
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6; const r0 = i % 3 === 0 ? S * 0.31 : S * 0.37;
+        g.lineWidth = i % 3 === 0 ? 6 : 3; g.strokeStyle = '#2a2e38'; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(S / 2 + Math.sin(a) * r0, S / 2 - Math.cos(a) * r0); g.lineTo(S / 2 + Math.sin(a) * S * 0.43, S / 2 - Math.cos(a) * S * 0.43); g.stroke();
+      }
+      g.lineWidth = 8; g.beginPath(); g.moveTo(S / 2, S / 2); g.lineTo(S / 2 - S * 0.17, S / 2 - S * 0.15); g.stroke();
+      g.lineWidth = 5; g.beginPath(); g.moveTo(S / 2, S / 2); g.lineTo(S / 2 + S * 0.30, S / 2 - S * 0.20); g.stroke();
+      g.fillStyle = '#2a2e38'; g.beginPath(); g.arc(S / 2, S / 2, 6, 0, Math.PI * 2); g.fill();
+      const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true;
+      _clockFaceTex = t; return t;
+    }
+    // 석조 시계탑 (세인트헬레나 제임스타운) — 흰/크림 석조 몸체 + 4면 시계판 + 성곽 톱니(배틀먼트) + 작은 깃발. 기준점 y=0 은 탑 밑면
+    function makeStoneClockTower(h, opts) {
+      opts = opts || {};
+      const g = new T.Group();
+      const stone = new T.MeshStandardMaterial({ color: opts.wall || '#f3ecdc', roughness: 0.88, emissive: new T.Color('#6a6252'), emissiveIntensity: 0.12 });
+      const trim = new T.MeshStandardMaterial({ color: '#d8ceb8', roughness: 0.85 });
+      const dark = new T.MeshStandardMaterial({ color: '#2c313c', roughness: 0.78 });
+      const w = h * 0.30;
+      const plinth = new T.Mesh(new T.BoxGeometry(w * 1.26, h * 0.09, w * 1.26), trim); plinth.position.y = h * 0.045; g.add(plinth);
+      const body = new T.Mesh(new T.BoxGeometry(w, h * 0.78, w), stone); body.position.y = h * 0.09 + h * 0.39; g.add(body);
+      const belt = new T.Mesh(new T.BoxGeometry(w * 1.09, h * 0.035, w * 1.09), trim); belt.position.y = h * 0.56; g.add(belt);
+      const cornice = new T.Mesh(new T.BoxGeometry(w * 1.16, h * 0.055, w * 1.16), trim); cornice.position.y = h * 0.875; g.add(cornice);
+      const merlonN = 4, mw = (w * 1.16) / (merlonN * 2 - 1), mh = h * 0.075;
+      for (let side = 0; side < 4; side++) {
+        for (let i = 0; i < merlonN; i++) {
+          const off = -w * 0.58 + (i * 2 + 0.5) * mw;
+          const m = new T.Mesh(new T.BoxGeometry(mw * 0.92, mh, w * 0.15), trim);
+          if (side === 0) m.position.set(off, h * 0.90 + mh / 2, w * 0.52);
+          else if (side === 1) m.position.set(off, h * 0.90 + mh / 2, -w * 0.52);
+          else { m.rotation.y = Math.PI / 2; m.position.set(side === 2 ? w * 0.52 : -w * 0.52, h * 0.90 + mh / 2, off); }
+          g.add(m);
+        }
+      }
+      const faceMat = new T.MeshBasicMaterial({ map: clockFaceTexture(), transparent: true });
+      const fr = Math.min(w * 0.44, h * 0.15);
+      for (let side = 0; side < 4; side++) {
+        const face = new T.Mesh(new T.CircleGeometry(fr * 0.5, 24), faceMat);
+        face.position.y = h * 0.70;
+        if (side === 0) face.position.z = w * 0.5 + 0.03;
+        else if (side === 1) { face.position.z = -w * 0.5 - 0.03; face.rotation.y = Math.PI; }
+        else if (side === 2) { face.position.x = w * 0.5 + 0.03; face.rotation.y = Math.PI / 2; }
+        else { face.position.x = -w * 0.5 - 0.03; face.rotation.y = -Math.PI / 2; }
+        g.add(face);
+      }
+      // 정면(+z) 아치 문 + 문틀 + 계단
+      const frame = new T.Mesh(new T.BoxGeometry(w * 0.46, h * 0.25, 0.08), trim); frame.position.set(0, h * 0.125, w * 0.5 + 0.03); g.add(frame);
+      const door = new T.Mesh(new T.BoxGeometry(w * 0.32, h * 0.21, 0.12), dark); door.position.set(0, h * 0.105, w * 0.5 + 0.05); g.add(door);
+      const topDoor = new T.Mesh(new T.CylinderGeometry(w * 0.16, w * 0.16, 0.12, 14, 1, false, 0, Math.PI), dark); topDoor.rotation.x = Math.PI / 2; topDoor.rotation.z = Math.PI / 2; topDoor.position.set(0, h * 0.21, w * 0.5 + 0.05); g.add(topDoor);
+      const step1 = new T.Mesh(new T.BoxGeometry(w * 0.64, h * 0.03, 0.6), trim); step1.position.set(0, h * 0.015, w * 0.5 + 0.42); g.add(step1);
+      // 작은 지붕 + 첨탑 + 깃대 + 깃발
+      const roof = new T.Mesh(new T.ConeGeometry(w * 0.52, h * 0.14, 4), new T.MeshStandardMaterial({ color: '#5a6470', roughness: 0.8 })); roof.rotation.y = Math.PI / 4; roof.position.y = h * 0.98 + h * 0.07; g.add(roof);
+      const pole = new T.Mesh(new T.CylinderGeometry(0.05, 0.07, h * 0.36, 6), trim); pole.position.y = h * 1.05 + h * 0.18; g.add(pole);
+      const flag = new T.Mesh(new T.PlaneGeometry(h * 0.24, h * 0.145), new T.MeshStandardMaterial({ color: opts.flag || '#243a8c', roughness: 0.8, side: T.DoubleSide, emissive: new T.Color('#10204a'), emissiveIntensity: 0.22 })); flag.position.set(h * 0.13, h * 1.05 + h * 0.30, 0); g.add(flag);
+      return { group: g, flag };
+    }
+    // 야곱의 사다리 — 산비탈을 일직선으로 오르는 하얀 계단 + 난간 + 등불 (원경·근경 공용)
+    function makeJacobLadder(parent, ax, ay, az, bx, by, bz, steps, opts) {
+      opts = opts || {}; const w = opts.w || 2.6;
+      const dx = bx - ax, dz = bz - az; const Lh = Math.hypot(dx, dz) || 1; const dy = by - ay;
+      const g = new T.Group(); g.position.set(ax, ay, az); g.rotation.y = Math.atan2(-dx, -dz); parent.add(g);
+      const cols = opts.cols || ['#efe6cf', '#e4d8be'];
+      const stepGeo = new T.BoxGeometry(w, 0.30, Math.max(0.5, Lh / steps * 1.15));
+      const stepMat = new T.MeshStandardMaterial({ color: cols[0], roughness: 0.82, emissive: new T.Color('#8a8268'), emissiveIntensity: 0.34 });
+      const im = new T.InstancedMesh(stepGeo, stepMat, steps); im.frustumCulled = false;
+      const d = new T.Object3D();
+      for (let i = 0; i < steps; i++) {
+        const t = steps > 1 ? i / (steps - 1) : 0;
+        d.position.set(0, dy * t + 0.12, -Lh * t); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1); d.updateMatrix(); im.setMatrixAt(i, d.matrix);
+      }
+      im.instanceMatrix.needsUpdate = true; g.add(im);
+      // 난간 두 줄 — 경사진 흰 기둥+레일 (ladder 느낌을 또렷하게)
+      const L = Math.hypot(Lh, dy); const phi = Math.atan2(dy, Lh);
+      const railMat = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.55, emissive: new T.Color('#8f8872'), emissiveIntensity: 0.36 });
+      for (const sx of [-w * 0.5, w * 0.5]) {
+        const rail = new T.Mesh(new T.BoxGeometry(0.30, 0.30, L + 0.4), railMat);
+        rail.position.set(sx, dy / 2 + 1.10, -Lh / 2); rail.rotation.x = phi; g.add(rail);
+        const rail2 = new T.Mesh(new T.BoxGeometry(0.20, 0.20, L + 0.4), railMat);
+        rail2.position.set(sx, dy / 2 + 0.58, -Lh / 2); rail2.rotation.x = phi; g.add(rail2);
+        const nPost = Math.max(4, Math.round(steps / 6));
+        for (let k = 0; k <= nPost; k++) {
+          const t = k / nPost;
+          const post = new T.Mesh(new T.BoxGeometry(0.30, 1.25, 0.30), railMat); post.position.set(sx, dy * t + 0.6, -Lh * t); g.add(post);
+        }
+      }
+      // 등불 기둥 — 계단을 따라 일정 간격으로 작은 등불
+      if (opts.lamps !== false) {
+        const nL = opts.lamps || 6; const lp = [];
+        for (let k = 0; k < nL; k++) {
+          const t = (k + 0.5) / nL; lp.push(0, dy * t + 1.9, -Lh * t);
+        }
+        const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(lp, 3));
+        const lm = new T.PointsMaterial({ map: glowTex, color: 0xffd27a, size: opts.lampSize || 6.0, sizeAttenuation: true, transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending, fog: false });
+        const pts = new T.Points(lg, lm); pts.frustumCulled = false; g.add(pts); lanternGlowMats.push(lm);
+      }
+      return g;
+    }
+    // 브라질 장대 돛배(장가다) — 원색 삼각 돛을 단 작은 어선
+    function makeJangada(sailCol) {
+      const g = new T.Group();
+      const wood = new T.MeshStandardMaterial({ color: '#c99560', roughness: 0.86 });
+      const hull = new T.Mesh(new T.BoxGeometry(2.2, 0.55, 5.4), wood); hull.position.y = 0.35; g.add(hull);
+      const bow = new T.Mesh(new T.ConeGeometry(1.05, 1.8, 4), wood); bow.rotation.x = Math.PI / 2; bow.rotation.y = Math.PI / 4; bow.scale.set(1, 1, 0.42); bow.position.set(0, 0.35, -3.3); g.add(bow);
+      const mast = new T.Mesh(new T.CylinderGeometry(0.07, 0.09, 6.4, 6), wood); mast.position.set(0, 3.4, -0.4); g.add(mast);
+      const sg = new T.BufferGeometry();
+      sg.setAttribute('position', new T.Float32BufferAttribute([0, 0.7, -0.2, 0, 6.3, -0.2, 0, 0.95, 3.1], 3));
+      sg.computeVertexNormals();
+      const sail = new T.Mesh(sg, new T.MeshStandardMaterial({ color: sailCol, roughness: 0.85, side: T.DoubleSide, emissive: new T.Color(sailCol), emissiveIntensity: 0.10 }));
+      g.add(sail);
+      return g;
+    }
+    // 프레보 우산 줄 (원경용 정적) — 두 기둥 사이 처지는 곡선에 우산을 달고 삼각 페넌트를 이어 단다
+    function makeUmbrellaStringStatic(parent, a, b, sag, n, scale, cols) {
+      const [ax, ay, az] = a, [bx, by, bz] = b;
+      for (let i = 0; i < n; i++) {
+        const t = (i + 0.5) / n;
+        const x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = ay + (by - ay) * t - Math.sin(Math.PI * t) * sag;
+        const um = makeFrevoUmbrella(scale, cols, '#f6ecd4'); um.position.set(x, y - 0.46 * scale, z); um.rotation.set(0.08 * Math.sin(i * 1.7), i * 1.3, 0.10 * Math.sin(i * 2.3)); parent.add(um);
+      }
+      // 줄(가는 기둥 사슬)
+      const segN = 10;
+      for (let i = 0; i < segN; i++) {
+        const t0 = i / segN, t1 = (i + 1) / segN;
+        const p0 = new T.Vector3(ax + (bx - ax) * t0, ay + (by - ay) * t0 - Math.sin(Math.PI * t0) * sag, az + (bz - az) * t0);
+        const p1 = new T.Vector3(ax + (bx - ax) * t1, ay + (by - ay) * t1 - Math.sin(Math.PI * t1) * sag, az + (bz - az) * t1);
+        const mid = p0.clone().add(p1).multiplyScalar(0.5); const len = p0.distanceTo(p1);
+        const rope = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, len, 4), new T.MeshStandardMaterial({ color: '#f4ead2', roughness: 0.8 }));
+        rope.position.copy(mid); rope.lookAt(p1); rope.rotateX(Math.PI / 2); parent.add(rope);
+      }
+    }
+
+    /* ---------- SOUTH ATLANTIC (7구간 · 남대서양) — St Helena (basalt canyon · Georgian clock tower · Jacob's Ladder) · Fernando de Noronha (Morro do Pico · turquoise bay · beach umbrellas & flags) · Recife (Olinda colour houses · Frevo umbrella garlands · jangada boats · pastel lighthouse), in their own far sea ---------- */
+    const satGroup = new T.Group();
+    satGroup.visible = false;
+    scene.add(satGroup);
+    {
+      // ---- ST HELENA — black basalt canyon cliffs around green James Town valley, stone clock tower & Georgian pastel town, Jacob's Ladder climbing the ridge ----
+      const P = SAT_PORTS[0]; const cx = P.x, cz = P.z, R = P.R, H = P.H;
+      const g = new T.Group(); satGroup.add(g);
+      const land = makeLand(R, H, '#4b7057', '#32383c', 9.2); land.position.set(cx, -1.8, cz); g.add(land);
+      const basaltRing = new T.Mesh(new T.CylinderGeometry(R * 1.08, R * 1.13, 1.8, 48, 1, true), new T.MeshStandardMaterial({ color: '#2a2c30', roughness: 1, side: T.DoubleSide })); basaltRing.position.set(cx, -0.8, cz); g.add(basaltRing);
+      const gh = landHeightFn(cx, cz, R, H); islandH.push(gh);
+      // 그린 제임스타운 밸리 + 검은 현무암 협곡 절벽들 (다가오는 쪽 = 북서: -x, -z)
+      const vx0 = cx - 18, vz0 = cz - 76;
+      const valley = makeShield(64, 46, '#4f8058', '#2f4a3e', 4.2, 1); valley.position.set(vx0, -1.8, vz0); g.add(valley);
+      const cliffL = makeIndianPeak(40, 66, '#1c1f23', '#474a4e', 2.1, false); cliffL.position.set(cx - 78, -1.8, cz - 68); g.add(cliffL);
+      const cliffR = makeIndianPeak(36, 72, '#1c1f23', '#4a4d52', 3.7, false); cliffR.position.set(cx + 30, -1.8, cz - 86); g.add(cliffR);
+      const cliffBack = makeShield(54, 62, '#202428', '#3c4146', 5.3, 1); cliffBack.position.set(cx - 22, -1.8, cz - 112); g.add(cliffBack);
+      // 야곱의 사다리 — 밸리 산비탈을 일직선으로 오르는 하얀 계단 + 등불 (표면 높이를 계산해 딱 붙인다)
+      const lx0 = cx + 8, lz0 = cz - 46, lx1 = cx - 12, lz1 = cz - 78;
+      const ly0 = shieldSurfY(vx0, vz0, 64, 46, lx0, lz0, 4.2) - 1.8 + 0.25, ly1 = shieldSurfY(vx0, vz0, 64, 46, lx1, lz1, 4.2) - 1.8 + 0.25;
+      makeJacobLadder(g, lx0, ly0, lz0, lx1, ly1, lz1, 44, { w: 2.6, lampSize: 7.0 });
+      // 제임스타운 — 조지안 화이트·파스텔 마을 + 석조 시계탑(캐슬) + 하얀 등대
+      buildVillage(g, 171, cx - 10, cz - 32, 22, 30, 20, gh, 'za');
+      const towerF = makeStoneClockTower(22, { wall: '#f3ecdc', flag: '#243a8c' });
+      towerF.group.position.set(cx - 2, gh(cx - 2, cz - 22) - 1.2, cz - 22); towerF.group.rotation.y = 0.35; g.add(towerF.group);
+      makeLighthouse(cx - 46, cz - 8, 13, 0xf6f2e9, g);
+      buildRocks(g, 171, [[cx - 24, cz - 20], [cx + 10, cz - 12], [cx + 46, cz + 4], [cx - 50, cz + 12]], 44, 14, 2.6, 5.6, 0.3, ['#25272b', '#2c2e33', '#33353a', '#3a3a3e']);
+      buildTrees(g, 181, cx - 4, cz + 2, 24, R * 0.72, R * 0.72, gh, 18, true, false, false, false, true, true);
+
+      // ---- FERNANDO DE NORONHA — Morro do Pico volcanic spire towering over a turquoise bay, golden beach with colourful umbrellas, surfboards & Brazil-green pennants ----
+      const P2 = SAT_PORTS[1]; const cx2 = P2.x, cz2 = P2.z, R2 = P2.R, H2 = P2.H;
+      const g2 = new T.Group(); satGroup.add(g2);
+      const land2 = makeLand(R2, H2, '#4fa760', '#2f7a54', 4.8); land2.position.set(cx2, -1.8, cz2); g2.add(land2);
+      const beach2 = new T.Mesh(new T.CylinderGeometry(R2 * 1.2, R2 * 1.27, 1.8, 48, 1, true), new T.MeshStandardMaterial({ color: '#f8e3a2', roughness: 1, side: T.DoubleSide })); beach2.position.set(cx2, -0.8, cz2); g2.add(beach2);
+      // 터콰이즈 만 — 섬을 감싸는 얕고 맑은 청록 라군 띠 (바이아 두 산슈)
+      const lagoon2 = new T.Mesh(new T.RingGeometry(R2 * 1.32, R2 * 1.9, 64, 1), new T.MeshBasicMaterial({ color: 0x39e6dc, transparent: true, opacity: 0.34, depthWrite: false, side: T.DoubleSide })); lagoon2.rotation.x = -Math.PI / 2; lagoon2.position.set(cx2, 0.30, cz2); g2.add(lagoon2);
+      const gh2 = landHeightFn(cx2, cz2, R2, H2); islandH.push(gh2);
+      // 모로 두 피쿠 — 섬 뒤편에서 하늘로 우뚝 솟은 화산 첨탑 바위 (정면 반대쪽에 두어 다가올 때 섬 위로 솟아 보인다)
+      const pico = makeMorroDoPico(26, 98, 1.7); pico.position.set(cx2 - 5, -1.8, cz2 - 24); g2.add(pico);
+      const peakB = makeIndianPeak(30, 34, '#4f8f5c', '#7d7a6c', 4.1, false); peakB.position.set(cx2 - 72, -1.8, cz2 - 36); g2.add(peakB);
+      const peakC = makeIndianPeak(24, 26, '#4f8f5c', '#7a776a', 6.3, false); peakC.position.set(cx2 + 58, -1.8, cz2 - 12); g2.add(peakC);
+      // 해변가 — 골든 모래 언덕·원색 비치 파라솔·서핑보드·브라질 깃발
+      const duneA = makeShield(34, 8, '#f6e0a0', '#dcc478', 5.5, 1.3); duneA.position.set(cx2 + 40, -1.6, cz2 + 44); g2.add(duneA);
+      buildVillage(g2, 173, cx2 + 22, cz2 + 24, 14, 24, 18, gh2, 'sat');
+      const bCols = [['#ffd23e', '#2fa84f'], ['#ff5a46', '#ffd23e'], ['#2f7ae0', '#ffffff'], ['#ff8a2e', '#9a5be0'], ['#2fa84f', '#ffd23e']];
+      for (let i = 0; i < 7; i++) {
+        const a = (20 + i * 13) * DEG, rr = R2 * 1.12;
+        const ux = cx2 + Math.cos(a) * rr, uz = cz2 + Math.sin(a) * rr;
+        const um = makeFrevoUmbrella(2.8 + (i % 2) * 0.4, bCols[i % bCols.length], '#f4ead2'); um.position.set(ux, 2.6 + (i % 2) * 0.3, uz); um.rotation.z = 0.12 * ((i % 3) - 1); g2.add(um);
+      }
+      for (let i = 0; i < 5; i++) {
+        const a = (34 + i * 11) * DEG, rr = R2 * 1.08;
+        const sx = cx2 + Math.cos(a) * rr, sz = cz2 + Math.sin(a) * rr;
+        const board = new T.Mesh(new T.CapsuleGeometry(0.42, 2.4, 4, 8), new T.MeshStandardMaterial({ color: ['#ffd23e', '#ff5a46', '#2f7ae0', '#2fa84f', '#ff8a2e'][i], roughness: 0.55, emissive: new T.Color('#3a2a10'), emissiveIntensity: 0.18 }));
+        board.position.set(sx, 2.3, sz); board.rotation.z = 0.35; board.rotation.y = i * 1.1; board.scale.z = 0.22; g2.add(board);
+      }
+      // 바다거북 보호 캠프 표지 깃발(초록·노랑·파랑)
+      const fpole = new T.Mesh(new T.CylinderGeometry(0.22, 0.28, 16, 8), new T.MeshStandardMaterial({ color: '#f4ead2', roughness: 0.7 })); fpole.position.set(cx2 + 46, 7.5, cz2 + 16); g2.add(fpole);
+      for (let i = 0; i < 3; i++) {
+        const fl = new T.Mesh(new T.BoxGeometry(0.5, 2.6, 5.2), new T.MeshStandardMaterial({ color: i === 0 ? '#2fa84f' : (i === 1 ? '#ffd23e' : '#2f7ae0'), roughness: 0.8, side: T.DoubleSide })); fl.position.set(cx2 + 46.6, 13.4 - i * 2.75, cz2 + 18.8); g2.add(fl);
+      }
+      g2.add(makeSurfArc(cx2, cz2, R2 * 1.62, 18 * DEG, 60 * DEG, 3.0, 0.36, 0.6));
+      g2.add(makeSurfArc(cx2, cz2, R2 * 1.78, 26 * DEG, 48 * DEG, 2.2, 0.34, 0.42));
+      buildRocks(g2, 172, [[cx2 + 40, cz2 + 54], [cx2 + 56, cz2 + 38], [cx2 - 44, cz2 + 44]], 34, 12, 2.0, 4.0, 0.3, ['#e6dcc4', '#d8ccb0', '#cfc0a0']);
+      buildTrees(g2, 183, cx2 + 4, cz2 + 2, 38, R2 * 0.76, R2 * 0.76, gh2, 19, true, false, false, false, true, true);
+
+      // ---- RECIFE (Olinda) — vivid yellow/coral/cobalt/mint colonial tile-roof houses, Frevo umbrella garlands across the waterfront, colourful jangada boats, pastel lighthouse, golden Boa Viagem beach & reef ----
+      const P3 = SAT_PORTS[2]; const cx3 = P3.x, cz3 = P3.z, R3 = P3.R, H3 = P3.H;
+      const g3 = new T.Group(); satGroup.add(g3);
+      const land3 = makeLand(R3, H3 + 2, '#5aa868', '#3f8a5c', 6.1); land3.position.set(cx3, -1.8, cz3); g3.add(land3);
+      const beach3 = new T.Mesh(new T.CylinderGeometry(R3 * 1.24, R3 * 1.31, 1.8, 48, 1, true), new T.MeshStandardMaterial({ color: '#f9dc8e', roughness: 1, side: T.DoubleSide })); beach3.position.set(cx3, -0.8, cz3); g3.add(beach3);
+      const gh3 = landHeightFn(cx3, cz3, R3, H3 + 2); islandH.push(gh3);
+      // 올린다 원색 식민지풍 주택 거리 (다가오는 쪽 = 북/북동: +x, -z)
+      buildVillage(g3, 175, cx3 + 12, cz3 - 38, 34, 40, 26, gh3, 'sat');
+      buildVillage(g3, 176, cx3 - 28, cz3 - 32, 18, 30, 22, gh3, 'sat');
+      // 프레보 우산 가랜드 — 해안 거리를 가로지르는 알록달록한 우산 줄 3겹 + 기둥
+      const usCols = [['#ffd23e', '#ff5a46', '#2fa84f', '#2f7ae0'], ['#ff8a2e', '#9a5be0', '#f25a9a', '#ffd23e'], ['#2fa84f', '#ffd23e', '#2f7ae0', '#ff5a46']];
+      const rows = [[cz3 - 52, 40], [cz3 - 40, 46], [cz3 - 28, 50]];
+      for (let r = 0; r < rows.length; r++) {
+        const rz = rows[r][0], half = rows[r][1] * 0.5;
+        const ax = cx3 + 14 - half, bx = cx3 + 14 + half;
+        const ay = 13.5 + r * 0.6;
+        makeUmbrellaStringStatic(g3, [ax, ay, rz], [bx, ay, rz - 4], 2.6, 9, 2.9, usCols[r]);
+        for (const px of [ax, bx]) {
+          const pole = new T.Mesh(new T.CylinderGeometry(0.35, 0.45, 16, 6), new T.MeshStandardMaterial({ color: '#f4ead2', roughness: 0.7 })); pole.position.set(px, 7.6, px === ax ? rz : rz - 4); g3.add(pole);
+        }
+      }
+      // 거대한 프레보 우산 토템 (해안 광장 상징) — 비스듬히 기울어 선 6m 우산
+      const totem = makeFrevoUmbrella(6.0, FREVO_COLS, '#ffd23e'); const tgy = gh3(cx3 + 34, cz3 - 50) + 5.9; totem.position.set(cx3 + 34, tgy, cz3 - 50); totem.rotation.set(0.10, 0.4, 0.34); g3.add(totem);
+      // 파스텔 등대 (노란 탑) + 보아 비아젬 황금 해변
+      makeLighthouse(cx3 - 36, cz3 - 34, 18, 0xffd23e, g3);
+      // 히우(헤시피)의 산호초 방파제 — 앞바다를 가로지르는 검은 암초 줄 + 서핑 파도
+      buildRocks(g3, 177, [[cx3 + 26, cz3 - 74], [cx3 - 22, cz3 - 78], [cx3 + 66, cz3 - 46], [cx3 - 60, cz3 - 52], [cx3 + 12, cz3 - 86]], 60, 14, 2.8, 5.8, 0.3, ['#3a3a3c', '#4a4640', '#55504a', '#33363a']);
+      g3.add(makeSurfArc(cx3, cz3, R3 * 1.48, 52 * DEG, 66 * DEG, 3.0, 0.36, 0.62));
+      g3.add(makeSurfArc(cx3, cz3, R3 * 1.64, 58 * DEG, 52 * DEG, 2.2, 0.34, 0.42));
+      // 장가다 — 원색 삼각 돛 어선들
+      const jcols = ['#ff5a46', '#ffd23e', '#2f7ae0', '#2fa84f', '#ff8a2e', '#9a5be0'];
+      for (let i = 0; i < 6; i++) {
+        const a = (24 + i * 9) * DEG, rr = R3 * 1.30;
+        const jx = cx3 + Math.cos(a) * rr, jz = cz3 + Math.sin(a) * rr;
+        const jd = makeJangada(jcols[i]); jd.position.set(jx, 0.3, jz); jd.rotation.y = a + Math.PI / 2 + 0.15 * (i % 2); jd.scale.setScalar(1.15); g3.add(jd);
+      }
+      buildTrees(g3, 185, cx3 + 10, cz3 - 12, 36, R3 * 0.76, R3 * 0.76, gh3, 20, true, false, false, false, true, true);
+    }
+
     /* ---------- reef rocks (hazards, visible) ---------- */
     function buildReefRocks(list, parent) {
       const g = new T.Group(); parent.add(g);
@@ -2580,6 +2961,7 @@
     buildReefRocks(SOUTHCHINA_REEFS, scsGroup);
     buildReefRocks(INDIAN_REEFS, indianGroup);
     buildReefRocks(SA_REEFS, saGroup);
+    buildReefRocks(SAT_REEFS, satGroup);
 
     /* ---------- buoys ---------- */
     const buoys = [];
@@ -2592,6 +2974,7 @@
         [60332, 578, 0xd94a36], [59412, 306, 0x3d9a6a], [58352, 806, 0xd94a36], [59700, 520, 0x3d9a6a],
         [80538, 1716, 0xd94a36], [79870, 1854, 0x3d9a6a], [77968, 14, 0xd94a36], [78420, 220, 0x3d9a6a],
         [100388, 690, 0xd94a36], [100236, 1134, 0x3d9a6a], [98290, 2646, 0xd94a36], [98060, 2820, 0x3d9a6a],
+        [120560, 2086, 0xd94a36], [120500, 1900, 0x3d9a6a], [118410, 176, 0xd94a36], [118200, 806, 0x3d9a6a],
       ];
       defs.forEach(([x, z, col]) => {
         const g = new T.Group();
@@ -3530,6 +3913,36 @@
       orcaReady = true; GLB.orcaReady = true;
     }
     glbPromises['orca'].then((g) => { if (g) setupOrcaGlb(g); });
+
+    /* ---------- sculpted CC0 푸른바다거북(Green Sea Turtle) — 7구간대서양 전용 (v20270102-1) ----------
+       sea-turtle.glb = mint.gg Green Sea Turtle (CC0 1.0 Universal, 18,818 tris · 1.82 MB · 1.91 × 0.544 × 1.83 m as delivered)
+       돔형 올리브-브라운 갑각(비늘 판) · 갈색 무늬 앞날개 · 노란빛 머리와 배. 원본 임베디드 PBR 텍스처(baseColor · ORM · normal) 무변형.
+       앞지느러미 날갯짓은 만타레이와 같은 정점 셰이더 프로그램(customProgramCacheKey 'yw-manta-flap-v1')을 재사용해 WebGL 프로그램 수를 늘리지 않는다.
+       mint.gg 조각은 머리 +Z → 래퍼 rotation.y = π (머리 −Z 규칙). */
+    const seaTurtleGroup = new T.Group(); seaTurtleGroup.visible = false; seaTurtleGroup.rotation.order = 'YXZ'; scene.add(seaTurtleGroup);
+    const SEA_TURTLE_LEN = 1.45;                       // metres carapace length (green sea turtles 1.0–1.5 m)
+    const seaTurtleUni = { uFlap: { value: 0 }, uFlapAmp: { value: 0.26 } };
+    let seaTurtleReady = false;
+    function setupSeaTurtleGlb(gltf) {
+      if (seaTurtleReady) return;
+      const st = marineSculptParts(gltf);
+      if (!st) return;
+      const sc = SEA_TURTLE_LEN / st.maxDim;           // maxDim = 1.91 m (flipper span)
+      const model = new T.Group();
+      model.name = 'sea-turtle-sculpt';
+      model.rotation.y = Math.PI;                      // 머리 +Z → 머리 −Z
+      model.scale.setScalar(sc);
+      for (const p of st.parts) {
+        // 만타레이 날갯짓 셰이더 프로그램을 공유(cacheKey 동일) — 만타·거북은 해역이 달라 동시에 보이지 않으므로
+        // 같은 GLSL 프로그램을 재사용하면 프로그램 수가 늘지 않는다(저사양·소프트웨어 렌더러의 프로그램 한도 안전).
+        const mat = mantaSculptMaterial(p.srcMat, seaTurtleUni, 'yw-manta-flap-v1');
+        const mesh = new T.Mesh(p.geo, mat); mesh.frustumCulled = false;
+        model.add(mesh);
+      }
+      seaTurtleGroup.add(model);
+      seaTurtleReady = true; GLB.seaTurtleReady = true;
+    }
+    glbPromises['sea-turtle'].then((g) => { if (g) setupSeaTurtleGlb(g); });
 
     /* ================================================================ LIFE-OF-PI HOMAGE — bioluminescent whale breach
        Original procedural cinematic (~7.5s): glowing sea halo → heroic leap wreathed in cyan/turquoise/violet light
@@ -5496,12 +5909,13 @@
       const scsBuckets = {};    // south china sea tree slots (scsGroup) — coconut palms only
       const indBuckets = {};    // indian ocean tree slots (indianGroup) — coconut palms only
       const zaBuckets = {};     // south africa tree slots (saGroup) — palms only
+      const satBuckets = {};    // south atlantic tree slots (satGroup) — palms only
       for (const s of treeSlots) {
         let key;
-        if (s.oki || s.tw || s.scs || s.ind || s.za) {
+        if (s.oki || s.tw || s.scs || s.ind || s.za || s.sat) {
           key = s.pick < 0.52 ? 'palm-curved' : 'palm-tall';
           if (!GLB.treeGeos[key]) key = 'palm-tall' in GLB.treeGeos ? 'palm-tall' : (GLB.treeGeos['palm-curved'] ? 'palm-curved' : avail[0]);
-          const bk = s.za ? zaBuckets : (s.ind ? indBuckets : (s.scs ? scsBuckets : (s.tw ? twBuckets : okiBuckets)));
+          const bk = s.sat ? satBuckets : (s.za ? zaBuckets : (s.ind ? indBuckets : (s.scs ? scsBuckets : (s.tw ? twBuckets : okiBuckets))));
           (bk[key] || (bk[key] = [])).push(s);
           continue;
         }
@@ -5534,6 +5948,7 @@
       if (typeof scsGroup !== 'undefined' && scsGroup) placeTreeBuckets(scsBuckets, scsGroup, true);
       if (typeof indianGroup !== 'undefined' && indianGroup) placeTreeBuckets(indBuckets, indianGroup, true);
       if (typeof saGroup !== 'undefined' && saGroup) placeTreeBuckets(zaBuckets, saGroup, true);
+      if (typeof satGroup !== 'undefined' && satGroup) placeTreeBuckets(satBuckets, satGroup, true);
       treeProc.forEach((o) => { o.mesh.visible = false; if (o.oranges) o.oranges.visible = false; });
       GLB.treeReady = true; GLB.treeCount = totalTrees;
     });
@@ -5630,6 +6045,30 @@
         }
         if (reg === 'indian' && key === 'mandarinfish') {
           return glbPastel(mat.color, { desat: -0.04, lift: 0.14, mix: '#46e0d4', mixAmt: 0.24, minL: 0.44 });
+        }
+        if (reg === 'southatlantic' && key === 'cardinalfish') {
+          // 남대서양 카디널피시 떼: 화사한 은청·터콰이즈 반짝임
+          const c = glbPastel(mat.color, { desat: 0.24, lift: 0.22, mix: '#bfeaf6', mixAmt: 0.52, minL: 0.46, maxL: 0.88 });
+          return c.lerp(new T.Color('#2f9ad8'), 0.20);
+        }
+        if (reg === 'southatlantic' && key === 'yellow-tang') {
+          // 레인보우러너·옐로핀 스내퍼 무리: 선명한 노랑·금빛
+          return glbPastel(mat.color, { desat: 0.06, lift: 0.18, mix: '#ffd23e', mixAmt: 0.52, minL: 0.46, maxL: 0.82 });
+        }
+        if (reg === 'southatlantic' && key === 'mandarinfish') {
+          return glbPastel(mat.color, { desat: -0.02, lift: 0.16, mix: '#ff7a5a', mixAmt: 0.30, minL: 0.44 });
+        }
+        if (reg === 'southatlantic' && key === 'coral-grouper') {
+          // 킹피시·옐로핀 스내퍼·바라쿠다: 따뜻한 주황·금빛 도는 은회색
+          return glbPastel(mat.color, { desat: 0.34, lift: 0.20, mix: '#f2b35a', mixAmt: 0.46, minL: 0.40, maxL: 0.82 });
+        }
+        if (reg === 'southatlantic' && key === 'humphead-wrasse') {
+          // 블루마린·세일피시: 로열 블루·사파이어 몸빛
+          const c = glbPastel(mat.color, { desat: 0.20, lift: 0.16, mix: '#3f8fe0', mixAmt: 0.52, minL: 0.36, maxL: 0.74 });
+          return c.lerp(new T.Color('#2f5fd0'), 0.24);
+        }
+        if (reg === 'southatlantic' && key === 'cowfish') {
+          return glbPastel(mat.color, { desat: 0.06, lift: 0.16, mix: '#ffcf3a', mixAmt: 0.30, minL: 0.44 });
         }
         if (reg === 'southafrica' && key === 'cardinalfish') {
           // 사딘(정어리) 떼: 푸른 등 + 은빛 배의 반짝이는 정어리 떼
@@ -5754,10 +6193,12 @@
       dugongPos: new T.Vector3(), dugongOn: false, dugongMode: 'none', dugongSwimT: 0,
       mantarayPos: new T.Vector3(), mantarayOn: false, mantarayMode: 'none', mantaSwimT: 0,
       orcaPos: new T.Vector3(), orcaOn: false, orcaMode: 'none', orcaSwimT: 0,
+      seaturtlePos: new T.Vector3(), seaturtleOn: false, seaturtleMode: 'none', seaturtleSwimT: 0,
     };
     let wsWasSwim = false;
     let mantaWasSwim = false;
     let orcaWasSwim = false;
+    let seaTurtleWasSwim = false;
     let wsFoamAcc = 0;
 
     /* ================================================================ OPEN-WATER GUARD (v20270101-3 · Bug A)
@@ -5765,7 +6206,7 @@
        active region PORTS (x, z, R); margin = creature half-length + safety (whale 6.4 m + 30 m ≥ 36 m,
        small creatures ≥ 14 m). Boat-relative formations rotate around the yacht to the nearest open angle;
        reef-local swimmers (fish schools, turtle, jellies, diving whale shark) are projected out radially. */
-    const CRE_MARGIN = { whale: 40, whaleShark: 16, spermwhale: 24, dugong: 12, mantaray: 16, orca: 20, dolphin: 14, seal: 14, shark: 10, coast: 12, turtle: 14, jelly: 12, fish: 8 };
+    const CRE_MARGIN = { whale: 40, whaleShark: 16, spermwhale: 24, dugong: 12, mantaray: 16, orca: 20, seaturtle: 8, dolphin: 14, seal: 14, shark: 10, coast: 12, turtle: 14, jelly: 12, fish: 8 };
     function regionIslands() { return REGION_PORTS[resolveRegion()] || PORTS; }
     function regionReefs() { return REGION_REEFS[resolveRegion()] || REEFS; }
     function waterBlockPen(x, z, margin) {
@@ -6153,6 +6594,68 @@
       CRE.orcaOn = on; CRE.orcaMode = mode;
     }
 
+    /* ---------- 7구간 남대서양 전용 푸른바다거북: 수면 조우(갑각·머리·앞지느러미가 물결 위로 드러났다 잠김) + 수영 중 수중 원형 유영 ---------- */
+    function updateSeaTurtle(dt, time, st, bpos) {
+      const sat = resolveRegion() === 'southatlantic';
+      const encT = !!(st.enc && st.enc.type === 'seaturtle');
+      const swimNow = st.phase === 'swim' && st.camMode === 'swim' && !!st.reefAt;
+      if (swimNow && !seaTurtleWasSwim) CRE.seaturtleSwimT = 0;
+      seaTurtleWasSwim = swimNow;
+      let on = false, mode = 'none';
+      if (seaTurtleReady && sat && encT && st.phase === 'sail') {
+        const t0 = st.enc.t0 || 0;
+        const hrad = st.boat.headingRad;
+        const F = _f.set(Math.sin(hrad), 0, -Math.cos(hrad));
+        const R = _r.set(Math.cos(hrad), 0, Math.sin(hrad));
+        const ang = time * 0.20 + t0 * 0.13;
+        const lat = -(4.2 + 1.1 * Math.sin(ang));
+        const fwd = 3.6 + 1.3 * Math.cos(ang);
+        const dlat = -1.1 * 0.20 * Math.cos(ang);
+        const dfwd = -1.3 * 0.20 * Math.sin(ang);
+        const off = openWaterOffset(bpos.x, bpos.z, R.x * lat + F.x * fwd, R.z * lat + F.z * fwd, CRE_MARGIN.seaturtle);
+        const x = bpos.x + off[0], z = bpos.z + off[1];
+        let vx = R.x * dlat + F.x * dfwd, vz = R.z * dlat + F.z * dfwd;
+        if (Math.hypot(vx, vz) < 0.05) { vx = F.x; vz = F.z; }
+        const yaw = Math.atan2(-vx, -vz);
+        // 수면을 천천히 가로지르는 푸른바다거북 — 둥근 갑각과 머리, 앞지느러미가 물결 위로 드러난다
+        const y = waveY(x, z, time) + 0.30 + Math.sin(time * 0.8 + 0.5) * 0.05;
+        seaTurtleGroup.position.set(x, y, z);
+        seaTurtleGroup.rotation.set(Math.sin(time * 0.5) * 0.05, yaw, 0.10 * Math.sin(ang * 1.2 + 0.4));
+        seaTurtleUni.uFlap.value = time * 2.0;
+        seaTurtleUni.uFlapAmp.value = 0.24;
+        on = true; mode = 'sail';
+        CRE.seaturtlePos.set(x, y, z);
+        if (Math.random() < dt * 3.0) spawnParticle(x + (Math.random() - 0.5) * 1.8, waveY(x, z, time) + 0.06, z + (Math.random() - 0.5) * 1.8, (Math.random() - 0.5) * 0.3, 0.2 + Math.random() * 0.25, (Math.random() - 0.5) * 0.3, 0.55, 0.4, 1.2, 1);
+      } else if (seaTurtleReady && sat && swimNow) {
+        CRE.seaturtleSwimT += dt;
+        const tau = CRE.seaturtleSwimT;
+        const th = -0.16 + tau * 0.20;
+        const rr = 7.6 + 1.1 * Math.sin(th * 2.1 + 0.6);
+        const lx = rr * Math.sin(th);
+        const lz = -3.6 - rr * Math.cos(th);
+        const drdth = 1.1 * 2.1 * Math.cos(th * 2.1 + 0.6);
+        const vlx = (drdth * Math.sin(th) + rr * Math.cos(th)) * 0.20;
+        const vlz = (-drdth * Math.cos(th) + rr * Math.sin(th)) * 0.20;
+        const ry = reefGroup.rotation.y;
+        let wx = reefGroup.position.x + lx * Math.cos(ry) + lz * Math.sin(ry);
+        let wz = reefGroup.position.z - lx * Math.sin(ry) + lz * Math.cos(ry);
+        if (!isOpenWater(wx, wz, CRE_MARGIN.seaturtle)) { const spw = safeOceanPoint(wx, wz, CRE_MARGIN.seaturtle); wx = spw.x; wz = spw.z; }
+        const wvx = vlx * Math.cos(ry) + vlz * Math.sin(ry);
+        const wvz = -vlx * Math.sin(ry) + vlz * Math.cos(ry);
+        const y = -2.15 + 0.26 * Math.sin(th * 1.9 + 0.8);
+        const dy = 0.26 * 1.9 * Math.cos(th * 1.9 + 0.8) * 0.20;
+        const sp = Math.hypot(wvx, wvz) || 1;
+        seaTurtleGroup.position.set(wx, y, wz);
+        seaTurtleGroup.rotation.set(Math.atan2(dy, sp) * 0.6, Math.atan2(-wvx, -wvz), 0.10 * Math.sin(th * 1.4 + 0.3));
+        seaTurtleUni.uFlap.value = time * 2.2;
+        seaTurtleUni.uFlapAmp.value = 0.30;
+        on = true; mode = 'swim';
+        CRE.seaturtlePos.set(wx, y, wz);
+      }
+      if (seaTurtleGroup.visible !== on) seaTurtleGroup.visible = on;
+      CRE.seaturtleOn = on; CRE.seaturtleMode = mode;
+    }
+
     function updateCreatures(dt, time, st, bpos, bquat) {
       const enc = st.enc;
       // dolphins
@@ -6320,6 +6823,7 @@
       updateDugong(dt, time, st, bpos);
       updateMantaRay(dt, time, st, bpos);
       updateOrca(dt, time, st, bpos);
+      updateSeaTurtle(dt, time, st, bpos);
       // shark
       const showSh = st.fish && st.fish.shark;
       sharkGroup.visible = !!showSh;
@@ -6454,7 +6958,8 @@
       switch (p.t) {
         case 'well': return 1.25; case 'cottage': return 2.45; case 'lighthouse': return 2.75;
         case 'campfire': return 1.15; case 'bench': return 0.95; case 'palm': return 0.5;
-        case 'pine': return 0.75; case 'redtower': return 4.0; case 'hoianhouse': return 2.45; default: return 0;
+        case 'pine': return 0.75; case 'redtower': return 4.0; case 'hoianhouse': return 2.45;
+        case 'tortoise': return 0.85; case 'turtle': return 0.28; default: return 0;
       }
     }
     function buildShoreColliders(def) {
@@ -6595,13 +7100,16 @@
       const SCS = !!def.scs;   // South China Sea shore: warm cream sand / turquoise lagoon theme
       const IND = !!def.ind;   // Indian Ocean shore: white coral sand / aqua lagoon theme
       const ZA = !!def.za;     // South Africa shore: golden sand / cool slate-teal surf theme
+      const SAT = !!def.sat;   // South Atlantic shore (stage 7): per-island tone — sthelena volcanic / fernando coral-turquoise / recife golden
+      const SAT_ST = def.satTone === 'sthelena', SAT_FN = def.satTone === 'fernando', SAT_RC = def.satTone === 'recife';
       const RED = !!def.redsoil; // Nosy Be (Madagascar): red laterite soil patches
-      g.fillStyle = OKI ? (TW ? '#75b166' : '#7fbf66') : '#84b36c'; g.fillRect(0, 0, N, N);
+      g.fillStyle = SAT ? (SAT_ST ? '#587a62' : '#6ab267') : (OKI ? (TW ? '#75b166' : '#7fbf66') : '#84b36c'); g.fillRect(0, 0, N, N);
       gb.fillStyle = '#808080'; gb.fillRect(0, 0, N, N);
       gr.fillStyle = '#f4f4f4'; gr.fillRect(0, 0, N, N);
 
       // watercolor grass washes (lighter on the hilltops, deeper in the hollows)
-      const greens = (OKI && ZA) ? ['#8fbf7a', '#79ab6c', '#a6cf8c', '#6a9e66', '#9cc682', '#b7d69a', '#86b676', '#73a566']
+      const greens = SAT ? (SAT_ST ? ['#6e9774', '#5c8468', '#7fa982', '#4f765e', '#78a27a', '#8eb38a', '#658e6c', '#547a62'] : ['#8fd27a', '#73ba66', '#a6dc8c', '#64aa5c', '#9ad480', '#bde498', '#84c672', '#6cb462'])
+        : (OKI && ZA) ? ['#8fbf7a', '#79ab6c', '#a6cf8c', '#6a9e66', '#9cc682', '#b7d69a', '#86b676', '#73a566']
         : (OKI ? ['#98d27a', '#76b766', '#b4de8e', '#69aa60', '#a6d884', '#c8e69c', '#8fc476', '#6eac64']
         : ['#9cc67a', '#7cab65', '#b6d38c', '#6e9f61', '#a8cc80', '#c7dc98', '#8fbd72', '#74a566']);
       const reds = ['#c97854', '#b96a4a', '#d48e68', '#c47450', '#d9946c', '#b86344'];
@@ -6639,9 +7147,9 @@
       gb.globalAlpha = 1;
 
       // beach ring: dry sand → wet sand → shallow underwater
-      ringFill(g, 24.0, 31.3, IND ? (RED ? '#da916c' : (ZA ? '#f8e3a4' : '#fdf8ec')) : (SCS ? '#f9ecc4' : (TW ? '#f7e6ba' : (OKI ? '#faf3de' : '#eedcb7'))));
-      ringFill(g, 29.0, 31.7, IND ? (RED ? '#b96c4e' : (ZA ? '#ead08c' : '#ece0c4')) : (SCS ? '#ead8a2' : (TW ? '#e7d3a0' : (OKI ? '#e8dcb8' : '#d3ba90'))));
-      ringFill(g, 31.0, 38.4, IND ? (ZA ? '#2faab6' : '#34e2d0') : (SCS ? '#2ec8bc' : (TW ? '#2f9aa8' : (OKI ? '#3fdcc6' : '#9c8e74'))));
+      ringFill(g, 24.0, 31.3, SAT ? (SAT_ST ? '#bfb6a2' : (SAT_FN ? '#fbf1cf' : '#fae3a2')) : (IND ? (RED ? '#da916c' : (ZA ? '#f8e3a4' : '#fdf8ec')) : (SCS ? '#f9ecc4' : (TW ? '#f7e6ba' : (OKI ? '#faf3de' : '#eedcb7')))));
+      ringFill(g, 29.0, 31.7, SAT ? (SAT_ST ? '#9c9484' : (SAT_FN ? '#ecdaa6' : '#ead08a')) : (IND ? (RED ? '#b96c4e' : (ZA ? '#ead08c' : '#ece0c4')) : (SCS ? '#ead8a2' : (TW ? '#e7d3a0' : (OKI ? '#e8dcb8' : '#d3ba90')))));
+      ringFill(g, 31.0, 38.4, SAT ? (SAT_ST ? '#2496b6' : '#2cdcd6') : (IND ? (ZA ? '#2faab6' : '#34e2d0') : (SCS ? '#2ec8bc' : (TW ? '#2f9aa8' : (OKI ? '#3fdcc6' : '#9c8e74')))));
       ringFill(gb, 24.0, 31.3, '#8c8c8c');
       ringFill(gb, 29.0, 31.7, '#6a6a6a');
       ringFill(gb, 31.0, 38.4, '#555555');
@@ -6712,8 +7220,8 @@
       }
       // worn earth under the 4 activity spots
       for (const sp of (spots || [])) {
-        blob(g, sp.x, sp.z, 2.4, IND ? (RED ? '#e0a780' : (ZA ? '#f6e8c2' : '#f7f0dc')) : (OKI ? '#f6ebc8' : '#e6d2a4'), 0.30);
-        blob(g, sp.x, sp.z, 1.35, IND ? (RED ? '#cf8f68' : (ZA ? '#eedcae' : '#efe5cc')) : (OKI ? '#ecdcb2' : '#d8c191'), 0.26);
+        blob(g, sp.x, sp.z, 2.4, SAT ? (SAT_ST ? '#e6dcc4' : (SAT_FN ? '#fbf0cf' : '#f8e2ac')) : (IND ? (RED ? '#e0a780' : (ZA ? '#f6e8c2' : '#f7f0dc')) : (OKI ? '#f6ebc8' : '#e6d2a4')), 0.30);
+        blob(g, sp.x, sp.z, 1.35, SAT ? (SAT_ST ? '#d8ccb2' : (SAT_FN ? '#f2e0b4' : '#edd08e')) : (IND ? (RED ? '#cf8f68' : (ZA ? '#eedcae' : '#efe5cc')) : (OKI ? '#ecdcb2' : '#d8c191')), 0.26);
       }
 
       const tMap = new T.CanvasTexture(cMap), tBump = new T.CanvasTexture(cBump), tRough = new T.CanvasTexture(cRough);
@@ -6979,7 +7487,9 @@
     const shoreTpl = {};
     function shoreTemplate(key) {
       if (shoreTpl[key]) return shoreTpl[key];
-      const gltf = GLB.models[key]; if (!gltf) return null;
+      let gltf = GLB.models[key];
+      if (!gltf && key === 'shore-turtle') gltf = GLB.models['sea-turtle'];   // 이미 로드한 바다거북 GLB 재사용
+      if (!gltf) return null;
       const src = gltf.scene; src.updateMatrixWorld(true);
       const bb = new T.Box3().setFromObject(src); const sz = new T.Vector3(); bb.getSize(sz);
       const tpl = { src, bb, h: Math.max(0.0001, sz.y), cx: (bb.min.x + bb.max.x) / 2, cz: (bb.min.z + bb.max.z) / 2 };
@@ -7021,7 +7531,8 @@
       switch (p.t) {
         case 'well': return 1.3; case 'cottage': return 2.55; case 'lighthouse': return 2.3;
         case 'campfire': return 1.45; case 'bench': return 0.95; case 'palm': return 0.55;
-        case 'pine': return 0.8; case 'shiba': return 0.85; case 'redtower': return 4.2; case 'hoianhouse': return 2.5; default: return 0.9;
+        case 'pine': return 0.8; case 'shiba': return 0.85; case 'redtower': return 4.2; case 'hoianhouse': return 2.5;
+        case 'tortoise': return 1.3; case 'toucan': return 0.4; case 'macaw': return 0.4; case 'turtle': return 0.65; default: return 0.9;
       }
     }
     function shPlaceStoneWall(def, pts, h) {
@@ -7149,6 +7660,18 @@
           shMakeProp(def, 'shore-pine', p.x, p.z, p.h || 4.6, p.rot || 0, { yOff: -0.05 });
         } else if (p.t === 'shiba') {
           shMakeProp(def, 'shiba', p.x, p.z, p.h || 0.9, p.rot || 0, {});
+        } else if (p.t === 'tortoise') {
+          // 세인트헬레나 장수 거북 — 천천히 기어가듯 제자리 주변을 움직이고 고개를 까닥인다
+          const hd = shMakeProp(def, 'shore-tortoise', p.x, p.z, p.h || 0.95, p.rot || 0, { yOff: p.yOff != null ? p.yOff : -0.02 });
+          if (hd) (def.critters = def.critters || []).push({ g: hd, kind: 'tortoise', x: p.x, z: p.z, baseRot: p.rot || 0, ph: p.ph || 0, sp: p.sp || 0.5, range: p.range == null ? 0.4 : p.range, yOff: p.yOff != null ? p.yOff : -0.02 });
+        } else if (p.t === 'toucan' || p.t === 'macaw') {
+          // 헤시피(브라질) 투칸·마코앵무 — 횃대 위에서 고개를 까닥이며 가끔 폴짝
+          const hd = shMakeProp(def, p.t === 'toucan' ? 'shore-toucan' : 'shore-macaw', p.x, p.z, p.h || 0.42, p.rot || 0, { absY: p.absY != null ? p.absY : (p.perchH != null ? def.heightAt(p.x, p.z) - 0.04 + p.perchH + 0.06 : null), yOff: 0 });
+          if (hd) (def.critters = def.critters || []).push({ g: hd, kind: 'bird', x: p.x, z: p.z, y: hd.position.y, baseRot: p.rot || 0, ph: p.ph || 0, sp: p.sp || 1.0 });
+        } else if (p.t === 'turtle') {
+          // 페르난두 지 노로냐 보호 해변 아기 바다거북 — 둥지에서 바다 쪽으로 느릿느릿 기어간다
+          const hd = shMakeProp(def, 'shore-turtle', p.x, p.z, p.h || 0.17, p.rot || 0, { yOff: p.yOff != null ? p.yOff : -0.01 });
+          if (hd) (def.critters = def.critters || []).push({ g: hd, kind: 'turtle', ax: p.x, az: p.z, bx: p.bx != null ? p.bx : p.x + 0.5, bz: p.bz != null ? p.bz : p.z + 1.0, ph: p.ph || 0, sp: p.sp || 0.78, yOff: p.yOff != null ? p.yOff : -0.01, r: p.r || 0 });
         } else if (p.t === 'penguin') {
           shPenguin(def, p);
         } else if (p.t === 'wall') {
@@ -7241,7 +7764,7 @@
 
     /* ---------- shore island factory ---------- */
     function buildShoreIsland(cfg) {
-      const def = { id: cfg.id, origin: cfg.origin, radius: 25.5, start: cfg.start, spots: [], spotMap: {}, birds: [], penguins: [], excl: [], props: cfg.props || [], oki: !!cfg.oki, tw: !!cfg.tw, scs: !!cfg.scs, ind: !!cfg.ind, za: !!cfg.za, redsoil: !!cfg.redsoil, extraCols: [] };
+      const def = { id: cfg.id, origin: cfg.origin, radius: 25.5, start: cfg.start, spots: [], spotMap: {}, birds: [], penguins: [], excl: [], props: cfg.props || [], oki: !!cfg.oki, tw: !!cfg.tw, scs: !!cfg.scs, ind: !!cfg.ind, za: !!cfg.za, sat: !!cfg.sat, satTone: cfg.satTone || '', redsoil: !!cfg.redsoil, extraCols: [] };
       def.heightAt = makeShoreHeight(cfg.seed, cfg.bumps);
       const root = new T.Group(); root.position.set(cfg.origin[0], 0, cfg.origin[1]); root.visible = false;
       shoreRoot.add(root); def.root = root;
@@ -7257,6 +7780,7 @@
           }
         } else shReserve(def, p.x, p.z, shPropRadius(p));
       }
+      if (cfg.reserve) cfg.reserve(def);          // 7구간: 광장·축제 무대·둥지 등 큰 볼거리 자리를 미리 비워 둔다(풀·꽃·모래 지형)
       buildShoreTerrain(def, cfg.seed, cfg.paths, cfg.spots);
       for (const sp of cfg.spots) { addShoreSpot(def, sp); def.spots.push(sp); }
       shFlora(def, cfg.seed, { paths: cfg.paths, tufts: cfg.tufts, flowers: cfg.flowers });
@@ -8248,6 +8772,787 @@
       },
     });
 
+    /* ================================================================ 7구간 · 남대서양 상륙 섬 특색 볼거리 helpers (v20270102-1)
+       — 항구마다 완전히 다른 큰 볼거리·살아 움직이는 축제: 헤시피 카니발 & 프레보 우산 거리 · 페르난두 바다거북 보호 캠프 · 세인트헬레나 시계탑 광장 & 야곱의 사다리 — */
+    function shAddCollider(def, x, z, r, kind) { (def.extraCols || (def.extraCols = [])).push({ x, z, r, kind: kind || 'sat' }); }
+    let _satCobbleTex = null;
+    function shSatCobbleTex() {
+      if (_satCobbleTex) return _satCobbleTex;
+      const S = 256; const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+      g.fillStyle = '#ddd5c2'; g.fillRect(0, 0, S, S);
+      let s = 4177; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+      for (let row = 0; row < 10; row++) {
+        for (let col = -1; col < 10; col++) {
+          const w = S / 9.2, h = S / 10;
+          const x = col * w + (row % 2) * w * 0.5, y = row * h;
+          const l = 172 + Math.floor(rnd() * 54);
+          g.fillStyle = 'rgb(' + l + ',' + (l - 9) + ',' + (l - 26) + ')';
+          g.beginPath();
+          if (g.roundRect) g.roundRect(x + 1.5, y + 1.5, w - 3, h - 3, 5); else g.rect(x + 1.5, y + 1.5, w - 3, h - 3);
+          g.fill();
+          g.strokeStyle = 'rgba(86,72,50,0.55)'; g.lineWidth = 2.2; g.stroke();
+        }
+      }
+      const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true;
+      _satCobbleTex = t; return t;
+    }
+    const _satSignTex = {};
+    function makeSignTexture(text, opts) {
+      opts = opts || {}; const key = text + '|' + JSON.stringify(opts); if (_satSignTex[key]) return _satSignTex[key];
+      const W = opts.w || 512, H = opts.h || 128;
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+      g.fillStyle = opts.bg || '#1b3d8c'; g.fillRect(0, 0, W, H);
+      if (opts.border) { g.strokeStyle = opts.border; g.lineWidth = Math.max(4, H * 0.05); g.strokeRect(g.lineWidth / 2, g.lineWidth / 2, W - g.lineWidth, H - g.lineWidth); }
+      g.fillStyle = opts.fg || '#fff6d8'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '900 ' + (opts.size || Math.round(H * 0.44)) + 'px "Jua","Pretendard","Noto Sans KR",sans-serif';
+      g.fillText(text, W / 2, opts.sub ? H * 0.40 : H * 0.52, W * 0.92);
+      if (opts.sub) { g.font = '700 ' + (opts.subSize || Math.round(H * 0.22)) + 'px "Jua","Pretendard","Noto Sans KR",sans-serif'; g.fillStyle = opts.subFg || opts.fg || '#fff6d8'; g.fillText(opts.sub, W / 2, H * 0.76, W * 0.92); }
+      const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true; _satSignTex[key] = t; return t;
+    }
+    // 지형 높이를 따라 굽은 광장·모래판 바닥 원판 (통통 튀지 않는 자갈 광장·모래 캠프장)
+    function shGroundDisc(def, cx, cz, rx, rz, col, opts) {
+      opts = opts || {};
+      const rings = 5, seg = 44;
+      const pos = [], uv = [], colArr = [], idx = [];
+      const c0 = new T.Color(col), c1 = new T.Color(opts.edge || col), tc = new T.Color();
+      for (let r = 0; r <= rings; r++) {
+        const rr = r / rings;
+        for (let s = 0; s <= seg; s++) {
+          const a = (s / seg) * Math.PI * 2;
+          const wob = r === rings ? 1 + 0.045 * Math.sin(a * 5 + cx * 0.3 + cz * 0.2) : 1;
+          const px = cx + Math.cos(a) * rx * rr * wob, pz = cz + Math.sin(a) * rz * rr * wob;
+          pos.push(px, def.heightAt(px, pz) + (opts.yOff || 0.06), pz);
+          uv.push((px - cx) / 2.6, (pz - cz) / 2.6);
+          tc.copy(c0).lerp(c1, rr * rr); colArr.push(tc.r, tc.g, tc.b);
+        }
+      }
+      const row = seg + 1;
+      for (let r = 0; r < rings; r++) for (let s = 0; s < seg; s++) { const a = r * row + s, b = a + row; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+      geo.setAttribute('color', new T.Float32BufferAttribute(colArr, 3));
+      geo.setIndex(idx); geo.computeVertexNormals();
+      const mat = new T.MeshStandardMaterial({ vertexColors: true, map: opts.map || null, roughness: 0.94, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const mesh = new T.Mesh(geo, mat); mesh.renderOrder = 1; def.root.add(mesh); return mesh;
+    }
+    // 조지안 가로등 — 짙은 초록 기둥 + 따뜻한 빛 갓 (밤에는 은은하게 발광)
+    function shStreetLamp(def, x, z, h) {
+      h = h || 4.3; const g = new T.Group();
+      const post = new T.MeshStandardMaterial({ color: '#22362c', roughness: 0.55, metalness: 0.35 });
+      const base = new T.Mesh(new T.CylinderGeometry(0.20, 0.30, 0.55, 10), post); base.position.y = 0.275; g.add(base);
+      const pole = new T.Mesh(new T.CylinderGeometry(0.075, 0.11, h, 8), post); pole.position.y = h / 2; g.add(pole);
+      const arm = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.9, 6), post); arm.rotation.z = Math.PI / 2; arm.position.set(0.35, h - 0.25, 0); g.add(arm);
+      const lampMat = new T.MeshStandardMaterial({ color: '#fff2c4', emissive: new T.Color('#ffcf7a'), emissiveIntensity: 1.25, roughness: 0.4 });
+      const cage = new T.Mesh(new T.CylinderGeometry(0.27, 0.20, 0.5, 6), lampMat); cage.position.set(0.72, h - 0.55, 0); g.add(cage);
+      const cap = new T.Mesh(new T.ConeGeometry(0.32, 0.24, 6), post); cap.position.set(0.72, h - 0.18, 0); g.add(cap);
+      const gm = new T.SpriteMaterial({ map: glowTex, color: 0xffd48a, transparent: true, opacity: 0.5, depthWrite: false, blending: T.AdditiveBlending, fog: false });
+      const gl = new T.Sprite(gm); gl.position.set(0.72, h - 0.55, 0); gl.scale.set(2.6, 2.6, 1); g.add(gl);
+      lanternGlowMats.push(gm);
+      g.position.set(x, def.heightAt(x, z) - 0.04, z);
+      g.rotation.y = Math.atan2(-(-1.5 - z), (0 - x));   // 가로등 팔이 광장 쪽을 향하도록
+      def.root.add(g);
+      shAddCollider(def, x, z, 0.26, 'lamp');
+      return g;
+    }
+    // 축제·시장 노점 — 스트라이프 천막 + 카운터 + 간판 보드 + 상품 (우물·과일상자 반복 대신 항구별 특색 노점)
+    function shFestStall(def, p) {
+      const g = new T.Group();
+      const wood = new T.MeshStandardMaterial({ color: '#b98452', roughness: 0.85 });
+      const woodD = new T.MeshStandardMaterial({ color: '#8a5f38', roughness: 0.88 });
+      const cols = p.cols || ['#ff5a46', '#ffd23e', '#2fa84f'];
+      const w = p.w || 2.7, d = p.d || 1.3, ch = p.h || 2.75;
+      const top = new T.Mesh(new T.BoxGeometry(w, 0.12, d), wood); top.position.y = 1.02; g.add(top);
+      const front = new T.Mesh(new T.BoxGeometry(w, 0.86, 0.08), new T.MeshStandardMaterial({ color: cols[0], roughness: 0.8 })); front.position.set(0, 0.55, d / 2 - 0.03); g.add(front);
+      const stripe = new T.Mesh(new T.BoxGeometry(w, 0.16, 0.09), new T.MeshStandardMaterial({ color: cols[1], roughness: 0.8 })); stripe.position.set(0, 0.72, d / 2 - 0.02); g.add(stripe);
+      for (const sx of [-w / 2 + 0.08, w / 2 - 0.08]) for (const sz of [-d / 2 + 0.08, d / 2 - 0.08]) { const leg = new T.Mesh(new T.BoxGeometry(0.1, 1.0, 0.1), woodD); leg.position.set(sx, 0.5, sz); g.add(leg); }
+      for (const sx of [-w / 2 + 0.05, w / 2 - 0.05]) for (const sz of [-d / 2 + 0.05, d / 2 - 0.05]) { const post = new T.Mesh(new T.CylinderGeometry(0.045, 0.05, ch, 6), woodD); post.position.set(sx, ch / 2, sz); g.add(post); }
+      const canopy = new T.Mesh(makeStripedCanopy(w * 0.86, 0.72, 8, cols, true), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: T.DoubleSide, emissive: new T.Color('#4a3210'), emissiveIntensity: 0.22 }));
+      canopy.rotation.x = -0.20; canopy.position.set(0, ch + 0.06, 0.10); canopy.scale.z = 0.72; g.add(canopy);
+      const signTex = makeSignTexture(p.sign || 'STALL', { bg: p.signBg || cols[2] || '#1b3d8c', fg: '#fff4cc', border: '#ffd23e', sub: p.sub || '', w: 1024, h: 192, size: 90, subSize: 40 });
+      const boardBack = new T.Mesh(new T.BoxGeometry(w * 1.0, w * 0.2, 0.06), woodD); boardBack.position.set(0, ch - 0.20, d / 2 - 0.12); g.add(boardBack);
+      const board = new T.Mesh(new T.PlaneGeometry(w * 0.96, w * 0.96 * 0.19), new T.MeshBasicMaterial({ map: signTex, side: T.DoubleSide })); board.position.set(0, ch - 0.20, d / 2 - 0.08); g.add(board);
+      const itemCols = p.itemCols || ['#ffd23e', '#ff8a2e', '#fff0b0'];
+      for (let i = 0; i < 5; i++) {
+        const it = new T.Mesh(i % 2 ? new T.SphereGeometry(0.115, 10, 8) : new T.CylinderGeometry(0.085, 0.07, 0.22, 10), new T.MeshStandardMaterial({ color: itemCols[i % itemCols.length], roughness: 0.5, emissive: new T.Color(itemCols[i % itemCols.length]), emissiveIntensity: 0.16 }));
+        it.position.set(-w * 0.30 + i * w * 0.15, i % 2 ? 1.20 : 1.19, d * 0.16 * ((i % 2) ? 1 : -1)); g.add(it);
+      }
+      if (p.pot) {
+        const pot = new T.Mesh(new T.CylinderGeometry(0.30, 0.24, 0.34, 14), new T.MeshStandardMaterial({ color: p.pot, roughness: 0.6, metalness: 0.1 })); pot.position.set(-w * 0.34, 1.30, 0); g.add(pot);
+        const lid = new T.Mesh(new T.SphereGeometry(0.30, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshStandardMaterial({ color: p.pot2 || '#d9d2c2', roughness: 0.5 })); lid.position.set(-w * 0.34, 1.46, 0); lid.scale.y = 0.4; g.add(lid);
+      }
+      g.position.set(p.x, def.heightAt(p.x, p.z) - 0.03, p.z); g.rotation.y = p.rot || 0; def.root.add(g);
+      shAddCollider(def, p.x, p.z, p.colR || 1.5, 'stall');
+      return g;
+    }
+    // 올린다 식민지풍 원색 주택 — 노랑·코랄·코발트·민트·오렌지 회벽 + 흰 필라스터·셔터 + 테라코타 기와 물매지붕 + 2층 발코니
+    function shOlindaHouse(def, p) {
+      const g = new T.Group();
+      const w = p.w || 4.3, d = p.d || 3.3, h = p.h || 6.0;
+      const wallCol = p.col || '#ffd23e';
+      const wall = new T.MeshStandardMaterial({ color: wallCol, roughness: 0.86, emissive: new T.Color(wallCol), emissiveIntensity: 0.10 });
+      const trim = new T.MeshStandardMaterial({ color: '#fbf4e2', roughness: 0.85 });
+      const glass = new T.MeshStandardMaterial({ color: '#2a3a4e', roughness: 0.35, metalness: 0.2, emissive: new T.Color('#ffd98a'), emissiveIntensity: 0.35 });
+      const tile = new T.MeshStandardMaterial({ color: p.roof || '#d9603c', roughness: 0.78 });
+      const body = new T.Mesh(new T.BoxGeometry(w, h, d), wall); body.position.y = h / 2; g.add(body);
+      for (const sx of [-w / 2, w / 2]) for (const sz of [-d / 2, d / 2]) { const pl = new T.Mesh(new T.BoxGeometry(0.22, h, 0.22), trim); pl.position.set(sx, h / 2, sz); g.add(pl); }
+      const band = new T.Mesh(new T.BoxGeometry(w + 0.1, 0.18, d + 0.1), trim); band.position.y = h * 0.5; g.add(band);
+      const eave = new T.Mesh(new T.BoxGeometry(w + 0.5, 0.2, d + 0.5), trim); eave.position.y = h + 0.02; g.add(eave);
+      const hw = d / 2 + 0.42, ang = 0.58, rise = hw * Math.tan(ang);
+      for (const sgn of [-1, 1]) {
+        const slab = new T.Mesh(new T.BoxGeometry(w + 0.56, 0.16, hw / Math.cos(ang) + 0.1), tile);
+        slab.position.set(0, h + 0.10 + rise / 2, sgn * hw / 2); slab.rotation.x = sgn * ang; g.add(slab);
+      }
+      const ridge = new T.Mesh(new T.BoxGeometry(w + 0.64, 0.2, 0.3), tile); ridge.position.y = h + 0.16 + rise; g.add(ridge);
+      const winW = 0.72, winH = 1.15; const shCol = p.shutter || '#2f7a5a';
+      for (const fy of [h * 0.70, h * 0.27]) {
+        for (const fx of [-w * 0.25, w * 0.25]) {
+          const fr = new T.Mesh(new T.BoxGeometry(winW + 0.16, winH + 0.16, 0.08), trim); fr.position.set(fx, fy, d / 2 + 0.03); g.add(fr);
+          const gl = new T.Mesh(new T.BoxGeometry(winW, winH, 0.10), glass); gl.position.set(fx, fy, d / 2 + 0.05); g.add(gl);
+          for (const sgn of [-1, 1]) { const sh = new T.Mesh(new T.BoxGeometry(0.20, winH, 0.05), new T.MeshStandardMaterial({ color: shCol, roughness: 0.7 })); sh.position.set(fx + sgn * (winW / 2 + 0.22), fy, d / 2 + 0.06); g.add(sh); }
+        }
+      }
+      const doorFr = new T.Mesh(new T.BoxGeometry(1.0, 2.05, 0.08), trim); doorFr.position.set(0, 1.05, d / 2 + 0.03); g.add(doorFr);
+      const door = new T.Mesh(new T.BoxGeometry(0.82, 1.9, 0.11), new T.MeshStandardMaterial({ color: p.door || '#3f6d9a', roughness: 0.7 })); door.position.set(0, 0.98, d / 2 + 0.05); g.add(door);
+      const bal = new T.Mesh(new T.BoxGeometry(w * 0.72, 0.10, 0.5), trim); bal.position.set(0, h * 0.47, d / 2 + 0.28); g.add(bal);
+      for (let i = 0; i < 6; i++) { const rl = new T.Mesh(new T.BoxGeometry(0.06, 0.62, 0.06), trim); rl.position.set(-w * 0.33 + i * (w * 0.66 / 5), h * 0.47 + 0.36, d / 2 + 0.5); g.add(rl); }
+      const rail = new T.Mesh(new T.BoxGeometry(w * 0.72, 0.08, 0.08), trim); rail.position.set(0, h * 0.47 + 0.68, d / 2 + 0.5); g.add(rail);
+      g.position.set(p.x, def.heightAt(p.x, p.z) - 0.08, p.z); g.rotation.y = p.rot || 0; def.root.add(g);
+      shAddCollider(def, p.x, p.z, Math.max(w, d) * 0.56, 'house');
+      return g;
+    }
+    // 조지안 스타일 영국령 주택 — 흰/파스텔 회벽 + 흰 격자 6칸 창 + 슬레이트 박공지붕 + 굴뚝
+    function shGeorgianHouse(def, p) {
+      const g = new T.Group();
+      const w = p.w || 4.6, d = p.d || 3.6, h = p.h || 5.8;
+      const wallCol = p.col || '#f6efe0';
+      const wall = new T.MeshStandardMaterial({ color: wallCol, roughness: 0.86, emissive: new T.Color(wallCol), emissiveIntensity: 0.12 });
+      const trim = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8 });
+      const glass = new T.MeshStandardMaterial({ color: '#33465c', roughness: 0.3, metalness: 0.2, emissive: new T.Color('#ffd98a'), emissiveIntensity: 0.30 });
+      const slate = new T.MeshStandardMaterial({ color: p.roof || '#4f5a68', roughness: 0.8 });
+      const body = new T.Mesh(new T.BoxGeometry(w, h, d), wall); body.position.y = h / 2; g.add(body);
+      const ww = 0.78, wh = 1.42;
+      const addWin = (fx, fy) => {
+        const fr = new T.Mesh(new T.BoxGeometry(ww + 0.18, wh + 0.18, 0.08), trim); fr.position.set(fx, fy, d / 2 + 0.03); g.add(fr);
+        const gl = new T.Mesh(new T.BoxGeometry(ww, wh, 0.10), glass); gl.position.set(fx, fy, d / 2 + 0.05); g.add(gl);
+        const bv = new T.Mesh(new T.BoxGeometry(0.05, wh, 0.12), trim); bv.position.set(fx, fy, d / 2 + 0.06); g.add(bv);
+        for (const gy of [-wh * 0.22, wh * 0.22]) { const bh = new T.Mesh(new T.BoxGeometry(ww, 0.05, 0.12), trim); bh.position.set(fx, fy + gy, d / 2 + 0.06); g.add(bh); }
+        const sill = new T.Mesh(new T.BoxGeometry(ww + 0.3, 0.09, 0.2), trim); sill.position.set(fx, fy - wh / 2 - 0.12, d / 2 + 0.08); g.add(sill);
+      };
+      for (const fx of [-w * 0.27, w * 0.27]) { addWin(fx, h * 0.69); addWin(fx, h * 0.27); }
+      const dfr = new T.Mesh(new T.BoxGeometry(1.22, 2.3, 0.12), trim); dfr.position.set(0, 1.16, d / 2 + 0.04); g.add(dfr);
+      const door = new T.Mesh(new T.BoxGeometry(0.98, 2.08, 0.14), new T.MeshStandardMaterial({ color: p.door || '#2e5a48', roughness: 0.65 })); door.position.set(0, 1.05, d / 2 + 0.06); g.add(door);
+      const fan = new T.Mesh(new T.BoxGeometry(0.98, 0.34, 0.15), glass); fan.position.set(0, 2.26, d / 2 + 0.07); g.add(fan);
+      const hw = d / 2 + 0.36, ang = 0.66, rise = hw * Math.tan(ang);
+      for (const sgn of [-1, 1]) {
+        const slab = new T.Mesh(new T.BoxGeometry(w + 0.5, 0.16, hw / Math.cos(ang) + 0.1), slate); slab.position.set(0, h + 0.08 + rise / 2, sgn * hw / 2); slab.rotation.x = sgn * ang; g.add(slab);
+      }
+      for (const cx of [-w * 0.3, w * 0.3]) {
+        const ch = new T.Mesh(new T.BoxGeometry(0.55, 1.3, 0.55), new T.MeshStandardMaterial({ color: '#c9b8a2', roughness: 0.9 })); ch.position.set(cx, h + rise - 0.1, -d * 0.18); g.add(ch);
+        const cp = new T.Mesh(new T.BoxGeometry(0.68, 0.14, 0.68), trim); cp.position.set(cx, h + rise + 0.56, -d * 0.18); g.add(cp);
+      }
+      g.position.set(p.x, def.heightAt(p.x, p.z) - 0.08, p.z); g.rotation.y = p.rot || 0; def.root.add(g);
+      shAddCollider(def, p.x, p.z, Math.max(w, d) * 0.55, 'house');
+      return g;
+    }
+    // 석조 요새 아치 출입문 — 두 석조 교각 + 반원 아치 + 쐐기돌 + 성벽 톱니 + 작은 깃발 (아래로 지나 다닐 수 있다)
+    function shCastleGate(def, cx, cz, rot) {
+      const g = new T.Group();
+      const stone = new T.MeshStandardMaterial({ color: '#e9e0cc', roughness: 0.9, emissive: new T.Color('#5a5446'), emissiveIntensity: 0.10 });
+      const stoneD = new T.MeshStandardMaterial({ color: '#cfc5ae', roughness: 0.9 });
+      const pierW = 0.9, pierD = 1.1, pierH = 3.4, span = 1.5;
+      for (const sx of [-span, span]) {
+        const p = new T.Mesh(new T.BoxGeometry(pierW, pierH, pierD), stone); p.position.set(sx, pierH / 2, 0); g.add(p);
+        const cap = new T.Mesh(new T.BoxGeometry(pierW + 0.22, 0.22, pierD + 0.22), stoneD); cap.position.set(sx, pierH + 0.11, 0); g.add(cap);
+        for (const bx of [-0.25, 0.25]) { const mm = new T.Mesh(new T.BoxGeometry(0.34, 0.38, pierD + 0.1), stone); mm.position.set(sx + bx, pierH + 0.40, 0); g.add(mm); }
+        const base = new T.Mesh(new T.BoxGeometry(pierW + 0.28, 0.4, pierD + 0.28), stoneD); base.position.set(sx, 0.2, 0); g.add(base);
+      }
+      const arch = new T.Mesh(new T.TorusGeometry(span, 0.30, 10, 22, Math.PI), stoneD); arch.position.set(0, pierH - 0.25, 0); g.add(arch);
+      const key = new T.Mesh(new T.BoxGeometry(0.5, 0.62, 1.16), stone); key.position.set(0, pierH - 0.25 + span + 0.12, 0); g.add(key);
+      const pole = new T.Mesh(new T.CylinderGeometry(0.045, 0.055, 1.5, 6), stoneD); pole.position.set(0, pierH + span + 1.0, 0); g.add(pole);
+      const flag = new T.Mesh(new T.PlaneGeometry(1.15, 0.72), new T.MeshStandardMaterial({ color: '#1e3f96', roughness: 0.8, side: T.DoubleSide, emissive: new T.Color('#12285e'), emissiveIntensity: 0.25 })); flag.position.set(0.60, pierH + span + 1.22, 0); g.add(flag);
+      const gy = Math.min(def.heightAt(cx - 1, cz), def.heightAt(cx + 1, cz), def.heightAt(cx, cz));
+      g.position.set(cx, gy - 0.08, cz); g.rotation.y = rot || 0; def.root.add(g);
+      shAddCollider(def, cx - span * Math.cos(rot || 0), cz + span * Math.sin(rot || 0), 0.56, 'gatepier');
+      shAddCollider(def, cx + span * Math.cos(rot || 0), cz - span * Math.sin(rot || 0), 0.56, 'gatepier');
+      (def.flutters = def.flutters || []).push({ m: flag, base: 0, amp: 0.26, sp: 3.2, ph: 1.1 });
+      return g;
+    }
+    // 나무 안내판 (전망대·캠프 표지)
+    function shViewSign(def, x, z, rot, text, sub, bg) {
+      const g = new T.Group();
+      const wood = new T.MeshStandardMaterial({ color: '#7d5a36', roughness: 0.9 });
+      for (const sx of [-1.0, 1.0]) { const post = new T.Mesh(new T.BoxGeometry(0.14, 2.1, 0.14), wood); post.position.set(sx, 1.05, 0); g.add(post); }
+      const tex = makeSignTexture(text, { bg: bg || '#1e4a56', fg: '#fff6d8', border: '#ffd23e', sub: sub || '', w: 1024, h: 256, size: 74, subSize: 40 });
+      const back = new T.Mesh(new T.BoxGeometry(2.56, 0.96, 0.08), wood); back.position.set(0, 1.62, 0); g.add(back);
+      const bd = new T.Mesh(new T.PlaneGeometry(2.5, 0.9), new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide })); bd.position.set(0, 1.62, 0.06); g.add(bd);
+      g.position.set(x, def.heightAt(x, z) - 0.04, z); g.rotation.y = rot; def.root.add(g);
+      shAddCollider(def, x, z, 0.95, 'sign');
+      return g;
+    }
+    // 깃발 게양대 + 펄럭이는 배너
+    function shBannerPole(def, x, z, h, tex, opts) {
+      opts = opts || {}; const g = new T.Group();
+      const poleM = new T.MeshStandardMaterial({ color: '#f4ead2', roughness: 0.6, metalness: 0.1 });
+      const pole = new T.Mesh(new T.CylinderGeometry(0.10, 0.14, h, 8), poleM); pole.position.y = h / 2; g.add(pole);
+      const orb = new T.Mesh(new T.SphereGeometry(0.24, 10, 8), new T.MeshStandardMaterial({ color: '#ffd23e', roughness: 0.35, metalness: 0.4 })); orb.position.y = h + 0.18; g.add(orb);
+      const bw = opts.w || 2.2, bh = opts.h || 3.4;
+      const flag = new T.Mesh(new T.PlaneGeometry(bw, bh), new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide })); flag.position.set(bw / 2 + 0.1, h - bh / 2 - 0.15, 0); g.add(flag);
+      g.position.set(x, def.heightAt(x, z) - 0.05, z); g.rotation.y = opts.rot || 0; def.root.add(g);
+      shAddCollider(def, x, z, 0.3, 'bannerpole');
+      (def.flutters = def.flutters || []).push({ m: flag, base: 0, amp: 0.16, sp: 2.3, ph: x * 0.7 });
+      return g;
+    }
+    // 바다거북 보호 둥지 — 모래 무덤 + 나무 말뚝 12개 + 색색 깃발 울타리 + 안내 팻말
+    function shTurtleNest(def, x, z, idx) {
+      const g = new T.Group(); const y = def.heightAt(x, z);
+      const mound = new T.Mesh(new T.SphereGeometry(1.0, 16, 10), new T.MeshStandardMaterial({ color: '#efd79c', roughness: 1 })); mound.scale.set(1.15, 0.18, 1.0); mound.position.y = 0.06; g.add(mound);
+      const flagCols = ['#ff5a46', '#ffd23e', '#2fa84f', '#2f7ae0'];
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const sx = Math.cos(a) * 1.42, sz = Math.sin(a) * 1.02;
+        const stake = new T.Mesh(new T.CylinderGeometry(0.04, 0.055, 0.66, 5), new T.MeshStandardMaterial({ color: '#8a6238', roughness: 0.9 })); stake.position.set(sx, 0.33, sz); g.add(stake);
+        const col = flagCols[i % flagCols.length];
+        const fl = new T.Mesh(new T.PlaneGeometry(0.26, 0.17), new T.MeshStandardMaterial({ color: col, roughness: 0.7, side: T.DoubleSide, emissive: new T.Color(col), emissiveIntensity: 0.2 })); fl.position.set(sx + 0.14, 0.56, sz); fl.rotation.y = a + 0.5; g.add(fl);
+        (def.flutters = def.flutters || []).push({ m: fl, base: fl.rotation.y, amp: 0.35, sp: 3.2 + (i % 3) * 0.5, ph: i * 0.9 + idx });
+      }
+      const tex = makeSignTexture('NINHO ' + (idx + 1), { bg: '#0e6a7a', fg: '#fff3c0', border: '#ffd23e', sub: '🐢 TARTARUGA · 둥지', w: 512, h: 192, size: 62, subSize: 30 });
+      const bdG = new T.Group();
+      const post = new T.Mesh(new T.CylinderGeometry(0.04, 0.05, 0.9, 5), new T.MeshStandardMaterial({ color: '#8a6238', roughness: 0.9 })); post.position.y = 0.45; bdG.add(post);
+      const bb = new T.Mesh(new T.BoxGeometry(0.99, 0.40, 0.04), new T.MeshStandardMaterial({ color: '#7d5a36', roughness: 0.9 })); bb.position.set(0, 0.82, 0); bdG.add(bb);
+      const bd = new T.Mesh(new T.PlaneGeometry(0.95, 0.36), new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide })); bd.position.set(0, 0.82, 0.03); bdG.add(bd);
+      bdG.position.set(0.2, 0, 1.42); g.add(bdG);
+      g.position.set(x, y - 0.03, z); def.root.add(g);
+      (def.nests = def.nests || []).push({ x, z, r: 1.9 });
+      shAddCollider(def, x, z, 1.45, 'nest');
+      return g;
+    }
+    // 모래에 꽂힌 알록달록 서핑보드
+    function shSurfboard(def, x, z, col, rot, lean) {
+      const g = new T.Group();
+      const board = new T.Mesh(new T.CapsuleGeometry(0.36, 1.85, 4, 10), new T.MeshStandardMaterial({ color: col, roughness: 0.5, emissive: new T.Color(col), emissiveIntensity: 0.14 })); board.scale.z = 0.16; g.add(board);
+      const stripe = new T.Mesh(new T.BoxGeometry(0.14, 1.9, 0.075), new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5 })); stripe.position.z = 0.05; g.add(stripe);
+      const fin = new T.Mesh(new T.ConeGeometry(0.10, 0.34, 5), new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5 })); fin.rotation.z = Math.PI; fin.position.set(0, -0.95, -0.10); fin.scale.z = 0.5; g.add(fin);
+      g.position.set(x, def.heightAt(x, z) + 0.95, z); g.rotation.set(0.06, rot || 0, lean || 0); def.root.add(g);
+      shAddCollider(def, x, z, 0.42, 'board');
+      return g;
+    }
+    // 비치 파라솔 — 알록달록 부채꼴 캐노피 + 흰 기둥
+    function shBeachParasol(def, x, z, cols, s, lean) {
+      const g = new T.Group();
+      const pole = new T.Mesh(new T.CylinderGeometry(0.05, 0.06, 2.9, 6), new T.MeshStandardMaterial({ color: '#f4ead2', roughness: 0.7 })); pole.position.y = 1.45; g.add(pole);
+      const cap = new T.Mesh(makeStripedCanopy(1.95, 0.82, 8, cols, true), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: T.DoubleSide, emissive: new T.Color('#4a3210'), emissiveIntensity: 0.18 })); cap.position.y = 2.72; g.add(cap);
+      const tip = new T.Mesh(new T.ConeGeometry(0.08, 0.3, 6), new T.MeshStandardMaterial({ color: '#ffd23e', roughness: 0.4 })); tip.position.y = 3.28; g.add(tip);
+      g.scale.setScalar(s || 1); g.position.set(x, def.heightAt(x, z) - 0.05, z); g.rotation.z = lean || 0.08; g.rotation.y = x * 0.7; def.root.add(g);
+      shAddCollider(def, x, z, 0.3, 'parasol');
+      return g;
+    }
+    // 유목 통나무 벤치
+    function shLogBench(def, x, z, rot) {
+      const g = new T.Group(); const wood = new T.MeshStandardMaterial({ color: '#b98a5e', roughness: 0.9 }); const woodD = new T.MeshStandardMaterial({ color: '#96704a', roughness: 0.92 });
+      const log = new T.Mesh(new T.CylinderGeometry(0.36, 0.38, 3.0, 12), wood); log.rotation.z = Math.PI / 2; log.position.y = 0.62; g.add(log);
+      for (const sx of [-1.0, 1.0]) { const st = new T.Mesh(new T.CylinderGeometry(0.34, 0.4, 0.44, 10), woodD); st.position.set(sx, 0.22, 0); g.add(st); }
+      g.position.set(x, def.heightAt(x, z) - 0.04, z); g.rotation.y = rot || 0; def.root.add(g);
+      shAddCollider(def, x, z, 1.2, 'bench');
+      return g;
+    }
+    // 앵무 횃대 — 원목 기둥 + 좌우로 뻗은 나뭇가지 횃대 + 작은 잎 장식 (헤시피 투칸·마코앵무가 앉는 자리)
+    function shBirdPerch(def, x, z, h, opts) {
+      opts = opts || {};
+      const g = new T.Group();
+      const wood = new T.MeshStandardMaterial({ color: '#9a6b42', roughness: 0.92 });
+      const woodD = new T.MeshStandardMaterial({ color: '#7a5230', roughness: 0.94 });
+      const base = new T.Mesh(new T.CylinderGeometry(0.30, 0.38, 0.28, 8), woodD); base.position.y = 0.14; g.add(base);
+      const post = new T.Mesh(new T.CylinderGeometry(0.085, 0.12, h, 7), wood); post.position.y = h / 2; g.add(post);
+      const bw = opts.bar || 1.5;
+      const bar = new T.Mesh(new T.CylinderGeometry(0.075, 0.095, bw, 7), woodD); bar.rotation.z = Math.PI / 2; bar.position.set(0, h - 0.02, 0); g.add(bar);
+      const leafM = new T.MeshStandardMaterial({ color: '#3f9a5a', roughness: 0.8, emissive: new T.Color('#1e5a30'), emissiveIntensity: 0.18 });
+      for (const sgn of [-1, 1]) {
+        const twig = new T.Mesh(new T.CylinderGeometry(0.03, 0.045, 0.55, 5), wood); twig.rotation.z = sgn * 1.0; twig.position.set(sgn * bw * 0.42, h + 0.18, 0); g.add(twig);
+        const leaf = new T.Mesh(new T.SphereGeometry(0.16, 8, 6), leafM); leaf.scale.set(1.4, 0.4, 0.9); leaf.position.set(sgn * bw * 0.5, h + 0.42, 0.06 * sgn); g.add(leaf);
+      }
+      const gy = def.heightAt(x, z);
+      g.position.set(x, gy - 0.04, z); g.rotation.y = opts.rot || 0; def.root.add(g);
+      shAddCollider(def, x, z, 0.3, 'perch');
+      return g;
+    }
+    // 무대 조명 빔(가산 합성 원뿔·색이 흘러간다) + 글로우 스프라이트
+    function shAddStageBeam(def, x, y, z, colHex, ph, tiltX) {
+      const pivot = new T.Group(); pivot.position.set(x, y, z); pivot.rotation.order = 'YXZ'; def.root.add(pivot);
+      const len = 22;
+      const geo = new T.ConeGeometry(2.1, len, 14, 1, true); geo.translate(0, -len / 2, 0); geo.rotateX(Math.PI / 2);
+      const mat = new T.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 0.16, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending, fog: false });
+      const beam = new T.Mesh(geo, mat); beam.frustumCulled = false; pivot.add(beam);
+      pivot.rotation.x = tiltX != null ? tiltX : 0.42;
+      (def.stageBeams = def.stageBeams || []).push({ pivot, mat, ph });
+    }
+    function shAddStageGlow(def, x, y, z, colHex, ph, size) {
+      const mat = new T.SpriteMaterial({ map: glowTex, color: colHex, transparent: true, opacity: 0.72, depthWrite: false, blending: T.AdditiveBlending, fog: false });
+      const spr = new T.Sprite(mat); spr.position.set(x, y, z); spr.scale.set(size || 3.4, size || 3.4, 1); def.root.add(spr);
+      (def.stageGlows = def.stageGlows || []).push({ mat, spr, ph, size: size || 3.4 });
+    }
+    // 흩날리는 형형색색 콘페티 — 인스턴스 종이 조각 240장이 광장 위를 나풀거리며 떨어진다
+    function shConfetti(def, cx, cz, rx, rz, height, count) {
+      const geo = new T.PlaneGeometry(0.27, 0.15);
+      const mat = new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide, transparent: true, opacity: 0.96, depthWrite: false, fog: true });
+      const im = new T.InstancedMesh(geo, mat, count); im.frustumCulled = false;
+      const cols = ['#ffd23e', '#2fa84f', '#2f7ae0', '#ff5a46', '#9a5be0', '#ff8ab0', '#ffffff', '#ff8a2e'];
+      const floorY = def.heightAt(cx, cz) + 0.25;
+      const parts = [];
+      for (let i = 0; i < count; i++) {
+        parts.push({ x: cx + (Math.random() * 2 - 1) * rx, y: floorY + Math.random() * height, z: cz + (Math.random() * 2 - 1) * rz, vy: 0.55 + Math.random() * 0.95, sw: 0.5 + Math.random() * 1.2, ph: Math.random() * 6.28, sp: 1.2 + Math.random() * 2.8, ax: Math.random() * 6.28, ay: Math.random() * 6.28, w: 0.7 + Math.random() * 1.1 });
+        im.setColorAt(i, new T.Color(cols[i % cols.length]));
+      }
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      def.root.add(im);
+      return { im, parts, cx, cz, rx, rz, floorY, height, dummy: new T.Object3D() };
+    }
+    function updateShoreConfetti(conf, dt) {
+      const d = conf.dummy; const parts = conf.parts, im = conf.im;
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        p.y -= p.vy * dt; p.ph += p.sw * dt; p.ax += p.sp * dt; p.ay += p.sp * 0.7 * dt;
+        if (p.y < conf.floorY) { p.y = conf.floorY + conf.height * (0.75 + Math.random() * 0.35); p.x = conf.cx + (Math.random() * 2 - 1) * conf.rx; p.z = conf.cz + (Math.random() * 2 - 1) * conf.rz; }
+        d.position.set(p.x + Math.sin(p.ph) * 0.9, p.y, p.z + Math.cos(p.ph * 0.8) * 0.6);
+        d.rotation.set(p.ax, p.ay, p.ax * 0.6);
+        d.scale.set(p.w, 1, 1); d.updateMatrix(); im.setMatrixAt(i, d.matrix);
+      }
+      im.instanceMatrix.needsUpdate = true;
+    }
+    // 프레보 우산 줄 — 두 점 사이 처지는 줄에 알록달록한 우산이 매달려 각자 팽이처럼 돌고, 삼각 페넌트가 이어진다 (줄 전체가 살랑살랑 흔들림)
+    function shFrevoGarland(def, a, b, sag, n, scale, cols, opts) {
+      opts = opts || {};
+      const ax = a[0], ay = a[1], az = a[2], bx = b[0], by = b[1], bz = b[2];
+      const mx = (ax + bx) / 2, my = (ay + by) / 2, mz = (az + bz) / 2;
+      const g = new T.Group(); g.position.set(mx, my, mz); def.root.add(g);
+      const P = (t) => new T.Vector3((ax + (bx - ax) * t) - mx, (ay + (by - ay) * t - Math.sin(Math.PI * t) * sag) - my, (az + (bz - az) * t) - mz);
+      const pts = []; for (let i = 0; i <= 20; i++) pts.push(P(i / 20));
+      const curve = new T.CatmullRomCurve3(pts);
+      const rope = new T.Mesh(new T.TubeGeometry(curve, 24, 0.035, 5, false), new T.MeshStandardMaterial({ color: '#f6ecd4', roughness: 0.8 })); g.add(rope);
+      const pn = opts.pennants == null ? n * 2 : opts.pennants;
+      if (pn > 0) {
+        const pos = [], col = []; const tc = new T.Color(); const pcols = opts.pcols || FREVO_COLS;
+        const hw = opts.tri || 0.17, hh = opts.depth || 0.42;
+        for (let i = 0; i < pn; i++) {
+          const t = (i + 0.5) / pn;
+          const p = P(t), p2 = P(Math.min(1, t + 0.01)), p0 = P(Math.max(0, t - 0.01));
+          const tx = p2.x - p0.x, tz = p2.z - p0.z; const tl = Math.hypot(tx, tz) || 1; const ux = tx / tl * hw, uz = tz / tl * hw;
+          pos.push(p.x - ux, p.y - 0.03, p.z - uz, p.x + ux, p.y - 0.03, p.z + uz, p.x, p.y - hh, p.z);
+          tc.set(pcols[i % pcols.length]);
+          for (let k = 0; k < 3; k++) col.push(tc.r, tc.g, tc.b);
+        }
+        const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); pg.setAttribute('color', new T.Float32BufferAttribute(col, 3)); pg.computeVertexNormals();
+        const pm = new T.Mesh(pg, new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.72, emissive: new T.Color('#3a2c18'), emissiveIntensity: 0.28 }));
+        g.add(pm);
+      }
+      for (let i = 0; i < n; i++) {
+        const t = (i + 0.5) / n; const p = P(t);
+        const sc = scale * (0.86 + ((i * 37) % 10) / 42);
+        const um = makeFrevoUmbrella(sc, cols || FREVO_COLS, '#f6ecd4');
+        um.position.set(p.x, p.y - 0.45 * sc, p.z);
+        g.add(um);
+        (def.spinners = def.spinners || []).push({ g: um, spin: (i % 2 ? 1 : -1) * (0.9 + ((i * 13) % 7) / 10), ph: i * 1.37, swayAmp: 0.07 });
+      }
+      (def.garlands = def.garlands || []).push({ g, ph: (mx * 0.13 + mz * 0.07) });
+      return g;
+    }
+    function shPennantLine(def, a, b, sag, n, size, cols, tri) {
+      return shFrevoGarland(def, a, b, sag, 0, 1, null, { pennants: n, pcols: cols || FREVO_COLS, tri: tri || 0.19, depth: (size || 0.46) });
+    }
+    // 카니발 무대 뒤 대형 배너 그림 — 방사형 태양 광선 + CARNAVAL · RECIFE
+    let _carnivalBackdropTex = null;
+    function carnivalBackdropTexture() {
+      if (_carnivalBackdropTex) return _carnivalBackdropTex;
+      const W = 1024, H = 512; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+      const cols = ['#ff5a46', '#ffd23e', '#2fa84f', '#2f7ae0', '#ff8a2e', '#9a5be0', '#f25a9a', '#ffd23e'];
+      const cx = W / 2, cy = H * 0.50; const N = 24;
+      for (let i = 0; i < N; i++) {
+        const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2;
+        g.fillStyle = cols[i % cols.length]; g.globalAlpha = 0.94;
+        g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a0) * W, cy + Math.sin(a0) * W); g.lineTo(cx + Math.cos(a1) * W, cy + Math.sin(a1) * W); g.closePath(); g.fill();
+      }
+      g.globalAlpha = 1;
+      g.fillStyle = '#ffd23e'; g.beginPath(); g.arc(cx, cy, H * 0.26, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#ff8a2e'; g.lineWidth = 14; g.stroke();
+      g.fillStyle = '#16277a'; g.font = '900 ' + Math.round(H * 0.17) + 'px "Jua","Pretendard","Noto Sans KR",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('CARNAVAL', cx, cy + 4, H * 0.52);
+      g.fillStyle = 'rgba(22,39,122,0.94)'; g.fillRect(0, H * 0.72, W, H * 0.28);
+      g.fillStyle = '#ffd23e'; g.font = '900 ' + Math.round(H * 0.13) + 'px "Jua","Pretendard","Noto Sans KR",sans-serif';
+      g.fillText('CARNAVAL · RECIFE', W / 2, H * 0.82, W * 0.92);
+      g.fillStyle = '#ffffff'; g.font = '800 ' + Math.round(H * 0.065) + 'px "Jua","Pretendard","Noto Sans KR",sans-serif';
+      g.fillText('FREVO DA ALEGRIA · OLINDA', W / 2, H * 0.93, W * 0.92);
+      const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true; _carnivalBackdropTex = t; return t;
+    }
+
+    /* ---------- 헤시피(레시피) 카니발 아치 & 무대 (7구간 최종 항구 핵심 하이라이트) ----------
+       광장 앞 무대 + 스트라이프 천막 + 카니발 배경 배너 + 스피커 스택 + 황금 반원 아치(색색 보석·태양 크레스트) + 띄우는 배너 */
+    function shCarnivalArchStage(def, sz) {
+      sz = sz == null ? -13.0 : sz;
+      const g = new T.Group(); def.root.add(g);
+      const gy = def.heightAt(0, sz);
+      g.position.set(0, gy - 0.05, sz);
+      const navy = new T.MeshStandardMaterial({ color: '#1b2f7c', roughness: 0.75 });
+      const gold = new T.MeshStandardMaterial({ color: '#ffcf3a', roughness: 0.4, metalness: 0.35, emissive: new T.Color('#c98a10'), emissiveIntensity: 0.45 });
+      // 무대 데크 + 금색 앞 단 + 계단
+      const deck = new T.Mesh(new T.BoxGeometry(10.4, 1.0, 4.6), navy); deck.position.set(0, 0.5, -1.4); g.add(deck);
+      const trim = new T.Mesh(new T.BoxGeometry(10.5, 0.16, 0.14), gold); trim.position.set(0, 0.95, 0.92); g.add(trim);
+      const step = new T.Mesh(new T.BoxGeometry(3.0, 0.5, 0.7), new T.MeshStandardMaterial({ color: '#283f9c', roughness: 0.75 })); step.position.set(0, 0.25, 1.3); g.add(step);
+      // 무대 뒤 대형 카니발 배경 배너(태양 광선 + CARNAVAL · RECIFE)
+      const back = new T.Mesh(new T.PlaneGeometry(8.6, 4.3), new T.MeshBasicMaterial({ map: carnivalBackdropTexture() })); back.position.set(0, 3.15, -3.64); g.add(back);
+      const bframe = new T.Mesh(new T.BoxGeometry(8.9, 4.6, 0.16), gold); bframe.position.set(0, 3.15, -3.73); g.add(bframe);
+      // 스트라이프 천막 지붕 + 앞 스캘럽 + 천막 기둥 4개
+      const canCols = ['#ff5a46', '#ffd23e', '#2fa84f', '#2f7ae0', '#ff8a2e', '#9a5be0', '#f25a9a', '#ffd23e'];
+      const can = new T.Group(); can.position.set(0, 5.55, -1.4); g.add(can);
+      const cw = 11.4 / canCols.length;
+      canCols.forEach((c, i) => {
+        const m = new T.MeshStandardMaterial({ color: c, roughness: 0.62, side: T.DoubleSide, emissive: new T.Color(c), emissiveIntensity: 0.16 });
+        const st = new T.Mesh(new T.BoxGeometry(cw + 0.02, 0.16, 5.2), m); st.position.set(-5.7 + cw * (i + 0.5), 0, 0); can.add(st);
+        const sc = new T.Mesh(new T.ConeGeometry(cw * 0.5, 0.62, 4, 1), m); sc.rotation.y = Math.PI / 4; sc.position.set(-5.7 + cw * (i + 0.5), -0.34, 2.6); sc.scale.z = 0.25; can.add(sc);
+      });
+      for (const [px, pz] of [[-5.4, 1.0], [5.4, 1.0], [-5.4, -3.8], [5.4, -3.8]]) {
+        const post = new T.Mesh(new T.CylinderGeometry(0.14, 0.16, 4.55, 8), gold); post.position.set(px, 3.27, pz); g.add(post);
+      }
+      // 스피커 스택 2세트 (무대 앞 양쪽)
+      const spk = new T.MeshStandardMaterial({ color: '#20242c', roughness: 0.8 });
+      const coneMat = new T.MeshStandardMaterial({ color: '#4a505c', roughness: 0.6, metalness: 0.2 });
+      for (const sx of [-3.7, 3.7]) {
+        for (let k = 0; k < 2; k++) {
+          const box = new T.Mesh(new T.BoxGeometry(1.35, 1.25, 1.05), spk); box.position.set(sx, 1.68 + k * 1.30, 0.1); g.add(box);
+          for (const cx of [-0.3, 0.3]) {
+            const cone = new T.Mesh(new T.CylinderGeometry(0.26, 0.20, 0.12, 14), coneMat); cone.rotation.x = Math.PI / 2; cone.position.set(sx + cx, 1.68 + k * 1.30 + (k ? 0.05 : -0.05), 0.66); g.add(cone);
+          }
+        }
+      }
+      // 황금 카니발 아치: 두 원색 기둥 + 황금 반원 아치 + 색색 보석 + 띄우는 배너 + 태양 크레스트
+      const pillarZ = 2.2;
+      const stackCols = ['#ff5a46', '#ffd23e', '#2fa84f', '#2f7ae0', '#ff8a2e'];
+      for (const sx of [-6.2, 6.2]) {
+        for (let k = 0; k < 5; k++) {
+          const bm = new T.MeshStandardMaterial({ color: stackCols[k % stackCols.length], roughness: 0.62, emissive: new T.Color(stackCols[k % stackCols.length]), emissiveIntensity: 0.14 });
+          const blk = new T.Mesh(new T.BoxGeometry(0.84, 0.92, 0.84), bm); blk.position.set(sx, 0.46 + k * 0.90, pillarZ); g.add(blk);
+        }
+        const cap = new T.Mesh(new T.BoxGeometry(1.15, 0.32, 1.15), gold); cap.position.set(sx, 4.62, pillarZ); g.add(cap);
+        const orb = new T.Mesh(new T.SphereGeometry(0.40, 14, 10), gold); orb.position.set(sx, 5.08, pillarZ); g.add(orb);
+      }
+      const arch = new T.Mesh(new T.TorusGeometry(6.2, 0.42, 12, 40, Math.PI), gold); arch.position.set(0, 4.7, pillarZ); g.add(arch);
+      for (let i = 1; i < 12; i++) {
+        const a = (i / 12) * Math.PI;
+        const cc = FREVO_COLS[i % FREVO_COLS.length];
+        const gem = new T.Mesh(new T.OctahedronGeometry(0.32, 0), new T.MeshStandardMaterial({ color: cc, roughness: 0.3, metalness: 0.25, emissive: new T.Color(cc), emissiveIntensity: 0.55 }));
+        gem.position.set(Math.cos(a) * 6.2, 4.7 + Math.sin(a) * 6.2 + 0.46, pillarZ); gem.rotation.y = i; g.add(gem);
+      }
+      const crest = new T.Mesh(new T.CylinderGeometry(1.15, 1.15, 0.34, 20), gold); crest.rotation.x = Math.PI / 2; crest.position.set(0, 11.45, pillarZ); g.add(crest);
+      const star = new T.Mesh(new T.OctahedronGeometry(0.56, 0), new T.MeshStandardMaterial({ color: '#fff2a0', roughness: 0.25, metalness: 0.35, emissive: new T.Color('#ffd23e'), emissiveIntensity: 0.85 })); star.position.set(0, 11.45, pillarZ + 0.32); star.scale.z = 0.5; g.add(star);
+      // 아치에 걸린 카니발 배너
+      const bnTex = makeSignTexture('CARNAVAL · RECIFE', { bg: '#16277a', fg: '#ffd23e', border: '#ffd23e', sub: 'FREVO DA ALEGRIA · 2027', subFg: '#ffffff', w: 1024, h: 200, size: 88, subSize: 42 });
+      const banner = new T.Mesh(new T.PlaneGeometry(7.6, 1.55), new T.MeshBasicMaterial({ map: bnTex, side: T.DoubleSide })); banner.position.set(0, 6.9, pillarZ + 0.52); g.add(banner);
+      const bRod = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 8.0, 6), gold); bRod.rotation.z = Math.PI / 2; bRod.position.set(0, 7.72, pillarZ + 0.52); g.add(bRod);
+      // 큰 프레보 우산 두 개가 아치 기둥 위에서 펼쳐진 장식
+      for (const sx of [-6.2, 6.2]) {
+        const um = makeFrevoUmbrella(1.7, FREVO_COLS, '#ffd23e'); um.position.set(sx, 6.15, pillarZ); g.add(um);
+      }
+      // 충돌체 (로컬 def.root 좌표 기준)
+      for (const sx of [-4.2, -1.4, 1.4, 4.2]) shAddCollider(def, sx, sz + 0.7, 1.0, 'stage');
+      shAddCollider(def, -6.2, sz + 2.2, 0.8, 'archpillar'); shAddCollider(def, 6.2, sz + 2.2, 0.8, 'archpillar');
+      return g;
+    }
+
+    /* ---------- ST HELENA · 남대서양 1항구 (세인트헬레나 커피 · 피시케이크·플로 · 제임스타운 협곡 산책 · 야곱의 사다리 전망대) ---------- */
+    buildShoreIsland({
+      id: 'sthelena', origin: [22200, 0], seed: 26.4, oki: true, sat: true, satTone: 'sthelena',
+      bumps: [[-10, -5, 0.42, 6], [9, -6, 0.45, 6], [10, 6, 0.22, 5]],
+      paths: [[0, 23, 0, 9.5], [0, 9.5, -8.0, 6.2], [0, 9.5, 8.2, 6.0], [0, 9.5, -2.2, -2.6], [0, 9.5, -1.6, -11.8], [0, 9.5, 5.4, -4.6]],
+      start: { x: 0, z: 10.5, yaw: 0 },
+      spots: [
+        shSpot('water', 'water', '\u2615', '세인트헬레나 커피', '세인트헬레나 커피 식수 보급', -8.0, 6.2),
+        shSpot('food', 'food', '\ud83d\udc1f', '피시케이크 & 플로', '세인트헬레나 피시케이크·플로 보급', 8.2, 6.0),
+        shSpot('heal', 'heal', '\ud83c\udfde\ufe0f', '제임스타운 협곡 산책', '제임스타운 협곡 바라보기 힐링', -2.2, -2.6, { aimYaw: 0.02, aimPitch: 0.30 }),
+        shSpot('photo', 'photo', '\ud83d\udcf8', '야곱의 사다리 전망대', '야곱의 사다리 전망대 포토 스팟', -1.8, -12.2, { aimYaw: 0.0, aimPitch: 0.22 }),
+      ],
+      props: [
+        { t: 'pier' },
+        { t: 'palm', x: -15.4, z: 6.2, h: 7.0, rot: 0.5 },
+        { t: 'palm', x: -15.8, z: 10.8, h: 6.6, rot: 1.2 },
+        { t: 'palm', x: 15.4, z: 6.6, h: 7.2, rot: 2.1 },
+        { t: 'palm', x: 16.2, z: 10.4, h: 6.4, rot: 0.8 },
+        { t: 'palm', x: 16.0, z: -11.0, h: 6.8, rot: 1.7 },
+        { t: 'palm', x: -15.6, z: -11.4, h: 7.0, rot: 2.6 },
+        { t: 'palm', x: 7.4, z: 14.6, h: 6.6, rot: 0.3 },
+        { t: 'palm', x: -7.6, z: 14.8, h: 6.8, rot: 1.5 },
+        { t: 'pine', x: -11.8, z: 4.4, h: 4.8, rot: 0.3 },
+        { t: 'pine', x: 11.4, z: 3.8, h: 4.4, rot: 1.1 },
+        { t: 'pine', x: 10.8, z: -3.6, h: 4.6, rot: 2.2 },
+        { t: 'bench', x: -1.4, z: 4.6, face: [-1.4, -3.0], h: 1.02 },
+        { t: 'bench', x: -8.4, z: -11.4, face: [-2.0, -13.0], h: 1.02 },
+        // ☀️ 세인트헬레나의 명물 — 세계 최고령 장수 거북(조너선 모티브)과 친구들 (mint.gg Giant Tortoise CC0 GLB)
+        { t: 'tortoise', x: -4.8, z: 2.6, h: 0.80, rot: 0.9, ph: 0.2, sp: 0.5, range: 0.5 },
+        { t: 'tortoise', x: -7.2, z: 0.4, h: 0.62, rot: -2.1, ph: 1.7, sp: 0.42, range: 0.32 },
+        { t: 'tortoise', x: 7.4, z: 1.4, h: 0.74, rot: -0.8, ph: 3.3, sp: 0.46, range: 0.4 },
+        { t: 'tortoise', x: 3.2, z: -11.4, h: 0.52, rot: 2.4, ph: 4.6, sp: 0.38, range: 0.28 },
+      ],
+      reserve(def) {
+        shReserve(def, 0, -1.4, 10.0); shReserve(def, 0, -12.6, 5.2);
+        shReserve(def, 4.4, -8.4, 3.0); shReserve(def, -4.0, -7.7, 3.2); shReserve(def, -0.35, -7.9, 2.8);
+        shReserve(def, -12.6, 0.4, 3.4); shReserve(def, -13.0, -6.2, 3.4); shReserve(def, 12.4, 0.8, 3.4); shReserve(def, 12.8, -6.4, 3.4);
+        shReserve(def, -9.6, 7.9, 2.5); shReserve(def, 9.8, 7.7, 2.5); shReserve(def, -4.6, -12.8, 2.0);
+        for (const [lx, lz] of [[-6.2, 3.4], [6.0, 3.2], [-6.4, -5.2], [7.8, -4.6], [0.6, -9.6]]) shReserve(def, lx, lz, 1.2);
+        for (const [tx, tz] of [[-4.8, 2.6], [-7.2, 0.4], [7.4, 1.4], [3.2, -11.4]]) shReserve(def, tx, tz, 1.9);
+      },
+      decorate(def) {
+        const gy = def.heightAt;
+        // 제임스타운 자갈 광장 + 전망 테라스
+        shGroundDisc(def, 0, -1.4, 9.6, 8.4, '#cdbb98', { edge: '#ad9b7c', map: shSatCobbleTex(), yOff: 0.07 });
+        shGroundDisc(def, 0, -12.6, 4.8, 3.8, '#c4b696', { edge: '#a3957a', map: shSatCobbleTex(), yOff: 0.08 });
+        // ── 석조 시계탑(캐슬) — 광장 오른쪽에 우뚜 선 제임스타운의 상징
+        const tw = makeStoneClockTower(10.2, { wall: '#f4eddd', flag: '#243a8c' });
+        const tx = 4.4, tz = -8.4, ty = gy(tx, tz);
+        tw.group.position.set(tx, ty - 0.12, tz); tw.group.rotation.y = -0.16; def.root.add(tw.group);
+        shAddCollider(def, tx, tz, 2.15, 'clocktower');
+        (def.flutters = def.flutters || []).push({ m: tw.flag, base: 0, amp: 0.26, sp: 3.1, ph: 0.4 });
+        // ── 석조 요새 아치 출입문(왼쪽) + 성곽 벽 + 톱니 (아치 아래로 지나 전망 테라스로)
+        shCastleGate(def, -4.0, -7.7, 0.0);
+        const wallMat = new T.MeshStandardMaterial({ color: '#e6ddc9', roughness: 0.9, emissive: new T.Color('#5a5446'), emissiveIntensity: 0.10 });
+        const wy = gy(-0.35, -7.9);
+        const wall = new T.Mesh(new T.BoxGeometry(3.9, 2.5, 0.72), wallMat); wall.position.set(-0.35, wy + 1.22, -7.9); def.root.add(wall);
+        for (let i = 0; i < 5; i++) { const mm = new T.Mesh(new T.BoxGeometry(0.48, 0.42, 0.8), wallMat); mm.position.set(-2.1 + i * 0.86, wy + 2.67, -7.9); def.root.add(mm); }
+        shAddCollider(def, -1.9, -7.9, 1.0, 'wall'); shAddCollider(def, -0.35, -7.9, 1.0, 'wall'); shAddCollider(def, 1.2, -7.9, 1.0, 'wall');
+        // ── 조지안 스타일 영국령 주택 4채 (흰·파스텔)
+        shGeorgianHouse(def, { x: -12.6, z: 0.4, rot: 1.32, col: '#f6efe0', roof: '#4f5a68', door: '#2e5a48', h: 5.8 });
+        shGeorgianHouse(def, { x: -13.0, z: -6.2, rot: 1.18, col: '#f7dbe2', roof: '#566070', door: '#7a2a34', h: 5.4 });
+        shGeorgianHouse(def, { x: 12.4, z: 0.8, rot: -1.34, col: '#d9e8f6', roof: '#4f5a68', door: '#2a4a7c', h: 5.8 });
+        shGeorgianHouse(def, { x: 12.8, z: -6.4, rot: -1.12, col: '#fbf1c8', roof: '#5a6470', door: '#3f6d3a', h: 5.4 });
+        // ── 조지안 가로등 5개 (광장 둘레)
+        for (const [lx, lz] of [[-6.2, 3.4], [6.0, 3.2], [-6.4, -5.2], [7.8, -4.6], [0.6, -9.6]]) shStreetLamp(def, lx, lz, 4.4);
+        // ── 커피 노점 & 피시케이크 노점 (우물·과일상자 대신)
+        shFestStall(def, { x: -9.6, z: 7.9, rot: 1.96, cols: ['#6b4226', '#ffd23e', '#3a2416'], sign: 'ST HELENA COFFEE', sub: '\u2615 세인트헬레나 커피', itemCols: ['#6b4226', '#f2e2c4', '#d9b382'], pot: '#8a5a32', pot2: '#e8dcc4' });
+        shFestStall(def, { x: 9.8, z: 7.7, rot: -1.93, cols: ['#2f6fb0', '#ffffff', '#e2503c'], sign: 'FISHCAKE & PLO', sub: '\ud83d\udc1f 피시케이크 \u00b7 플로', itemCols: ['#f2c46a', '#e9b04e', '#fff0c4'], pot: '#3f6d9a' });
+        // ── 전망 테라스 난간 + 안내판 + 망원경
+        const balM = new T.MeshStandardMaterial({ color: '#d9cfb8', roughness: 0.9 });
+        for (let i = 0; i < 7; i++) { const bx = -3.2 + i * 1.07; const post = new T.Mesh(new T.BoxGeometry(0.22, 1.0, 0.22), balM); post.position.set(bx, gy(bx, -15.2) + 0.5, -15.2); def.root.add(post); }
+        const rail = new T.Mesh(new T.BoxGeometry(7.0, 0.14, 0.26), balM); rail.position.set(0, gy(0, -15.2) + 1.02, -15.2); def.root.add(rail);
+        shViewSign(def, -4.9, -12.2, 0.35, "JACOB'S LADDER", '\ud83d\udcf8 야곱의 사다리 전망대', '#1e4a56');
+        const brz = new T.MeshStandardMaterial({ color: '#c9a24a', roughness: 0.35, metalness: 0.6 });
+        for (const [ox, oz] of [[-0.3, 0.2], [0.3, 0.2], [0, -0.3]]) { const lg = new T.Mesh(new T.CylinderGeometry(0.035, 0.045, 1.2, 6), brz); lg.position.set(2.2 + ox, gy(2.2, -13.4) + 0.6, -13.4 + oz); lg.rotation.z = ox * 0.35; lg.rotation.x = oz * 0.35; def.root.add(lg); }
+        const tube = new T.Mesh(new T.CylinderGeometry(0.09, 0.13, 1.0, 10), brz); tube.rotation.x = Math.PI / 2 - 0.18; tube.position.set(2.2, gy(2.2, -13.4) + 1.28, -13.4); def.root.add(tube);
+        // ── 원경: 검은 현무암 협곡 절벽 + 그린 밸리 + 야곱의 사다리(하얀 계단 + 난간 + 등불)
+        const hx = -6, hz0 = -150, hR = 76, hH = 84;
+        const hill = makeShield(hR, hH, '#4d7a58', '#2c4438', 3.3, 1); hill.position.set(hx, -1.8, hz0); def.root.add(hill);
+        const cliffL = makeIndianPeak(40, 76, '#1c1f23', '#474a4e', 2.6, false); cliffL.position.set(-52, -1.8, -124); def.root.add(cliffL);
+        const cliffR = makeIndianPeak(36, 82, '#1c1f23', '#4a4d52', 4.4, false); cliffR.position.set(34, -1.8, -130); def.root.add(cliffR);
+        const cliffBack = makeShield(56, 104, '#23272b', '#3a3e42', 5.9, 1); cliffBack.position.set(-4, -1.8, -190); def.root.add(cliffBack);
+        const lx0 = -8, lz0 = -101, lx1 = -10, lz1 = -142;
+        const ly0 = shieldSurfY(hx, hz0, hR, hH, lx0, lz0, 3.3) - 1.8 + 0.15, ly1 = shieldSurfY(hx, hz0, hR, hH, lx1, lz1, 3.3) - 1.8 + 0.15;
+        makeJacobLadder(def.root, lx0, ly0, lz0, lx1, ly1, lz1, 42, { w: 6.0, lampSize: 5.0, lamps: 8, cols: ['#fffaf0', '#f2e8d0'] });
+        const rocks = shRingRocks(def, 26.4, 38, [Math.atan2(-1, 0.5)]);
+        for (let i = 0; i < 8; i++) rocks.push({ x: -16.4 + i * 0.5, z: 12.4 - (i % 3) * 0.5, s: 0.8 + (i % 3) * 0.3 });
+        shRocks(def, rocks);
+        def.yacht = makeShoreYacht(-20, 29, -0.55); def.root.add(def.yacht.g);
+        shAddGulls(def, 4, 0, -14, 24);
+      },
+    });
+
+    /* ---------- FERNANDO DE NORONHA · 남대서양 2항구 (아사이 볼 · 모케카 해물 스튜 · 바이아 두 산슈 힐링 · 모로 두 피쿠 전망대) ---------- */
+    buildShoreIsland({
+      id: 'fernando', origin: [23200, 0], seed: 27.6, oki: true, sat: true, satTone: 'fernando',
+      bumps: [[-10, -5, 0.30, 6], [10, -6, 0.32, 6], [9, 7, 0.20, 5]],
+      paths: [[0, 23, 0, 9.5], [0, 9.5, -8.0, 6.4], [0, 9.5, 8.2, 6.2], [0, 9.5, -2.6, -5.2], [0, 9.5, 9.2, -7.0]],
+      start: { x: 0, z: 10.5, yaw: 0 },
+      spots: [
+        shSpot('water', 'water', '\ud83e\uded0', '아사이 볼', '페르난두 지 노로냐 아사이 볼 식수 보급', -8.0, 6.4),
+        shSpot('food', 'food', '\ud83e\udd90', '모케카 해물 스튜', '페르난두 지 노로냐 모케카 해물 스튜 보급', 8.2, 6.2),
+        shSpot('heal', 'heal', '\ud83c\udfd6\ufe0f', '바이아 두 산슈 힐링', '바이아 두 산슈 터콰이즈 바다 바라보기 힐링', -2.6, -5.6, { aimYaw: 0.06, aimPitch: 0.24 }),
+        shSpot('photo', 'photo', '\ud83d\udcf8', '모로 두 피쿠 전망대', '모로 두 피쿠 전망대 포토 스팟', 9.2, -7.4, { aimYaw: -0.17, aimPitch: 0.24 }),
+      ],
+      props: [
+        { t: 'pier' },
+        { t: 'palm', x: -15.8, z: 6.0, h: 7.2, rot: 0.5 },
+        { t: 'palm', x: -16.2, z: 11.0, h: 6.8, rot: 1.3 },
+        { t: 'palm', x: 16.0, z: 6.4, h: 7.4, rot: 2.1 },
+        { t: 'palm', x: 16.4, z: 10.8, h: 6.6, rot: 0.8 },
+        { t: 'palm', x: -16.0, z: -8.6, h: 7.0, rot: 1.7 },
+        { t: 'palm', x: 15.8, z: -12.4, h: 6.8, rot: 2.5 },
+        { t: 'palm', x: 8.4, z: 15.4, h: 6.6, rot: 0.3 },
+        { t: 'palm', x: -8.6, z: 15.2, h: 6.8, rot: 1.5 },
+        { t: 'palm', x: -13.8, z: -12.6, h: 7.0, rot: 0.9 },
+        { t: 'bench', x: -6.2, z: -8.6, face: [-2.6, -9.6], h: 1.02 },
+        // 🐢 보호 해변의 아기 바다거북 네 마리 — 둥지에서 바다 쪽으로 느릿느릿 기어간다 (sea-turtle.glb CC0 재사용)
+        { t: 'turtle', x: -6.6, z: 3.3, bx: -5.7, bz: 4.3, h: 0.20, ph: 0.4, sp: 0.72 },
+        { t: 'turtle', x: 5.9, z: 2.6, bx: 6.5, bz: 3.8, h: 0.18, ph: 2.1, sp: 0.62 },
+        { t: 'turtle', x: -7.6, z: -2.2, bx: -6.8, bz: -1.0, h: 0.19, ph: 1.2, sp: 0.68 },
+        { t: 'turtle', x: 3.0, z: -3.8, bx: 3.7, bz: -2.7, h: 0.17, ph: 3.6, sp: 0.58 },
+      ],
+      reserve(def) {
+        shReserve(def, 0, 2.2, 13.0);
+        for (const [nx, nz] of [[-7.6, 1.4], [7.6, 1.2], [-8.6, -3.8], [4.6, -5.6]]) shReserve(def, nx, nz, 2.2);
+        shReserve(def, -9.4, 7.9, 2.5); shReserve(def, 9.6, 7.7, 2.5);
+        shReserve(def, -2.6, -7.0, 2.2); shReserve(def, 9.2, -7.4, 3.4); shReserve(def, 11.8, -9.2, 1.8);
+        for (const [bx, bz] of [[-10.6, 2.6], [-11.4, 3.7], [-10.0, 4.6], [10.6, 2.8], [11.4, 3.8], [10.0, 4.7]]) shReserve(def, bx, bz, 1.0);
+        for (const [px, pz] of [[-11.8, -0.8], [11.6, -1.6], [-4.4, -8.8], [8.0, -9.4]]) shReserve(def, px, pz, 1.2);
+        for (const [tx, tz] of [[-6.6, 3.3], [5.9, 2.6], [-7.6, -2.2], [3.0, -3.8]]) shReserve(def, tx, tz, 1.4);
+      },
+      decorate(def) {
+        const gy = def.heightAt;
+        // ── 생태 보호 해변 캠프 — 모래 캠프장 판 (초록 풀밭 대신 밝은 모래)
+        shGroundDisc(def, 0, 2.2, 12.8, 12.9, '#f1d488', { edge: '#dfba62', yOff: 0.06 });
+        // ── 입구 아치: 유목 기둥 두 개 + 횡목 + 'PROJETO TAMAR' 나무 간판 + 페넌트 줄
+        const wood = new T.MeshStandardMaterial({ color: '#a97d52', roughness: 0.92 });
+        const woodD = new T.MeshStandardMaterial({ color: '#8a6238', roughness: 0.94 });
+        for (const sx of [-3.8, 3.8]) {
+          const post = new T.Mesh(new T.CylinderGeometry(0.16, 0.22, 4.8, 8), wood); post.position.set(sx, gy(sx, 3.0) + 2.35, 3.0); post.rotation.z = sx > 0 ? 0.03 : -0.03; def.root.add(post);
+          shAddCollider(def, sx, 3.0, 0.36, 'camparch');
+        }
+        const beamY = gy(0, 3.0) + 4.72;
+        const beam = new T.Mesh(new T.BoxGeometry(8.6, 0.34, 0.4), woodD); beam.position.set(0, beamY, 3.0); def.root.add(beam);
+        const signTex = makeSignTexture('PROJETO TAMAR', { bg: '#0e6a7a', fg: '#fff3c0', border: '#ffd23e', sub: 'FERNANDO DE NORONHA \u00b7 \ud83d\udc22 바다거북 보호 캠프', w: 1024, h: 224, size: 90, subSize: 42 });
+        const signBack = new T.Mesh(new T.BoxGeometry(6.8, 1.55, 0.10), woodD); signBack.position.set(0, beamY - 0.92, 3.02); def.root.add(signBack);
+        const sign = new T.Mesh(new T.PlaneGeometry(6.7, 1.46), new T.MeshBasicMaterial({ map: signTex, side: T.DoubleSide })); sign.position.set(0, beamY - 0.92, 3.08); def.root.add(sign);
+        for (const sx of [-2.6, 2.6]) { const hk = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 0.4, 5), woodD); hk.position.set(sx, beamY - 0.14, 3.08); def.root.add(hk); }
+        shPennantLine(def, [-3.8, beamY + 0.12, 3.0], [3.8, beamY + 0.12, 3.0], 0.5, 10, 0.40, ['#2fa84f', '#ffd23e', '#2f7ae0', '#ffffff'], 0.20);
+        // ── 바다거북 보호 둥지 4곳 (깃발 울타리 + 안내 팻말)
+        shTurtleNest(def, -7.6, 1.4, 0);
+        shTurtleNest(def, 7.6, 1.2, 1);
+        shTurtleNest(def, -8.6, -3.8, 2);
+        shTurtleNest(def, 4.6, -5.6, 3);
+        // ── 모래에 꽂힌 알록달록 서핑보드 6개
+        const bcols = ['#ffd23e', '#ff5a46', '#2f7ae0', '#2fa84f', '#ff8a2e', '#9a5be0'];
+        [[-10.6, 2.6, 0.25, 0.15], [-11.4, 3.7, -0.3, -0.12], [-10.0, 4.6, 0.9, 0.18], [10.6, 2.8, -0.3, -0.15], [11.4, 3.8, 0.45, 0.12], [10.0, 4.7, -0.8, -0.18]].forEach(([bx, bz, rot, lean], i) => shSurfboard(def, bx, bz, bcols[i], rot, lean));
+        // ── 비치 파라솔 4개
+        shBeachParasol(def, -11.8, -0.8, ['#ffd23e', '#2f9ad8'], 1.05, 0.10);
+        shBeachParasol(def, 11.6, -1.6, ['#ff5a46', '#ffffff'], 1.0, -0.09);
+        shBeachParasol(def, -4.4, -8.8, ['#2fa84f', '#ffd23e'], 1.1, 0.07);
+        shBeachParasol(def, 8.0, -9.6, ['#2f7ae0', '#ffffff'], 1.0, -0.08);
+        // ── 아사이 볼 노점 & 모케카 노점
+        shFestStall(def, { x: -9.4, z: 7.9, rot: 1.96, cols: ['#6a3fc0', '#9a6be8', '#2fa84f'], sign: 'A\u00c7A\u00cd BOWL', sub: '\ud83e\uded0 아사이 볼', itemCols: ['#7a4bd0', '#c9a0ff', '#ffe9a8'], pot: '#5a2fa0', pot2: '#e6d6ff' });
+        shFestStall(def, { x: 9.6, z: 7.7, rot: -1.93, cols: ['#ff8a2e', '#ffd23e', '#2f6fb0'], sign: 'MOQUECA', sub: '\ud83e\udd90 모케카 해물 스튜', itemCols: ['#ff8a4a', '#ffd27a', '#ffffff'], pot: '#c05a2e', pot2: '#f2e2c4' });
+        // ── 모케카 앞 통나무 벤치(힐링) + 전망 데크·팻말(포토)
+        shLogBench(def, -2.6, -7.2, 0);
+        shGroundDisc(def, 9.2, -7.4, 2.8, 2.3, '#c9a36a', { edge: '#b08a52', yOff: 0.08 });
+        for (let i = 0; i < 5; i++) { const bx = 7.0 + i * 1.1; const post = new T.Mesh(new T.BoxGeometry(0.16, 0.95, 0.16), woodD); post.position.set(bx, gy(bx, -9.8) + 0.48, -9.8); def.root.add(post); }
+        const prail = new T.Mesh(new T.BoxGeometry(4.6, 0.12, 0.2), wood); prail.position.set(9.2, gy(9.2, -9.8) + 0.98, -9.8); def.root.add(prail);
+        shViewSign(def, 11.6, -9.0, -0.4, 'MORRO DO PICO', '\ud83d\udcf8 모로 두 피쿠 전망대', '#0e6a7a');
+        // ── 원경: 모로 두 피쿠(하늘로 솟은 화산 첨탑 바위) + 초록 봉우리들 + 서핑 파도
+        const pico = makeMorroDoPico(26, 96, 1.7); pico.position.set(30, -1.8, -144); def.root.add(pico);
+        const pkB = makeIndianPeak(36, 44, '#4f8f5c', '#7a776a', 4.1, false); pkB.position.set(-46, -1.8, -152); def.root.add(pkB);
+        const pkC = makeIndianPeak(26, 34, '#4f8f5c', '#787568', 6.3, false); pkC.position.set(92, -1.8, -138); def.root.add(pkC);
+        def.root.add(makeSurfArc(0, 8, 45, 54 * DEG, 68 * DEG, 2.6, 0.42, 0.62));
+        def.root.add(makeSurfArc(0, 8, 54, 60 * DEG, 56 * DEG, 2.0, 0.40, 0.46));
+        const rocks = shRingRocks(def, 27.6, 36, [Math.atan2(-1, 0.4)]);
+        for (let i = 0; i < 6; i++) rocks.push({ x: 13.4 + i * 0.5, z: -11.8 - (i % 3) * 0.6, s: 0.8 + (i % 3) * 0.3 });
+        shRocks(def, rocks);
+        def.yacht = makeShoreYacht(20, 29, 0.5); def.root.add(def.yacht.g);
+        shAddGulls(def, 4, 0, -18, 26);
+      },
+    });
+
+    /* ---------- RECIFE (헤시피) · 남대서양 최종 항구 (카이피리냐 무알콜 라임 에이드 · 아카라제 · 프레보 거리 축제 산책 · 카니발 아치 포토) ---------- */
+    buildShoreIsland({
+      id: 'recife', origin: [24200, 0], seed: 28.9, oki: true, sat: true, satTone: 'recife',
+      bumps: [[10, -7, 0.30, 6], [-10, -8, 0.32, 6], [-9, 7, 0.20, 5], [9, 8, 0.20, 5]],
+      paths: [[0, 23, 0, 9.5], [0, 9.5, -8.0, 6.4], [0, 9.5, 8.2, 6.2], [0, 9.5, -2.4, -1.6], [0, 9.5, 9.6, 3.2], [0, 9.5, 0, -9.6]],
+      start: { x: 0, z: 10.5, yaw: 0 },
+      spots: [
+        shSpot('water', 'water', '\ud83c\udf79', '카이피리냐(무알콜)', '헤시피 카이피리냐 무알콜 라임 에이드 식수 보급', -8.0, 6.4),
+        shSpot('food', 'food', '\ud83e\udf86', '아카라제', '헤시피 아카라제(브라질 콩튀김) 보급', 8.2, 6.2),
+        shSpot('heal', 'heal', '\ud83c\udfaa', '프레보 거리 축제 산책', '헤시피 카니발·프레보 거리 축제 힐링', -2.4, -1.6, { aimYaw: 0.0, aimPitch: 0.2 }),
+        shSpot('photo', 'photo', '\ud83c\udfad', '카니발 아치 포토', '헤시피 카니발 아치·프레보 우산 포토 스팟', 9.6, 2.6, { aimYaw: 0.36, aimPitch: 0.2 }),
+      ],
+      props: [
+        { t: 'pier' },
+        { t: 'palm', x: -16.4, z: 6.6, h: 7.2, rot: 0.5 },
+        { t: 'palm', x: -16.8, z: 11.2, h: 6.8, rot: 1.3 },
+        { t: 'palm', x: 16.4, z: 6.8, h: 7.4, rot: 2.1 },
+        { t: 'palm', x: 16.8, z: 11.0, h: 6.6, rot: 0.8 },
+        { t: 'palm', x: -17.6, z: -11.0, h: 7.0, rot: 1.7 },
+        { t: 'palm', x: 17.4, z: -12.2, h: 6.8, rot: 2.5 },
+        { t: 'palm', x: 9.4, z: 15.8, h: 6.6, rot: 0.3 },
+        { t: 'palm', x: -9.6, z: 15.6, h: 6.8, rot: 1.5 },
+        { t: 'palm', x: -7.2, z: -15.4, h: 7.0, rot: 0.9 },
+        { t: 'palm', x: 7.4, z: -15.8, h: 6.8, rot: 2.2 },
+        { t: 'bench', x: -3.4, z: 3.6, face: [-3.4, -6.0], h: 1.02 },
+        { t: 'bench', x: 3.4, z: 3.6, face: [3.4, -6.0], h: 1.02 },
+        // 🦜 횃대 위의 브라질 투칸 두 마리 (mint.gg Toucan CC0 GLB · 고개 까닥·폴짝)
+        { t: 'toucan', x: 6.9, z: -1.8, h: 0.55, rot: 0.35, perchH: 2.75, ph: 0.3, sp: 1.0 },
+        { t: 'toucan', x: -7.3, z: 2.4, h: 0.50, rot: -0.6, perchH: 2.55, ph: 2.2, sp: 0.85 },
+      ],
+      reserve(def) {
+        shReserve(def, 0, -2.6, 12.4); shReserve(def, 0, -14.4, 9.0);
+        shReserve(def, -14.0, 2.6, 3.5); shReserve(def, -14.8, -4.4, 3.5); shReserve(def, -12.8, -11.2, 3.5);
+        shReserve(def, 14.0, 2.2, 3.5); shReserve(def, 14.8, -4.8, 3.5); shReserve(def, 13.0, -11.4, 3.5);
+        shReserve(def, 9.6, -6.6, 2.4); shReserve(def, -9.7, 8.4, 2.6); shReserve(def, 9.8, 8.2, 2.6);
+        shReserve(def, -9.8, -9.0, 1.6); shReserve(def, 9.8, -9.4, 1.6);
+        for (const [px, pz] of [[-8.4, 6.8], [8.4, 6.8], [-8.8, 0.6], [8.8, 0.6], [-8.2, -5.6], [8.2, -5.6], [-8.6, 9.4], [8.6, 9.4]]) shReserve(def, px, pz, 1.1);
+        for (const [px, pz] of [[6.9, -1.8], [-7.3, 2.4]]) shReserve(def, px, pz, 1.2);
+      },
+      decorate(def) {
+        const gy = def.heightAt; const SZ = -13.8;
+        // ── 카니발 광장 자갈 바닥 (주황빛 도는 축제 광장)
+        shGroundDisc(def, 0, -3.0, 11.8, 11.0, '#d29a48', { edge: '#b47e30', map: shSatCobbleTex(), yOff: 0.08 });
+        // ── 카니발 아치 & 무대
+        shCarnivalArchStage(def, SZ);
+        // ── 올린다 원색 식민지풍 주택 6채 (좌우 + 무대 옆)
+        shOlindaHouse(def, { x: -14.0, z: 2.6, rot: 1.32, col: '#ffd23e', roof: '#d9603c', door: '#2f6fb0', shutter: '#2f7a5a' });
+        shOlindaHouse(def, { x: -14.8, z: -4.4, rot: 1.20, col: '#ff7a5a', roof: '#c24a30', door: '#1b3d8c', shutter: '#ffffff', h: 5.6 });
+        shOlindaHouse(def, { x: -12.8, z: -11.4, rot: 0.92, col: '#3f8fe0', roof: '#d9603c', door: '#ffd23e', shutter: '#ffffff', h: 6.2 });
+        shOlindaHouse(def, { x: 14.0, z: 2.2, rot: -1.32, col: '#4fd2b0', roof: '#d9603c', door: '#c0402c', shutter: '#2f7a5a', h: 5.6 });
+        shOlindaHouse(def, { x: 14.8, z: -4.8, rot: -1.22, col: '#ff9a3c', roof: '#b84a36', door: '#1b3d8c', shutter: '#ffffff' });
+        shOlindaHouse(def, { x: 13.0, z: -11.6, rot: -0.9, col: '#b56ae8', roof: '#d9603c', door: '#ffd23e', shutter: '#ffffff', h: 6.2 });
+        // ── 거대한 프레보 우산 토템 (광장 오른쪽, 팽이처럼 회전) — 바깥으로 비스듬해 아치를 가리지 않는다
+        const totOuter = new T.Group(); const tgx = 10.6, tgz = -5.0, tgy = gy(tgx, tgz);
+        totOuter.position.set(tgx, tgy + 4.6, tgz); totOuter.rotation.set(0.05, 0.55, -0.42); def.root.add(totOuter);
+        const tot = makeFrevoUmbrella(4.3, FREVO_COLS, '#ffd23e'); totOuter.add(tot);
+        (def.spinners = def.spinners || []).push({ g: tot, spin: 0.55, ph: 0.3, swayAmp: 0 });
+        shAddCollider(def, tgx, tgz, 0.9, 'totem');
+        // ── 우산 가랜드 기둥 8개(광장 좌우, 6.4m) + 광장 위 화사한 하늘을 가로지르는 프레보 우산 줄 + 좌우 옆줄 + 페넌트 줄
+        const colsA = ['#ffd23e', '#ff5a46', '#2fa84f', '#2f7ae0', '#ffffff', '#ff8a2e'];
+        const gTop = (x, z) => gy(x, z) + 5.45;
+        for (const [px, pz] of [[-8.4, 6.8], [8.4, 6.8], [-8.8, 0.6], [8.8, 0.6], [-8.2, -5.6], [8.2, -5.6], [-8.6, 9.4], [8.6, 9.4]]) {
+          const pole = new T.Mesh(new T.CylinderGeometry(0.09, 0.13, 6.4, 8), new T.MeshStandardMaterial({ color: '#f4ead2', roughness: 0.6 })); pole.position.set(px, gy(px, pz) + 3.15, pz); def.root.add(pole);
+          const knob = new T.Mesh(new T.SphereGeometry(0.22, 10, 8), new T.MeshStandardMaterial({ color: '#ffd23e', roughness: 0.35, metalness: 0.4 })); knob.position.set(px, gy(px, pz) + 6.45, pz); def.root.add(knob);
+          shAddCollider(def, px, pz, 0.24, 'garlandpole');
+        }
+        // 광장 위 전경：아치 무대 바로 위를 가로지르는 메인 프레보 우산 줄
+        shFrevoGarland(def, [-8.8, gTop(-8.8, 0.6), 0.6], [8.8, gTop(8.8, 0.6), 0.6], 0.85, 7, 1.0, colsA);
+        // 좌우 옆줄 — 앞문 폴에서 광장 뒤로 이어지는 우산 거리
+        shFrevoGarland(def, [-8.4, gTop(-8.4, 6.8), 6.8], [-8.2, gTop(-8.2, -5.6), -5.6], 0.55, 7, 0.9, ['#ff8a2e', '#9a5be0', '#f25a9a', '#ffd23e', '#2fa84f', '#2f7ae0']);
+        shFrevoGarland(def, [8.4, gTop(8.4, 6.8), 6.8], [8.2, gTop(8.2, -5.6), -5.6], 0.55, 7, 0.9, ['#2fa84f', '#ffd23e', '#2f7ae0', '#ff5a46', '#ffffff', '#9a5be0']);
+        // 앞쪽 입구 ~ 광장을 가로지르는 삼각 페넌트(만국기) 가랜드
+        shPennantLine(def, [-8.6, gTop(-8.6, 9.4) - 0.5, 9.4], [8.6, gTop(8.6, 9.4) - 0.5, 9.4], 0.75, 26, 0.5, ['#ffd23e', '#2fa84f', '#2f7ae0', '#ff5a46', '#ffffff', '#9a5be0', '#ff8a2e'], 0.22);
+        shPennantLine(def, [-8.8, gTop(-8.8, 0.6) + 1.0, 0.6], [8.4, gTop(8.4, 6.8) + 1.0, 6.8], 0.8, 24, 0.48, ['#ffffff', '#ff5a46', '#ffd23e', '#2f7ae0', '#2fa84f', '#f25a9a'], 0.21);
+        shPennantLine(def, [-8.4, gTop(-8.4, 6.8) + 1.25, 6.8], [8.8, gTop(8.8, 0.6) + 1.25, 0.6], 0.8, 24, 0.48, ['#ffd23e', '#2f7ae0', '#ff5a46', '#2fa84f', '#ffffff', '#9a5be0'], 0.21);
+        // ── 앵무 횃대 2개 (투칸 두 마리) — 광장 좌우
+        shBirdPerch(def, 6.9, -1.8, 2.75, { bar: 1.5, rot: 0.3 });
+        shBirdPerch(def, -7.3, 2.4, 2.55, { bar: 1.4, rot: -0.4 });
+        // ── 카니발 현수막 배너 (거대한 깃발/장식 토템) — 아치 좌우 높은 깃대 + 세로 배너
+        shBannerPole(def, -9.8, -9.0, 10.0, makeSignTexture('RECIFE', { bg: '#16277a', fg: '#ffd23e', border: '#ff5a46', sub: 'CARNAVAL', subFg: '#ffffff', w: 512, h: 768, size: 150, subSize: 64 }), { w: 2.0, h: 4.2, rot: 0.7 });
+        shBannerPole(def, 9.8, -9.4, 9.4, makeSignTexture('OLINDA', { bg: '#c0392b', fg: '#ffd23e', border: '#ffd23e', sub: 'FREVO', subFg: '#ffffff', w: 512, h: 768, size: 128, subSize: 72 }), { w: 1.9, h: 4.0, rot: -0.7 });
+        // ── 노점: 카이피리냐(무알콜 라임 에이드)·아카라제
+        shFestStall(def, { x: -9.7, z: 8.4, rot: 1.96, cols: ['#8fcf2a', '#ffd23e', '#1f7a3a'], sign: 'CAIPIRINHA', sub: '\ud83c\udf79 무알콜 라임 에이드', itemCols: ['#bfe83c', '#e8ff8a', '#2fa84f'], pot: '#2f8f3f', pot2: '#d9f2a0' });
+        shFestStall(def, { x: 9.8, z: 8.2, rot: -1.93, cols: ['#ffffff', '#ff5a46', '#ffd23e'], sign: 'ACARAJ\u00c9', sub: '\ud83e\udf86 브라질 콩튀김', itemCols: ['#d98a2e', '#b8681e', '#ffd27a'], pot: '#b8681e', pot2: '#ffe0a0' });
+        // ── 카니발 조명 빔 & 글로우 (색이 흘러가고 스윕한다)
+        const sgy = gy(0, SZ);
+        shAddStageBeam(def, -6.2, sgy + 8.2, SZ + 2.2, '#ff5a46', 0.0, 0.36);
+        shAddStageBeam(def, 6.2, sgy + 8.2, SZ + 2.2, '#ffd23e', 1.7, 0.36);
+        shAddStageBeam(def, -5.4, sgy + 5.9, SZ + 1.2, '#2fa84f', 3.1, 0.30);
+        shAddStageBeam(def, 5.4, sgy + 5.9, SZ + 1.2, '#2f7ae0', 4.4, 0.30);
+        const glowCols = ['#ff5a46', '#ffd23e', '#2fa84f', '#2f7ae0', '#9a5be0', '#ff8a2e'];
+        for (let i = 0; i < 6; i++) {
+          const a = ((i + 0.5) / 6) * Math.PI;
+          shAddStageGlow(def, Math.cos(a) * 6.2, sgy + 4.7 + Math.sin(a) * 6.2 + 0.5, SZ + 2.5, glowCols[i], i * 1.1, 2.6);
+        }
+        for (let i = 0; i < 4; i++) shAddStageGlow(def, -4.8 + i * 3.2, sgy + 5.75, SZ + 1.4, glowCols[(i + 2) % 6], i * 1.4 + 0.5, 3.2);
+        // ── 흩날리는 형형색색 콘페티
+        def.confetti = shConfetti(def, 0, -2.8, 10.5, 9.5, 12.5, 240);
+        // ── 원경 서핑 파도·바위·요트·갈매기
+        def.root.add(makeSurfArc(0, 8, 47, 56 * DEG, 66 * DEG, 2.6, 0.42, 0.58));
+        def.root.add(makeSurfArc(0, 8, 56, 62 * DEG, 52 * DEG, 2.0, 0.40, 0.40));
+        const rocks = shRingRocks(def, 28.9, 36, [Math.atan2(-1, 0.25)]);
+        [[16.6, -13.0, 1.3], [19.0, -9.4, 1.0], [-17.0, -13.6, 1.2], [17.6, -5.2, 0.95]].forEach(([x, z, s]) => rocks.push({ x, z, s }));
+        shRocks(def, rocks);
+        def.yacht = makeShoreYacht(-20, 29, -0.55); def.root.add(def.yacht.g);
+        shAddGulls(def, 4, 0, -18, 26);
+      },
+    });
+
     /* ---------- shore particle pool (water drops · sparkles · embers) ---------- */
     const shPool = (() => {
       const N = 220;
@@ -8335,6 +9640,53 @@
           pg.g.position.x = pg.x + Math.sin(t * 0.5) * 0.12;               // 제자리 아장아장
         }
       }
+      // ── 7구간 축제 애니메이션: 프레보 우산 회전·흔들림, 가랜드 흔들림, 거대 우산 토템 회전, 펄럭이는 깃발, 콘페티, 무대 조명 ──
+      if (def.spinners) for (const s of def.spinners) {
+        s.g.rotation.y = s.ph + time * s.spin;
+        s.g.rotation.z = Math.sin(time * 1.35 + s.ph) * (s.swayAmp == null ? 0.07 : s.swayAmp);
+      }
+      if (def.garlands) for (const gr of def.garlands) {
+        gr.g.rotation.z = Math.sin(time * 0.62 + gr.ph) * 0.022;
+        gr.g.rotation.x = Math.sin(time * 0.48 + gr.ph * 1.7) * 0.018;
+      }
+      if (def.flutters) for (const fl of def.flutters) fl.m.rotation.y = fl.base + Math.sin(time * fl.sp + fl.ph) * fl.amp;
+      // ── 7구간 항구별 고유 육지·해안 생물의 가벼운 움직임 (거북 느리게 기기·고개 까닥 / 앵무 횃대 까닥·폴짝 / 아기 바다거북 기어가기) ──
+      if (def.critters) for (const c of def.critters) {
+        const t = time * c.sp + c.ph;
+        if (c.kind === 'tortoise') {
+          const nx = c.x + Math.sin(c.baseRot) * Math.sin(t) * c.range, nz = c.z + Math.cos(c.baseRot) * Math.sin(t) * c.range;
+          c.g.position.set(nx, def.heightAt(nx, nz) + c.yOff + Math.abs(Math.sin(time * 2.2 + c.ph)) * 0.018, nz);
+          c.g.rotation.y = c.baseRot + Math.sin(t * 0.6) * 0.45;                       // 천천히 주위를 두리번
+          c.g.rotation.z = Math.sin(time * 1.7 + c.ph) * 0.028;                        // 무게중심을 좌우로
+          c.g.rotation.x = Math.sin(time * 1.1 + c.ph) * 0.032;                        // 고개를 끄덕
+        } else if (c.kind === 'turtle') {
+          const u = 0.5 + 0.5 * Math.sin(time * c.sp + c.ph);
+          const nx = c.ax + (c.bx - c.ax) * u, nz = c.az + (c.bz - c.az) * u;
+          const dir = Math.cos(time * c.sp + c.ph) >= 0 ? 1 : -1;
+          c.g.position.set(nx, def.heightAt(nx, nz) + c.yOff + Math.abs(Math.sin(time * 5.2 + c.ph)) * 0.012, nz);
+          c.g.rotation.y = Math.atan2((c.bx - c.ax) * dir, (c.bz - c.az) * dir) + Math.sin(time * 4.0 + c.ph) * 0.22;   // 뒤뚱뒤뚱
+          c.g.rotation.z = Math.sin(time * 4.4 + c.ph) * 0.07;
+        } else {
+          // 횃대 위 앵무 — 고개를 좌우로 까닥이다 가끔 폴짝
+          c.g.rotation.y = c.baseRot + Math.sin(t * 0.9) * 0.44;
+          c.g.rotation.z = Math.sin(t * 3.0) * 0.05;
+          c.g.rotation.x = Math.sin(t * 1.7) * 0.06;
+          const hop = Math.pow(Math.max(0, Math.sin(time * 1.05 + c.ph * 2.7)), 18);
+          c.g.position.y = c.y + hop * 0.08;
+        }
+      }
+      if (def.confetti) updateShoreConfetti(def.confetti, dt);
+      if (def.stageBeams) for (const b of def.stageBeams) {
+        b.pivot.rotation.y = Math.sin(time * 0.75 + b.ph) * 0.85;
+        b.mat.color.setHSL((time * 0.07 + b.ph * 0.13) % 1, 0.85, 0.62);
+        b.mat.opacity = 0.11 + 0.07 * Math.sin(time * 2.6 + b.ph);
+      }
+      if (def.stageGlows) for (const gl of def.stageGlows) {
+        gl.mat.color.setHSL((time * 0.09 + gl.ph * 0.17) % 1, 0.9, 0.64);
+        const gs = gl.size * (1 + 0.18 * Math.sin(time * 3.4 + gl.ph));
+        gl.spr.scale.set(gs, gs, 1);
+        gl.mat.opacity = 0.55 + 0.30 * Math.sin(time * 4.1 + gl.ph * 1.3);
+      }
       if (def.birds) {
         for (let i = 0; i < def.birds.length; i++) {
           const g = def.birds[i], u = g.userData;
@@ -8396,6 +9748,8 @@
         spots: d.spots.map(s => ({ id: s.id, kind: s.kind, icon: s.icon, short: s.short, label: s.label, x: s.x, z: s.z, y: s.y, r: s.r, aimYaw: s.aimYaw, aimPitch: s.aimPitch })),
         penguins: (d.penguins || []).map(p => ({ x: p.x, z: p.z, y: p.y })),
         penguinCount: (d.penguins || []).length,
+        nests: (d.nests || []).map(p => ({ x: p.x, z: p.z, r: p.r })),
+        nestCount: (d.nests || []).length,
         heightAt: (x, z) => d.heightAt(x, z),
       };
     }
@@ -8417,9 +9771,9 @@
       camBlend.fromPos.copy(camera.position); camBlend.fromQuat.copy(camera.quaternion); camBlend.fromFov = camera.fov;
     }
 
-    const PAL_SUFFIX = { jeju: '', okinawa: 'Oki', taiwan: 'Tw', southchinasea: 'Scs', indian: 'Ind', southafrica: 'Za' };
+    const PAL_SUFFIX = { jeju: '', okinawa: 'Oki', taiwan: 'Tw', southchinasea: 'Scs', indian: 'Ind', southafrica: 'Za', southatlantic: 'Sat' };
     // 해역별 라군(얕은 물) 범위 (m) — 인도양은 모리셔스 라군이 넓어 뎁스 페이드를 가장 길게 보여 준다
-    const SHOAL_RANGE = { jeju: 120, okinawa: 150, taiwan: 105, southchinasea: 130, indian: 150, southafrica: 108 };
+    const SHOAL_RANGE = { jeju: 120, okinawa: 150, taiwan: 105, southchinasea: 130, indian: 150, southafrica: 108, southatlantic: 150 };
     function paletteKeyFor(name) {
       const sfx = PAL_SUFFIX[resolveRegion()] || '';
       return (sfx && PAL[name + sfx]) ? name + sfx : name;
@@ -8432,21 +9786,22 @@
     }
     // Region switch (3구간 타이완 ↔ 2구간 오키나와 ↔ 1구간 제주): island sets, shoal highlight, underwater tint & palette.
     function applyWorldRegion(r) {
-      const oki = r === 'okinawa', tw = r === 'taiwan', scs = r === 'southchinasea', ind = r === 'indian', za = r === 'southafrica';
-      islandGroup.visible = !oki && !tw && !scs && !ind && !za;
+      const oki = r === 'okinawa', tw = r === 'taiwan', scs = r === 'southchinasea', ind = r === 'indian', za = r === 'southafrica', sat = r === 'southatlantic';
+      islandGroup.visible = !oki && !tw && !scs && !ind && !za && !sat;
       okiGroup.visible = oki;
       if (twGroup) twGroup.visible = tw;
       if (typeof scsGroup !== 'undefined' && scsGroup) scsGroup.visible = scs;
       if (typeof indianGroup !== 'undefined' && indianGroup) indianGroup.visible = ind;
       if (typeof saGroup !== 'undefined' && saGroup) saGroup.visible = za;
-      const ports = za ? SA_PORTS : (ind ? INDIAN_PORTS : (scs ? SOUTHCHINA_PORTS : (tw ? TAIWAN_PORTS : (oki ? OKINAWA_PORTS : PORTS))));
+      if (typeof satGroup !== 'undefined' && satGroup) satGroup.visible = sat;
+      const ports = sat ? SAT_PORTS : (za ? SA_PORTS : (ind ? INDIAN_PORTS : (scs ? SOUTHCHINA_PORTS : (tw ? TAIWAN_PORTS : (oki ? OKINAWA_PORTS : PORTS)))));
       for (let i = 0; i < 3; i++) { const p = ports[i]; if (oceanUni.uIslands.value[i]) oceanUni.uIslands.value[i].set(p.x, p.z, p.R, i * 2.1); }
       oceanUni.uShoal.value = SHOAL_RANGE[r] || 130;
       if (uwRegionTint) {
-        // Okinawa: bright coral sand; Taiwan: golden sand + deep teal caustics; South China Sea: warm cream sand + turquoise caustics; Indian Ocean: white coral sand + aqua caustics
-        uwRegionTint.sandMat.color.set(za ? '#fff2d8' : (ind ? '#fffaf0' : (oki ? '#fff7ea' : (scs ? '#fff3dc' : (tw ? '#fff2d8' : '#ffffff'))))); uwRegionTint.sandMat.needsUpdate = true;
-        uwRegionTint.coralMat.emissiveIntensity = za ? 0.24 : (ind ? 0.32 : (oki ? 0.34 : (scs ? 0.30 : (tw ? 0.26 : 0.2))));
-        uwRegionTint.sandUni.uCaustCol.value.set(za ? '#cfeaf2' : (ind ? '#d8fff8' : (oki ? '#eafff4' : (scs ? '#d4fff4' : (tw ? '#d9fff2' : '#e9f7e8')))));
+        // Okinawa: bright coral sand; Taiwan: golden sand + deep teal caustics; South China Sea: warm cream sand + turquoise caustics; Indian Ocean: white coral sand + aqua caustics; South Atlantic: pale golden sand + bright turquoise caustics
+        uwRegionTint.sandMat.color.set(sat ? '#fff6e2' : (za ? '#fff2d8' : (ind ? '#fffaf0' : (oki ? '#fff7ea' : (scs ? '#fff3dc' : (tw ? '#fff2d8' : '#ffffff')))))); uwRegionTint.sandMat.needsUpdate = true;
+        uwRegionTint.coralMat.emissiveIntensity = sat ? 0.34 : (za ? 0.24 : (ind ? 0.32 : (oki ? 0.34 : (scs ? 0.30 : (tw ? 0.26 : 0.2)))));
+        uwRegionTint.sandUni.uCaustCol.value.set(sat ? '#e0fff8' : (za ? '#cfeaf2' : (ind ? '#d8fff8' : (oki ? '#eafff4' : (scs ? '#d4fff4' : (tw ? '#d9fff2' : '#e9f7e8'))))));
       }
       if (PAL[palName]) setPalette(palName, false, 2.4);
     }
@@ -8844,6 +10199,7 @@
       if (dugongGroup.visible) out.push({ name: 'dugong', x: dugongGroup.position.x, z: dugongGroup.position.z, margin: CRE_MARGIN.dugong });
       if (mantaGroup.visible) out.push({ name: 'mantaray', x: mantaGroup.position.x, z: mantaGroup.position.z, margin: CRE_MARGIN.mantaray });
       if (orcaGroup.visible) out.push({ name: 'orca', x: orcaGroup.position.x, z: orcaGroup.position.z, margin: CRE_MARGIN.orca });
+      if (seaTurtleGroup.visible) out.push({ name: 'seaturtle', x: seaTurtleGroup.position.x, z: seaTurtleGroup.position.z, margin: CRE_MARGIN.seaturtle });
       if (dolphinGroup.visible) dolphins.forEach((d, i) => { if (d.g.visible) out.push({ name: 'dolphin' + i, x: d.g.position.x, z: d.g.position.z, margin: CRE_MARGIN.dolphin }); });
       if (sealGroup.visible) seals.forEach((s, i) => out.push({ name: 'seal' + i, x: s.g.position.x, z: s.g.position.z, margin: CRE_MARGIN.seal }));
       if (sharkGroup.visible) out.push({ name: 'shark', x: sharkGroup.position.x, z: sharkGroup.position.z, margin: CRE_MARGIN.shark });
@@ -8896,6 +10252,7 @@
       dugongInfo: () => ({ ready: dugongReady, on: CRE.dugongOn, mode: CRE.dugongMode, swimT: CRE.dugongSwimT, pos: CRE.dugongPos }),
       mantaRayInfo: () => ({ ready: mantaReady, on: CRE.mantarayOn, mode: CRE.mantarayMode, swimT: CRE.mantaSwimT, pos: CRE.mantarayPos, span: MANTA_SPAN }),
       orcaInfo: () => ({ ready: orcaReady, on: CRE.orcaOn, mode: CRE.orcaMode, swimT: CRE.orcaSwimT, pos: CRE.orcaPos, len: ORCA_LEN }),
+      seaTurtleInfo: () => ({ ready: seaTurtleReady, on: CRE.seaturtleOn, mode: CRE.seaturtleMode, swimT: CRE.seaturtleSwimT, pos: CRE.seaturtlePos, len: SEA_TURTLE_LEN }),
       marineInfo: () => ({
         dolphin: { ready: dolphinGlbReady, len: DOLPHIN_LEN, pod: DOLPHIN_POD, parts: dolphins.filter((d) => d.glb).length },
         seal: { ready: sealGlbReady, len: SEAL_LEN, parts: seals.filter((s) => s.glb).length },
@@ -8904,6 +10261,7 @@
         dugong: { ready: dugongReady, len: DUGONG_LEN },
         mantaray: { ready: mantaReady, span: MANTA_SPAN },
         orca: { ready: orcaReady, len: ORCA_LEN },
+        seaturtle: { ready: seaTurtleReady, len: SEA_TURTLE_LEN },
       }),
       getCamMode: () => camMode,
       CRE,
@@ -8916,7 +10274,7 @@
 
   window.YW = {
     create: createWorld,
-    PORTS, REEFS, OKINAWA_PORTS, OKINAWA_REEFS, TAIWAN_PORTS, TAIWAN_REEFS, SOUTHCHINA_PORTS, SOUTHCHINA_REEFS, INDIAN_PORTS, INDIAN_REEFS, SA_PORTS, SA_REEFS, REGION_PORTS, REGION_REEFS, REGION_BOUND, WAVES, PAL, dirFromAzEl,
+    PORTS, REEFS, OKINAWA_PORTS, OKINAWA_REEFS, TAIWAN_PORTS, TAIWAN_REEFS, SOUTHCHINA_PORTS, SOUTHCHINA_REEFS, INDIAN_PORTS, INDIAN_REEFS, SA_PORTS, SA_REEFS, SAT_PORTS, SAT_REEFS, REGION_PORTS, REGION_REEFS, REGION_BOUND, WAVES, PAL, dirFromAzEl,
     REGION_SEASON_SPECIES, SEASONS, SEASON_KO, seasonFromMonth, autoSeason,
     getSeason: resolveSeason, getRegion: resolveRegion,
     setSeason: window.YW_SET_SEASON, setRegion: window.YW_SET_REGION,
