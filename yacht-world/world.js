@@ -4762,9 +4762,9 @@
     const SHORE_PLAYER_R = 0.72;
     function shColliderRadius(p) {
       switch (p.t) {
-        case 'well': return 1.25; case 'cottage': return 2.45; case 'lighthouse': return 2.15;
+        case 'well': return 1.25; case 'cottage': return 2.45; case 'lighthouse': return 2.75;
         case 'campfire': return 1.15; case 'bench': return 0.95; case 'palm': return 0.5;
-        case 'pine': return 0.75; case 'redtower': return 2.2; default: return 0;
+        case 'pine': return 0.75; case 'redtower': return 4.0; default: return 0;
       }
     }
     function buildShoreColliders(def) {
@@ -5324,7 +5324,7 @@
       switch (p.t) {
         case 'well': return 1.3; case 'cottage': return 2.55; case 'lighthouse': return 2.3;
         case 'campfire': return 1.45; case 'bench': return 0.95; case 'palm': return 0.55;
-        case 'pine': return 0.8; case 'shiba': return 0.85; case 'redtower': return 2.6; default: return 0.9;
+        case 'pine': return 0.8; case 'shiba': return 0.85; case 'redtower': return 4.2; default: return 0.9;
       }
     }
     function shPlaceStoneWall(def, pts, h) {
@@ -5953,17 +5953,20 @@
         // signature red lighthouse (붉은 등대) on the point
         const rl = makeLighthouse(15.2, -9.8, 17, 0xe2503c, def.root);
         rl.position.y = def.heightAt(15.2, -9.8) - 0.15;
-        // far Taipei 101 silhouette across the river mouth
+        // far Taipei 101 silhouette across the river mouth (bamboo-joint tiers + spire, hazy teal glass)
         {
           const t101 = new T.Group();
-          const haze = new T.MeshStandardMaterial({ color: '#86aeb4', roughness: 0.95 });
-          const bt = new T.Mesh(new T.CylinderGeometry(7, 10, 18, 8), haze); bt.position.y = 9; t101.add(bt);
-          for (let k = 0; k < 6; k++) {
-            const seg = new T.Mesh(new T.CylinderGeometry(5.6 - k * 0.22, 7 - k * 0.26, 13, 8), haze);
-            seg.position.y = 24 + k * 13.5; t101.add(seg);
+          const glass = new T.MeshStandardMaterial({ color: '#7fb2ac', roughness: 0.85, emissive: new T.Color('#2a4a48'), emissiveIntensity: 0.3 });
+          const glassLt = new T.MeshStandardMaterial({ color: '#a9d8cd', roughness: 0.8, emissive: new T.Color('#3c625c'), emissiveIntensity: 0.35 });
+          const bt = new T.Mesh(new T.CylinderGeometry(5.4, 8.2, 16, 8), glass); bt.position.y = 8; t101.add(bt);
+          for (let k = 0; k < 7; k++) {
+            const seg = new T.Mesh(new T.CylinderGeometry(4.2 - k * 0.20, 5.6 - k * 0.24, 11.4, 8), k % 2 ? glassLt : glass);
+            seg.position.y = 22 + k * 11.8; t101.add(seg);
+            const joint = new T.Mesh(new T.CylinderGeometry(4.9 - k * 0.21, 4.9 - k * 0.21, 1.2, 8), glassLt);
+            joint.position.y = 28 + k * 11.8; t101.add(joint);
           }
-          const sp = new T.Mesh(new T.CylinderGeometry(0.4, 1.7, 28, 8), haze); sp.position.y = 110; t101.add(sp);
-          t101.position.set(-34, -2.4, -178); def.root.add(t101);
+          const sp = new T.Mesh(new T.CylinderGeometry(0.25, 1.3, 26, 8), glassLt); sp.position.y = 112; t101.add(sp);
+          t101.position.set(-46, -2.4, -205); t101.scale.setScalar(0.92); def.root.add(t101);
         }
         shFishTray(def.root, -7.0, def.heightAt(-7.0, 4.2), 4.2, 0.5);
         shOrangeCrate(def.root, -5.0, def.heightAt(-5.0, 4.2), 4.2, -0.2);
