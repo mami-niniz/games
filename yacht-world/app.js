@@ -1329,7 +1329,7 @@
     southafrica: { cx: 99252, cz: 1797, k: 0.07, ox: 180, oy: 212 },
     southatlantic: { cx: 119250, cz: 1400, k: 0.092, ox: 180, oy: 203.9 },
     caribbean: { cx: 138874, cz: 894, k: 0.098, ox: 186, oy: 152 },
-    eastpacific: { cx: 159562, cz: 1679, k: 0.092, ox: 180, oy: 206.5 },
+    eastpacific: { cx: 159562, cz: 1679, k: 0.092, ox: 180, oy: 209 },
   };
   const MAP_TITLE = { jeju: '제주 앞바다 항해도', okinawa: '오키나와 항해도', taiwan: '타이완 해협 항해도', southchinasea: '남중국해 항해도', indian: '인도양 항해도', southafrica: '남아프리카 항해도', southatlantic: '남대서양 항해도', caribbean: '카리브해 항해도', eastpacific: '동태평양 항해도' };
   const MAP_SUB = { jeju: STAGE_ROUTE.jeju, okinawa: STAGE_ROUTE.okinawa, taiwan: '화롄 → 지룽 → 타이베이', southchinasea: '다낭 → 호이안(참섬) → 리썬섬', indian: '포트루이스→레위니옹→노시베', southafrica: '리차즈베이→더반→케이프타운', southatlantic: '세인트헬레나→페르난두지노로냐→헤시피', caribbean: '그레나다→세인트루시아→파나마', eastpacific: '발보아→갈라파고스→마르키즈' };
@@ -1551,7 +1551,7 @@
       svg += `<line x1="${bx.toFixed(1)}" y1="${by.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="#a3502a" stroke-width="1.7" stroke-dasharray="5 5.5" stroke-linecap="round" opacity=".62"/>`;
     }
     // port marks + coordinate cartouches
-    const labelPos = { jeju: [-62, 22], seongsan: [-100, 22], chuja: [-26, 22], naha: [-144, 60], zamami: [-150, 22], ishigaki: [0, 40], hualien: [-134, 44], keelung: [-150, -80], taipei: [-13, 60], danang: [-150, 36], hoian: [-120, -80], lyson: [-30, 62], mauritius: [-116, -100], reunion: [-150, 28], nosybe: [60, 8], richardsbay: [-146, -46], durban: [-73, 18], capetown: [18, -38], sthelena: [-110, 10], fernando: [-40, 22], recife: [-20, 26], grenada: [-62, 24], stlucia: [-66, 24], panama: [14, 28], balboa: [18, 16], galapagos: [-166, 16], marquesas: [-100, -70] };
+    const labelPos = { jeju: [-62, 22], seongsan: [-100, 22], chuja: [-26, 22], naha: [-144, 60], zamami: [-150, 22], ishigaki: [0, 40], hualien: [-134, 44], keelung: [-150, -80], taipei: [-13, 60], danang: [-150, 36], hoian: [-120, -80], lyson: [-30, 62], mauritius: [-116, -100], reunion: [-150, 28], nosybe: [60, 8], richardsbay: [-146, -46], durban: [-73, 18], capetown: [18, -38], sthelena: [-110, 10], fernando: [-40, 22], recife: [-20, 26], grenada: [-62, 24], stlucia: [-66, 24], panama: [14, 28], balboa: [18, 16], galapagos: [16, 8], marquesas: [-170, -8] };
     for (const p of PORTS) {
       const [px, py] = portPt(p); const v = S.visited[p.id];
       const dd = S.islandDone[p.id] || {}; const cnt = islandDoneCount(p.id); const cq = cnt > 0;
