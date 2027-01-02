@@ -3127,8 +3127,10 @@
       const canopy = new T.Mesh(makeStripedCanopy(w * 0.66, ch * 0.34, 10, cols, true), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.68, side: T.DoubleSide, emissive: new T.Color('#4a3010'), emissiveIntensity: 0.24 }));
       canopy.position.y = ch + ch * 0.10; canopy.scale.z = d / (w * 0.9); g.add(canopy);
       const mtex = molaTexture(kind || 'A');
-      const val = new T.Mesh(new T.BoxGeometry(w * 1.02, ch * 0.20, 0.08), new T.MeshBasicMaterial({ map: mtex })); val.position.set(0, ch - ch * 0.07, d / 2 + 0.02); g.add(val);
-      for (const sx of [-w / 2, w / 2]) { const side = new T.Mesh(new T.PlaneGeometry(d * 0.9, ch * 0.34), new T.MeshBasicMaterial({ map: mtex, side: T.DoubleSide })); side.rotation.y = Math.PI / 2; side.position.set(sx, ch - ch * 0.30, 0); g.add(side); }
+      // v20270102-3: 몰라 직물 판 — 기본재질에서 검게 나오는 환경이 있어, 같은 텍스처를 확산+자체발광으로 함께 쓰는 표준재질로 바꿔 어떤 조명에서도 원색이 살아나게 한다
+      const molaMat = new T.MeshStandardMaterial({ map: mtex, emissiveMap: mtex, emissive: new T.Color(0xffffff), emissiveIntensity: 0.55, roughness: 0.92, metalness: 0, side: T.DoubleSide });
+      const val = new T.Mesh(new T.BoxGeometry(w * 1.02, ch * 0.20, 0.08), molaMat); val.position.set(0, ch - ch * 0.07, d / 2 + 0.02); g.add(val);
+      for (const sx of [-w / 2, w / 2]) { const side = new T.Mesh(new T.PlaneGeometry(d * 0.9, ch * 0.34), molaMat); side.rotation.y = Math.PI / 2; side.position.set(sx, ch - ch * 0.30, 0); g.add(side); }
       const table = new T.Mesh(new T.BoxGeometry(w * 0.62, 0.10, d * 0.46), new T.MeshStandardMaterial({ color: '#c99560', roughness: 0.85 })); table.position.y = 0.92; g.add(table);
       for (const sx of [-w * 0.26, w * 0.26]) { const leg = new T.Mesh(new T.BoxGeometry(0.10, 0.9, d * 0.36), wood); leg.position.set(sx, 0.45, 0); g.add(leg); }
       for (let i = 0; i < 4; i++) { const roll = new T.Mesh(new T.CylinderGeometry(0.13, 0.13, 0.62, 10), new T.MeshStandardMaterial({ color: ['#ff4f9a', '#ffd23e', '#1fa8a0', '#ff7a2e'][i], roughness: 0.6 })); roll.rotation.z = Math.PI / 2; roll.position.set(-w * 0.20 + i * w * 0.13, 1.05, 0.1); g.add(roll); }
@@ -3330,7 +3332,8 @@
       // 몰라 현수막 깃발 — 높은 기둥에 몰라 직물 판
       for (const fx of [-46, 46]) {
         const px = cx3 + fx, pz = cz3 - 40; const pole = new T.Mesh(new T.CylinderGeometry(0.32, 0.42, 17, 6), new T.MeshStandardMaterial({ color: '#f4ead2', roughness: 0.7 })); pole.position.set(px, gh3(px, pz) + 8.0, pz); g3.add(pole);
-        const fl = new T.Mesh(new T.PlaneGeometry(6.2, 8.4), new T.MeshBasicMaterial({ map: molaTexture(fx < 0 ? 'A' : 'B'), side: T.DoubleSide })); fl.position.set(px + (fx < 0 ? 3.4 : -3.4), gh3(px, pz) + 12.4, pz); g3.add(fl);
+        const flTex = molaTexture(fx < 0 ? 'A' : 'B');
+        const fl = new T.Mesh(new T.PlaneGeometry(6.2, 8.4), new T.MeshStandardMaterial({ map: flTex, emissiveMap: flTex, emissive: new T.Color(0xffffff), emissiveIntensity: 0.55, roughness: 0.92, metalness: 0, side: T.DoubleSide })); fl.position.set(px + (fx < 0 ? 3.4 : -3.4), gh3(px, pz) + 12.4, pz); g3.add(fl);
       }
       const kY = gh3(cx3, cz3 - 40) + 15.2;
       makeHarborPennants(g3, [cx3 - 46, kY, cz3 - 40], [cx3 + 46, kY, cz3 - 40], 2.2, 30, 2.0, ['#ff7a2e', '#e23c3c', '#ffd23e', '#1fa8a0', '#ff4f9a', '#2f4fc0', '#ffffff']);
