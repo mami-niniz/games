@@ -6,7 +6,7 @@
   <title>요트로 세계여행 · 3D</title>
   <meta name="description" content="제주항에서 성산포, 추자도까지 — 360° 1인칭 3D 요트 항해, 낚시, 수영, 밤바다 힐링">
   <meta name="theme-color" content="#0e3b46">
-  <link rel="stylesheet" href="styles.css?v=20270102-2">
+  <link rel="stylesheet" href="styles.css?v=20270102-3">
 </head>
 <body>
 <div class="page">
@@ -105,6 +105,7 @@
     <!-- ============ SAILING CONTROLS (decluttered: compact left · big helm · quick action + menu drawer right) ============ -->
     <section class="hud hud-sail" id="hudSail" aria-label="항해 조작">
       <div class="dock-cta" id="dockCta" hidden>
+        <button class="land-btn" id="btnDockNow" type="button" hidden><span class="ic">⚓</span><span id="dockNowLabel">정박하기</span></button>
         <button class="land-btn" id="btnLand" type="button"><span class="ic">🏝️</span><span id="landLabel">섬 내리기</span></button>
         <button class="land-mini" id="btnVictoryReport" type="button" hidden>🎉 1구간 완주 보기</button>
       </div>
@@ -518,7 +519,7 @@
 
 <script src="vendor/three.min.js?v=20261229-2"></script>
 <script src="vendor/GLTFLoader.js?v=20261229-2"></script>
-<script src="world.js?v=20270102-2"></script>
-<script src="app.js?v=20270102-2"></script>
+<script src="world.js?v=20270102-3"></script>
+<script src="app.js?v=20270102-3"></script>
 </body>
 </html>
