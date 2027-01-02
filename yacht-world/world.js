@@ -6968,7 +6968,7 @@
         const yaw = Math.atan2(-vx, -vz);
         // 만타레이는 수면 바로 위를 유영한다 — 검은 등과 흰 어깨, 펼친 날개가 물 위로 드러나고 날개 끝은 물결을 스치며 오르내린다
         // (v20270102-3) 실제로 그려지는 바다 격자면 높이를 기준으로 삼아 — 등·검은 날개 윗면은 물 위로 드러나고 날개 끝은 물결과 어우러지며 유영한다
-        const y = oceanSurfaceY(x, z, time) - 0.08 + Math.sin(time * 0.7 + 0.5) * 0.05;
+        const y = oceanSurfaceY(x, z, time) + 0.30 + Math.sin(time * 0.7 + 0.5) * 0.06;
         mantaGroup.position.set(x, y, z);
         mantaGroup.rotation.set(Math.sin(time * 0.5) * 0.05, yaw, 0.16 * Math.sin(ang * 0.9));
         mantaUni.uFlap.value = time * 2.1;
