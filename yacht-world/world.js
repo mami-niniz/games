@@ -3970,34 +3970,39 @@
     /* ---------- SOUTH PACIFIC (10구간 · 남태평양) helpers (v20270102-5) ---------- */
     // 오테마누산 — 보라보라의 뾰족한 현무암 화산봉우리: 가파른 바위 능선·정글 초록 사면·검은 현무암 정상
     function makeOtemanuPeak(R, H, seed, lean) {
-      const prof = [[1.0, 0], [0.94, 0.04], [0.90, 0.11], [0.86, 0.20], [0.79, 0.31], [0.71, 0.43], [0.63, 0.54], [0.56, 0.64], [0.49, 0.73], [0.40, 0.81], [0.32, 0.88], [0.24, 0.93], [0.14, 0.97], [0.04, 1.0]];
-      const geo = new T.LatheGeometry(prof.map(([r, t]) => new T.Vector2(Math.max(0.02, R * r), H * t)), 36);
+      const prof = [[1.0, 0], [0.95, 0.05], [0.91, 0.13], [0.88, 0.22], [0.82, 0.32], [0.75, 0.42], [0.67, 0.51], [0.60, 0.59], [0.53, 0.67], [0.46, 0.74], [0.38, 0.81], [0.30, 0.87], [0.22, 0.92], [0.13, 0.96], [0.05, 0.99], [0.02, 1.0]];
+      const geo = new T.LatheGeometry(prof.map(([r, t]) => new T.Vector2(Math.max(0.02, R * r), H * t)), 48);
       const pos = geo.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i); const rr = Math.hypot(x, z);
         if (rr > 0.5) {
           const ang = Math.atan2(z, x), t = clamp(y / H, 0, 1);
-          const ridge = Math.sin(ang * 3 + seed) * 0.15 + Math.sin(ang * 7 + seed * 2.1) * 0.09 + Math.sin(ang * 13 + y * 0.09 + seed * 0.7) * 0.045;
-          const kk = 1 + ridge * (0.35 + 0.62 * t) + Math.sin(ang * 17 + y * 0.16) * 0.028;
-          pos.setX(i, x * kk + (lean || 0) * R * t * t + Math.sin(ang * 5 + seed) * R * 0.05 * t);
-          pos.setZ(i, z * kk + Math.cos(ang * 4 + seed * 1.3) * R * 0.045 * t);
+          // 뾰족한 현무암 능선: 각도를 따라 날카로운 골과 마루(3·7·11·17각) + 높이에 따른 굴곡
+          const ridge = Math.sin(ang * 3 + seed) * 0.19 + Math.sin(ang * 7 + seed * 2.1) * 0.12 + Math.sin(ang * 11 + seed * 0.6) * 0.07 + Math.sin(ang * 17 + y * 0.11 + seed) * 0.035;
+          const kk = 1 + ridge * (0.42 + 0.78 * t) + Math.sin(ang * 23 + y * 0.18) * 0.022;
+          pos.setX(i, x * kk + (lean || 0) * R * t * t + Math.sin(ang * 5 + seed) * R * 0.07 * t);
+          pos.setZ(i, z * kk + Math.cos(ang * 4 + seed * 1.3) * R * 0.06 * t);
+          pos.setY(i, y + Math.abs(Math.sin(ang * 3 + seed)) * H * 0.035 * t + Math.sin(ang * 9 + seed * 1.7) * H * 0.022 * t);
         }
       }
       const colors = new Float32Array(pos.count * 3);
-      const cBase = new T.Color('#2f6f4c'), cMid = new T.Color('#3f9a58'), cCliff = new T.Color('#4a4c56'), cCliffD = new T.Color('#30323c'), cStreak = new T.Color('#5f6470'), tmp = new T.Color();
+      const cBase = new T.Color('#2f6b4a'), cMid = new T.Color('#3f8a54'), cRock = new T.Color('#6a6259'), cRockD = new T.Color('#3c3839'), cRockL = new T.Color('#8a8174'), cGreen = new T.Color('#3f7f4f'), tmp = new T.Color();
       for (let i = 0; i < pos.count; i++) {
         const y = Math.max(0, pos.getY(i)); const ang = Math.atan2(pos.getZ(i), pos.getX(i)); const t = clamp(y / H, 0, 1);
-        const flute = 0.5 + 0.5 * Math.sin(ang * 3 + seed) * Math.sin(y * 0.06 + seed);
-        tmp.copy(cBase).lerp(cMid, smooth(0.02, 0.30, t));
-        tmp.lerp(cCliff, smooth(0.26, 0.55, t) * (0.55 + flute * 0.40));
-        tmp.lerp(cCliffD, smooth(0.55, 0.90, t) * (0.45 + flute * 0.35));
-        tmp.lerp(cStreak, smooth(0.70, 1.0, t) * 0.25);
+        const flute = 0.5 + 0.5 * Math.sin(ang * 3 + seed * 1.2) * Math.sin(y * 0.075 + seed);
+        const ledge = smooth(0.36, 0.58, flute) * (1 - smooth(0.26, 0.52, t));   // 아래·중턱 초록 능선
+        tmp.copy(cBase).lerp(cMid, smooth(0.01, 0.20, t));
+        tmp.lerp(cRock, smooth(0.12, 0.34, t) * (0.72 + flute * 0.28));             // 아래쪽부터 드러나는 밝은 회갈색 현무암 절벽
+        tmp.lerp(cRockD, smooth(0.36, 0.84, t) * (0.58 + flute * 0.34));            // 위쪽 어두운 현무암
+        tmp.lerp(cRockL, smooth(0.48, 1.0, t) * Math.max(0, Math.sin(ang * 7 + seed * 2.2)) * 0.5);   // 햇빛 받은 밝은 바위 마루
+        tmp.lerp(cGreen, ledge * 0.72);                                            // 중턱 초록 식생
         colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
       }
       geo.setAttribute('color', new T.BufferAttribute(colors, 3));
       geo.computeVertexNormals();
       return new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }));
     }
+
     // 수상 방갈로(오버워터 빌라) — 물 위 목조 데크·기둥 + 초가 지붕 방갈로 + 라군으로 내려가는 사다리 + 작은 등불
     function makeOverwaterBungalow(parent, x, y, z, rot, s) {
       const g = new T.Group();
@@ -12695,8 +12700,8 @@
       const back = new T.Mesh(new T.PlaneGeometry(17, 7.2), new T.MeshStandardMaterial({ map: boraboraBackdropTexture(), emissiveMap: boraboraBackdropTexture(), emissive: new T.Color(0xffffff), emissiveIntensity: 0.5, roughness: 0.9, side: T.DoubleSide })); back.position.set(0, 5.6, -6.8); g.add(back);
       const bframe = new T.Mesh(new T.BoxGeometry(17.7, 7.8, 0.36), woodD); bframe.position.set(0, 5.6, -7.0); g.add(bframe);
       // 무대 위 미니 수상 방갈로(초가 지붕 + 데크) — 포토 스팟의 주인공
-      makeOverwaterBungalow(g, 4.6, 1.85, -2.6, 0.3, 0.58);
-      shAddCollider(def, 4.6, SZ - 2.6, 1.8, 'bungalow');
+      makeOverwaterBungalow(g, 3.8, 1.85, -2.2, 0.28, 0.80);
+      shAddCollider(def, 3.8, SZ - 2.2, 2.2, 'bungalow');
       // 우쿨렐레 3개 + 꽃 목걸이 가랜드 2줄 + 꽃 화환
       makeUkulele(g, -5.6, 3.05, -0.6, 0.5, 1.05);
       makeUkulele(g, -3.9, 3.05, -1.4, -0.3, 0.9);
