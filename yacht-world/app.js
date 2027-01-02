@@ -1537,8 +1537,8 @@
             <line x1="46" y1="5" x2="${(px - crx).toFixed(1)}" y2="${(py - cry).toFixed(1)}" stroke="#8a6332" stroke-width="1" stroke-dasharray="2 2.4" opacity=".85"/>
             <circle cx="46" cy="5" r="6" fill="none" stroke="#8a6332" stroke-width="1.4" stroke-dasharray="3 3" opacity=".8"/>
             <circle cx="46" cy="5" r="1.7" fill="#8a6332" opacity=".7"/>
-            <text x="46" y="21.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#7a5730">${p.name}</text>
-            <text x="46" y="30" text-anchor="middle" font-size="6.4" font-weight="700" fill="#9b7c50">미정박</text>
+            <text x="46" y="21.0" text-anchor="middle" font-size="8.5" font-weight="700" fill="#7a5730">${p.name}</text>
+            <text x="46" y="31.4" text-anchor="middle" font-size="6.4" font-weight="700" fill="#9b7c50">미정박</text>
           </g>`;
         } else if (SAT) {
           // 남대서양 세 섬 — 섬 이름과 '미정박'을 두 줄로 나눠 깔끔하게
@@ -1547,7 +1547,7 @@
             <circle r="8" fill="none" stroke="#8a6332" stroke-width="1.4" stroke-dasharray="3 3" opacity=".8"/>
             <circle r="2" fill="#8a6332" opacity=".7"/>
             <text x="0" y="${labelDy.toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#7a5730">${p.name}</text>
-            <text x="0" y="${(labelDy + 8.4).toFixed(1)}" text-anchor="middle" font-size="6.4" font-weight="700" fill="#9b7c50">미정박</text>
+            <text x="0" y="${(labelDy + 9.8).toFixed(1)}" text-anchor="middle" font-size="6.4" font-weight="700" fill="#9b7c50">미정박</text>
           </g>`;
         } else if (ZA) {
           // 남아프리카 세 항구는 해안선을 따라 이어져 — 이름표를 섬 바깥쪽으로 비켜 두어 섬·이름 겹침 0 (v20270101-8)
@@ -1569,7 +1569,7 @@
             <circle r="8" fill="none" stroke="#8a6332" stroke-width="1.4" stroke-dasharray="3 3" opacity=".8"/>
             <circle r="2" fill="#8a6332" opacity=".7"/>
             <text x="0" y="${labelDy.toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#7a5730">${p.name}</text>
-            <text x="0" y="${(labelDy + 8.4).toFixed(1)}" text-anchor="middle" font-size="6.4" font-weight="700" fill="#9b7c50">미정박</text>
+            <text x="0" y="${(labelDy + 9.8).toFixed(1)}" text-anchor="middle" font-size="6.4" font-weight="700" fill="#9b7c50">미정박</text>
           </g>`;
         } else {
           shipCards.push([px - 38, py + labelDy - 11, 76, 16]);
@@ -1623,15 +1623,15 @@
     const X_MARK = (x, y, r, col, a) => `<g transform="translate(${x},${y})"><circle r="${r}" fill="rgba(181,66,42,${a})"/><path d="M ${-r * 0.8} ${-r * 0.84} L ${r * 0.84} ${r * 0.84} M ${r * 0.84} ${-r * 0.84} L ${-r * 0.8} ${r * 0.84}" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/></g>`;
     const insetDone = (x, y) => `<g transform="translate(${x},${y})"><circle r="3.6" fill="rgba(125,201,140,.28)"/><path d="M -2.8 0 L -0.8 2.4 L 3.2 -2.8" fill="none" stroke="#2c8a56" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>`;
     const insetMarker = CB
-      ? `${insetDone(242, 33)}${insetDone(232, 44)}${X_MARK(140, 62, 4.6, '#b5422a', '.22')}${txA(250, 29, '#2c7a50', '1·2·3·4·5·6·7구간 완료 ✓')}<text x="134" y="63" text-anchor="end" font-size="6.6" font-weight="800" fill="#a83c22" paint-order="stroke" stroke="#efe1c0" stroke-width="2.4" stroke-linejoin="round">지금 여기 · 8구간 카리브해</text>`
+      ? `${insetDone(242, 33)}${insetDone(232, 44)}${X_MARK(140, 62, 4.6, '#b5422a', '.22')}${txA(250, 29, '#2c7a50', '1·2·3·4·5·6·7구간 완료 ✓')}<text x="300" y="63" text-anchor="end" font-size="6.6" font-weight="800" fill="#a83c22" paint-order="stroke" stroke="#efe1c0" stroke-width="2.4" stroke-linejoin="round">지금 여기 · 8구간</text>`
       : SAT
-      ? `${insetDone(242, 33)}${insetDone(232, 44)}${X_MARK(140, 62, 4.6, '#b5422a', '.22')}${txA(250, 29, '#2c7a50', '1·2·3·4·5·6구간 완료 ✓')}<text x="134" y="63" text-anchor="end" font-size="6.6" font-weight="800" fill="#a83c22" paint-order="stroke" stroke="#efe1c0" stroke-width="2.4" stroke-linejoin="round">지금 여기 · 7구간 남대서양</text>`
+      ? `${insetDone(242, 33)}${insetDone(232, 44)}${X_MARK(140, 62, 4.6, '#b5422a', '.22')}${txA(250, 29, '#2c7a50', '1·2·3·4·5·6구간 완료 ✓')}<text x="300" y="63" text-anchor="end" font-size="6.6" font-weight="800" fill="#a83c22" paint-order="stroke" stroke="#efe1c0" stroke-width="2.4" stroke-linejoin="round">지금 여기 · 7구간</text>`
       : ZA
-      ? `${insetDone(242, 33)}${insetDone(232, 44)}${X_MARK(150, 62, 4.6, '#b5422a', '.22')}${txA(250, 29, '#2c7a50', '1·2·3·4·5구간 완료 ✓')}<text x="144" y="63" text-anchor="end" font-size="6.6" font-weight="800" fill="#a83c22" paint-order="stroke" stroke="#efe1c0" stroke-width="2.4" stroke-linejoin="round">지금 여기 · 6구간 남아프리카</text>`
+      ? `${insetDone(242, 33)}${insetDone(232, 44)}${X_MARK(150, 62, 4.6, '#b5422a', '.22')}${txA(250, 29, '#2c7a50', '1·2·3·4·5구간 완료 ✓')}<text x="300" y="63" text-anchor="end" font-size="6.6" font-weight="800" fill="#a83c22" paint-order="stroke" stroke="#efe1c0" stroke-width="2.4" stroke-linejoin="round">지금 여기 · 6구간</text>`
       : IND
-      ? `${insetDone(242, 33)}${insetDone(232, 44)}${X_MARK(156, 62, 4.6, '#b5422a', '.22')}${txA(250, 29, '#2c7a50', '1·2·3·4구간 완료 ✓')}<text x="150" y="63" text-anchor="end" font-size="6.6" font-weight="800" fill="#a83c22" paint-order="stroke" stroke="#efe1c0" stroke-width="2.4" stroke-linejoin="round">지금 여기 · 5구간 인도양</text>`
+      ? `${insetDone(242, 33)}${insetDone(232, 44)}${X_MARK(156, 62, 4.6, '#b5422a', '.22')}${txA(250, 29, '#2c7a50', '1·2·3·4구간 완료 ✓')}<text x="300" y="63" text-anchor="end" font-size="6.6" font-weight="800" fill="#a83c22" paint-order="stroke" stroke="#efe1c0" stroke-width="2.4" stroke-linejoin="round">지금 여기 · 5구간</text>`
       : SCS
-      ? `${insetDone(242, 33)}${insetDone(232, 44)}${X_MARK(176, 62, 4.6, '#b5422a', '.22')}${txA(250, 29, '#2c7a50', '1·2·3구간 완료 ✓')}<text x="168" y="63" text-anchor="end" font-size="6.6" font-weight="800" fill="#a83c22" paint-order="stroke" stroke="#efe1c0" stroke-width="2.4" stroke-linejoin="round">지금 여기 · 4구간 남중국해</text>`
+      ? `${insetDone(242, 33)}${insetDone(232, 44)}${X_MARK(176, 62, 4.6, '#b5422a', '.22')}${txA(250, 29, '#2c7a50', '1·2·3구간 완료 ✓')}<text x="300" y="63" text-anchor="end" font-size="6.6" font-weight="800" fill="#a83c22" paint-order="stroke" stroke="#efe1c0" stroke-width="2.4" stroke-linejoin="round">지금 여기 · 4구간</text>`
       : TW
       ? `${X_MARK(232, 44, 4.6, '#b5422a', '.22')}${txA(250, 29, '#2c7a50', '1·2구간 완료 ✓')}${txA(240, 40, '#a83c22', '지금 여기 · 3구간 타이완')}`
       : OKI
@@ -1660,7 +1660,7 @@
       <path d="M242 33 Q 258 38 268 44 Q 260 50 246 54 Q 228 58 214 62 Q 200 67 188 66 Q 168 64 156 56 Q 146 48 138 40 Q 122 36 104 34 Q 84 32 62 35 Q 44 39 28 42" fill="none" stroke="#7a4a22" stroke-width="1.7" stroke-dasharray="1.3 4.3" stroke-linecap="round"/>
       <path d="M28 42 l8 -3 M28 42 l7 3.4" fill="none" stroke="#7a4a22" stroke-width="1.5" stroke-linecap="round"/>
       ${insetMarker}
-      ${wl('쓰시마', 262, 55)}${okiLabel}${wl('타이베이', 205, 75)}${SCS ? '' : wl('다낭', 176, 62)}${wl('싱가포르', 148, 73)}${wl('스리랑카', 112, 45)}${wl('지중해', 86, 26)}${wl('대서양', 40, 25)}${wl('아메리카 →', 30, 58)}
+      ${wl('쓰시마', 262, 55)}${okiLabel}${wl('타이베이', 205, 75)}${SCS ? '' : wl('다낭', 176, 62)}${wl('싱가포르', 148, 73)}${wl('스리랑카', 112, 45)}${wl('지중해', 86, 26)}${wl('대서양', 40, 25)}${wl('아메리카 →', 30, 68)}
     </g>`;
     // aged-paper vignette + grain + border
     svg += `<rect x="0" y="0" width="${VW}" height="${VH}" rx="14" fill="url(#edgeShade)"/>`;

@@ -8371,8 +8371,8 @@
     // 제주 돌하르방 — 현무암 석상 (둥근 모자·큰 눈·코·배·두 손)
     function shDolhareubang(def, x, z, rot, s) {
       s = s || 1; const g = new T.Group();
-      const stone = new T.MeshStandardMaterial({ color: '#4b4c50', roughness: 0.96, emissive: new T.Color('#1b1c1e'), emissiveIntensity: 0.12 });
-      const stoneD = new T.MeshStandardMaterial({ color: '#37383c', roughness: 0.97 });
+      const stone = new T.MeshStandardMaterial({ color: '#5f6266', roughness: 0.95, emissive: new T.Color('#2a2c30'), emissiveIntensity: 0.18 });
+      const stoneD = new T.MeshStandardMaterial({ color: '#45474b', roughness: 0.96, emissive: new T.Color('#232427'), emissiveIntensity: 0.16 });
       const cap = new T.Mesh(new T.CylinderGeometry(0.46, 0.52, 0.32, 12), stoneD); cap.position.y = 0.16; g.add(cap);
       const body = new T.Mesh(new T.CylinderGeometry(0.40, 0.50, 1.15, 12), stone); body.position.y = 0.86; g.add(body);
       const belly = new T.Mesh(new T.SphereGeometry(0.42, 12, 8), stone); belly.scale.set(1.0, 0.62, 0.72); belly.position.set(0, 0.82, 0.26); g.add(belly);
