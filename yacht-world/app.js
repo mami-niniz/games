@@ -1948,7 +1948,7 @@
     const canLand = !!ap && S.anchor && (S.phase === 'sail' || S.phase === 'arrival' || S.phase === 'victory');
     // 상시 정박 버튼: 정박 구역 안에서 아직 닻을 내리지 않았어도 이벤트 유무와 무관하게 항상 보인다
     const dp = (!S.anchor && S.phase === 'sail') ? nearDockPort() : null;
-    const canDockNow = !!dp && !S.anchor;
+    const canDockNow = !!dp && !S.anchor && evChoiceKey == null;   // 선택지 바가 떠 있을 때는 바 안의 '⚓ 닻 내리기'가 그 역할을 하므로 버튼을 겹쳐 띄우지 않는다
     const canVic = S.phase === 'sail' && visitedCount() >= PORTS.length && chujaDoneCount() >= 1;
     dockCta.hidden = !(canLand || canVic || canDockNow);
     btnDockNow.hidden = !canDockNow;
