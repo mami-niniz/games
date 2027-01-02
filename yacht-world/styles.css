@@ -1064,6 +1064,7 @@ button:active { transform: translateY(1px); }
 .cf-chip[data-region="caribbean"].on { background: #e0fbf6; border-color: #1fc8c0; color: #084f52; }
 .cf-chip[data-region="eastpacific"].on { background: #e2ecff; border-color: #2f6fd8; color: #10327e; }
 .cf-chip[data-region="southpacific"].on { background: #d8fbf6; border-color: #14b9b0; color: #075a6a; }
+.cf-chip[data-region="homecoming"].on { background: #ffeccc; border-color: #e08a2e; color: #7a3e10; }
 .region-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 9px; }
 .rs-label { font-size: 10.5px; font-weight: 800; color: #8a6332; margin-right: 2px; }
 .rs-btn { flex: 1 1 auto; min-height: 34px; padding: 0 8px; border-radius: 12px; background: #efe5d3; color: var(--ink); font-size: 11.5px; font-weight: 800; border: 1.5px solid #dccdb8; white-space: nowrap; }
@@ -1076,6 +1077,7 @@ button:active { transform: translateY(1px); }
 .rs-btn.cb { background: #e0fbf6; border-color: #6fdcd4; color: #08504f; }
 .rs-btn.ep { background: #e2ecff; border-color: #7fa6ee; color: #10327e; }
 .rs-btn.spac { background: #d8fbf6; border-color: #5fd8cf; color: #075a6a; }
+.rs-btn.home { background: #ffe9c4; border-color: #e6a85c; color: #7a3a12; }
 .rs-btn.soon { flex: 0 1 auto; background: #f4eee2; border: 1.5px dashed #d2c4ad; color: #988567; font-size: 10px; font-weight: 700; cursor: default; display: inline-flex; align-items: center; gap: 3px; opacity: .92; padding: 0 6px; }
 .rs-btn.soon em { font-style: normal; font-size: 8.5px; font-weight: 800; color: #b08954; background: #fbf3e0; border: 1px solid #e2d2b4; border-radius: 7px; padding: 0 3px; line-height: 13px; }
 .rs-btn.on { box-shadow: 0 0 0 2px var(--orange) inset; }
@@ -1088,6 +1090,7 @@ button:active { transform: translateY(1px); }
 .rs-btn.cb.on { box-shadow: 0 0 0 2px #12a8a0 inset; }
 .rs-btn.ep.on { box-shadow: 0 0 0 2px #2f6fd8 inset; }
 .rs-btn.spac.on { box-shadow: 0 0 0 2px #14b9b0 inset; }
+.rs-btn.home.on { box-shadow: 0 0 0 2px #e08a2e inset; }
 .cta.emerald { background: linear-gradient(180deg, #33d6b4, #12a58c); color: #053a31; border: 0; font-weight: 900; }
 .victory-next-note { margin: 10px 2px 2px; font-size: 12px; font-weight: 700; color: #6b4a26; text-align: center; }
 .mr-node.done { border: 1.5px solid var(--mint-deep); background: #e9fbf5; }
@@ -1100,4 +1103,98 @@ body[data-region="southatlantic"] .topbar { --route-accent: #1fb0c8; }
 body[data-region="caribbean"] .topbar { --route-accent: #1fd0c8; }
 body[data-region="eastpacific"] .topbar { --route-accent: #3f8ae8; }
 body[data-region="southpacific"] .topbar { --route-accent: #14c8c0; }
+body[data-region="homecoming"] .topbar { --route-accent: #e08a2e; }
 body[data-region="taiwan"] .topbar { --route-accent: #4aa3d6; }
+
+/* ============================ v20270102-6: 🌍 세계일주 완주! 제주 귀항 엔딩 ============================ */
+.arrival-card.ending { overflow: hidden; background: linear-gradient(180deg, #fff8e8 0%, #ffeccb 100%); border: 2px solid #e6a85c; box-shadow: 0 16px 46px -16px rgba(160, 88, 16, .55); }
+.arrival-card.ending .sheet-h { color: #8a3a10; }
+.arrival-card.ending .stamp { background: linear-gradient(180deg, #ffd66a, #f0a63a); color: #5a2a0c; border-color: #b85a1a; }
+.arrival-card.ending .stats .end-hero { grid-column: 1 / -1; background: linear-gradient(90deg, #ffd66a, #ffb347); color: #5a2a0c; text-align: center; padding: 10px 10px 9px; border-radius: 14px; }
+.arrival-card.ending .stats .end-hero b { display: inline; font-size: 17px; color: #5a2a0c; }
+.arrival-card.ending .stats .end-hero span { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 700; color: #7a4214; }
+.ending-extra { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.ending-extra[hidden] { display: none !important; }
+#btnEndingJeju { background: linear-gradient(180deg, #ffc24a, #e68a1a); color: #4a1e06; border: 0; font-weight: 900; box-shadow: 0 8px 18px -8px rgba(180, 100, 16, .7); }
+#btnEndingMap { background: linear-gradient(180deg, #33d6b4, #12a58c); color: #053a31; border: 0; font-weight: 900; }
+#btnEndingBonus { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.3; background: #2a2148; color: #ffe9b0; }
+#btnEndingBonus em { font-style: normal; font-size: 10px; font-weight: 800; color: #bfa8ff; }
+.ending-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 4; }
+.ending-confetti i { position: absolute; top: -16px; display: block; border-radius: 2px; opacity: 0; animation: endFall linear infinite; }
+@keyframes endFall { 0% { transform: translate3d(0, -20px, 0) rotate(0deg); opacity: 0; } 8% { opacity: .95; } 100% { transform: translate3d(0, 640px, 0) rotate(var(--rot, 360deg)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ending-confetti i { animation: none; display: none; } }
+.arrival-card.ending { padding: 14px 18px 14px; }
+.arrival-card.ending .stamp { width: 84px; height: 84px; margin-bottom: 2px; }
+.arrival-card.ending .stamp span { font-size: 19px; }
+.arrival-card.ending .sheet-h { font-size: 23px; margin: 2px 0 4px; }
+.arrival-card.ending .lede { font-size: 12px; line-height: 1.4; margin: 0 0 4px; }
+.arrival-card.ending .stats { gap: 6px; margin: 8px 0 8px; }
+.arrival-card.ending .stats div { padding: 6px 9px; }
+.arrival-card.ending .victory-next-note { margin: 6px 2px 4px; font-size: 11px; line-height: 1.4; }
+.arrival-card.ending .ending-extra { gap: 6px; }
+.arrival-card.ending .cta { padding-top: 11px; padding-bottom: 11px; }
+.arrival-card.ending .stats .end-hero { padding: 8px 8px 7px; }
+.arrival-card.ending .stats .end-hero b { font-size: 16px; }
+
+/* ============================ v20270102-6: 🎁 세계일주 귀향 전리품 진열장 + 🏆 황금 완주 훈장 ============================ */
+.ending-trophy[hidden] { display: none !important; }
+.end-medal { display: flex; align-items: center; gap: 8px; text-align: left; padding: 5px 8px; border-radius: 12px; background: linear-gradient(90deg, #fff3cf, #ffd98a 55%, #ffc24a); border: 1.5px solid #e6a02e; box-shadow: 0 6px 14px -8px rgba(150, 90, 10, .55); }
+.end-medal .em-ic { font-size: 26px; line-height: 1; flex: 0 0 auto; filter: drop-shadow(0 2px 2px rgba(120, 70, 0, .3)); }
+.end-medal .em-tx { display: flex; flex-direction: column; min-width: 0; text-align: left; }
+.end-medal b { font-size: 12px; color: #5a2a0c; font-weight: 900; line-height: 1.2; }
+.end-medal i { font-style: normal; font-size: 8.6px; color: #8a5a1c; font-weight: 800; line-height: 1.3; }
+.end-medal em { font-style: normal; font-size: 8.6px; color: #6a3a14; font-weight: 700; line-height: 1.25; }
+.end-shelf-title { font-size: 10.5px; font-weight: 900; color: #8a3a10; text-align: left; margin: 6px 2px 3px; }
+.end-shelf-title small { font-weight: 800; color: #b07a3a; margin-left: 4px; }
+.end-shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; text-align: left; }
+.end-shelf .sv-item { display: flex; align-items: center; gap: 4px; padding: 3px 5px; border-radius: 9px; background: #fff5e2; border: 1px solid #f0d9b4; min-width: 0; }
+.end-shelf .sv-item .sv-ic { font-size: 15px; line-height: 1; flex: 0 0 auto; }
+.end-shelf .sv-item .sv-tx { min-width: 0; display: flex; flex-direction: column; }
+.end-shelf .sv-item b { font-size: 8.2px; color: #5a3a16; line-height: 1.12; font-weight: 800; }
+.end-shelf .sv-item i { font-style: normal; font-size: 6.7px; color: #9a7a4a; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.end-shelf .sv-item.locked { background: #efe6d6; border-color: #e2d5be; }
+.end-shelf .sv-item.locked .sv-ic { filter: grayscale(1) brightness(0.12); opacity: .22; }
+.end-shelf .sv-item.locked b { color: #b3a48c; }
+.end-shelf .sv-item.locked i { color: #c2b59e; }
+/* 엔딩 카드 — 훈장·진열장까지 한 화면에 들어오도록 촘촘하게 */
+.arrival-card.ending { padding: 12px 16px 12px; max-height: calc(100vh - 20px); overflow-x: hidden; overflow-y: auto; }
+.arrival-card.ending .stamp { width: 62px; height: 62px; border-width: 2.5px; margin-bottom: 2px; }
+.arrival-card.ending .stamp span { font-size: 14px; }
+.arrival-card.ending .stamp small { font-size: 7px; margin-top: 1px; letter-spacing: .4px; }
+.arrival-card.ending .eyebrow { font-size: 9.5px; margin-bottom: 2px; }
+.arrival-card.ending .sheet-h { font-size: 21px; margin: 1px 0 3px; }
+.arrival-card.ending .lede { font-size: 11px; margin: 0 0 4px; }
+.arrival-card.ending .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin: 6px 0 6px; }
+.arrival-card.ending .stats div { padding: 5px 6px; font-size: 9px; border-radius: 10px; }
+.arrival-card.ending .stats b { font-size: 12.5px; }
+.arrival-card.ending .stats .end-hero { padding: 6px 6px 5px; border-radius: 10px; }
+.arrival-card.ending .stats .end-hero b { font-size: 14px; }
+.arrival-card.ending .stats .end-hero span { font-size: 8.8px; }
+.arrival-card.ending .victory-next-note { display: none; }
+.arrival-card.ending .ending-extra { gap: 5px; margin-top: 6px; }
+.arrival-card.ending .cta { padding-top: 10px; padding-bottom: 10px; font-size: 13px; }
+.arrival-card.ending #btnEndingBonus em { font-size: 8.6px; }
+/* 도감 탭 기념 진열장 */
+.sv-wrap { margin: 12px 0 4px; padding: 10px 10px 9px; border-radius: 14px; background: #fff8ea; border: 1.5px solid #eed9b6; text-align: left; }
+.sv-wrap .sv-head { font-size: 12px; font-weight: 900; color: #8a3a10; margin-bottom: 6px; }
+.sv-wrap .sv-head small { font-weight: 800; color: #b07a3a; margin-left: 4px; }
+.sv-wrap .sv-medal, .sv-wrap .sv-item { display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 11px; min-width: 0; }
+.sv-wrap .sv-medal { background: linear-gradient(90deg, #fff3cf, #ffd98a 55%, #ffc24a); border: 1.5px solid #e6a02e; margin-bottom: 7px; }
+.sv-wrap .sv-medal.locked { background: #f0e8d8; border-color: #ddcfb4; }
+.sv-wrap .sv-medal.locked .sv-medal-ic { filter: grayscale(1) brightness(0.15); opacity: .22; }
+.sv-wrap .sv-medal-ic { font-size: 24px; line-height: 1; flex: 0 0 auto; }
+.sv-wrap .sv-tx { display: flex; flex-direction: column; min-width: 0; text-align: left; }
+.sv-wrap .sv-tx b { font-size: 11.5px; color: #5a2a0c; font-weight: 900; }
+.sv-wrap .sv-tx i { font-style: normal; font-size: 9px; color: #8a5a1c; font-weight: 700; line-height: 1.35; }
+.sv-wrap .sv-medal.locked .sv-tx b { color: #8a7a62; }
+.sv-wrap .sv-medal.locked .sv-tx i { color: #a3937a; }
+.sv-wrap .sv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.sv-wrap .sv-item { background: #fffdf6; border: 1px solid #eedcbe; padding: 5px 6px; gap: 5px; }
+.sv-wrap .sv-item .sv-ic { font-size: 17px; line-height: 1; flex: 0 0 auto; }
+.sv-wrap .sv-item b { font-size: 9.6px; color: #5a3a16; font-weight: 800; line-height: 1.15; }
+.sv-wrap .sv-item i { font-style: normal; font-size: 7.8px; color: #9a7a4a; font-weight: 700; line-height: 1.25; }
+.sv-wrap .sv-item.locked { background: #f4ede0; border-color: #e6dcc8; }
+.sv-wrap .sv-item.locked .sv-ic { filter: grayscale(1) brightness(0.12); opacity: .22; }
+.sv-wrap .sv-item.locked b { color: #b3a48c; }
+.sv-wrap .sv-item.locked i { color: #c2b59e; }
+@media (max-width: 420px) { .sv-wrap .sv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .end-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

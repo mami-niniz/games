@@ -6,7 +6,7 @@
   <title>요트로 세계여행 · 3D</title>
   <meta name="description" content="제주항에서 성산포, 추자도까지 — 360° 1인칭 3D 요트 항해, 낚시, 수영, 밤바다 힐링">
   <meta name="theme-color" content="#0e3b46">
-  <link rel="stylesheet" href="styles.css?v=20270102-5">
+  <link rel="stylesheet" href="styles.css?v=20270102-6">
 </head>
 <body>
 <div class="page">
@@ -415,11 +415,18 @@
         <h2 class="sheet-h" id="victoryTitle">🎉 추자도 도착!</h2>
         <p class="lede" id="victoryLede">제주항 → 성산포 → 추자도, 42해리를 1인칭으로 항해했습니다.</p>
         <div class="stats" id="victoryStats"></div>
+        <div class="ending-trophy" id="endingTrophy" hidden></div>
         <p class="victory-next-note" id="victoryNextNote"></p>
         <button class="cta emerald" id="btnVictoryOki" type="button">🌺 2구간 · 오키나와 출항</button>
         <button class="cta" id="btnSailAgain" type="button">다시 항해하기</button>
         <button class="cta ghost" id="btnVictoryLand" type="button">🏝️ 추자도 다시 내리기</button>
         <button class="cta ghost" id="btnVictoryMap" type="button">항해 지도 보기</button>
+        <div class="ending-extra" id="endingExtra" hidden>
+          <button class="cta" id="btnEndingJeju" type="button">🏝️ 제주 앞바다 다시 둘러보기</button>
+          <button class="cta emerald" id="btnEndingMap" type="button">🗺️ 전체 항로 지도 보기</button>
+          <button class="cta ghost" id="btnEndingBonus" type="button">🌌 보너스 12구간 · 북극 오로라 탐험 <em>다음 업데이트 예고</em></button>
+        </div>
+        <div class="ending-confetti" id="endingConfetti" aria-hidden="true"></div>
       </div>
     </div>
 
@@ -481,12 +488,14 @@
             <button class="cf-chip" data-region="caribbean" type="button" role="tab" aria-selected="false">🇱🇨 카리브해 <small>0/6종</small></button>
             <button class="cf-chip" data-region="eastpacific" type="button" role="tab" aria-selected="false">🐢 동태평양 <small>0/6종</small></button>
             <button class="cf-chip" data-region="southpacific" type="button" role="tab" aria-selected="false">🌺 남태평양 <small>0/6종</small></button>
+            <button class="cf-chip" data-region="homecoming" type="button" role="tab" aria-selected="false">🏠 귀항 <small>0/6종</small></button>
           </div>
           <div class="codex-grid" id="codexGrid"></div>
           <div class="special-wrap">
-            <div class="special-head">✨ 특별한 조우 <span id="specialCount">(0/11)</span></div>
+            <div class="special-head">✨ 특별한 조우 <span id="specialCount">(0/12)</span></div>
             <div class="special-grid" id="specialGrid"></div>
           </div>
+          <div class="sv-wrap" id="souvenirShelf"></div>
           <p class="modal-foot">낚시·수영·교감으로 만난 친구는 이 기기에 자동 저장됩니다.</p>
         </div>
         <div class="tab-panel" id="tabJournal" hidden>
@@ -505,7 +514,7 @@
             <button class="rs-btn cb" data-region="caribbean" type="button" aria-pressed="false">🇱🇨 8구간 카리브해</button>
             <button class="rs-btn ep" data-region="eastpacific" type="button" aria-pressed="false">🐢 9구간 동태평양</button>
             <button class="rs-btn spac" data-region="southpacific" type="button" aria-pressed="false">🌺 10구간 남태평양</button>
-            <span class="rs-btn soon" aria-disabled="true">🏠 11 귀항<em>예정</em></span>
+            <button class="rs-btn home" data-region="homecoming" type="button" aria-pressed="false">🏠 11구간 귀항</button>
           </div>
           <div class="map-wrap" id="mapSvg"></div>
           <div class="map-stats" id="mapStats"></div>
@@ -521,7 +530,7 @@
 
 <script src="vendor/three.min.js?v=20261229-2"></script>
 <script src="vendor/GLTFLoader.js?v=20261229-2"></script>
-<script src="world.js?v=20270102-5"></script>
-<script src="app.js?v=20270102-5"></script>
+<script src="world.js?v=20270102-6"></script>
+<script src="app.js?v=20270102-6"></script>
 </body>
 </html>

@@ -692,3 +692,43 @@ yacht-world-3d/
 - 상륙 3섬: 보라보라 41 충돌체 41/41 차단 · 통가 51/51 · 피지 45/45(100%) · 스팟 12/12 사용 완료 · 도보 도달 오차 ≤0.6 m · `badY` 0 · 콘솔/페이지/네트워크 에러 0·`texture blob` 오류 0. GLB `shore-seagull` 18,824 tris · `shore-anole` 18,888 tris · `sailfish` 18,752 tris, 텍스처 1장씩 정상.
 - 항해도 4상태(미정박/1섬 정박/2섬 정복/전체 정복): 남태평양·동태평양 모두 텍스트·점선 원·이름 카드·섬·제목 겹침 0, 화면 밖 0, 제목 텍스트 `overR` 음수(여백 충분), `ticksHidden` 0. 모바일 390×844: 가로 넘침 0(문서 `scrollWidth=390`, 카드/칩 넘침 0)·라벨 겹침 0, 데스크톱 1280×720 에러 0. 미리보기 인셋의 `지금 여기 · 10구간`은 모바일에서 `쓰시마`와 겹치지 않게 아래(`y=69`)로 내림.
 - **30개 항구(10구간×3)** `dockR − (R+3)` 최소 53 m ≥ 52 m(신규 3항구 55 m). 새 GLSL 프로그램 0. 1~9구간 세이브·동작 보존, `releaseShoreTextures()`·`webglcontextrestored`·`SHORE_KEY_REGIONS` 유지.
+
+
+## 11구간 · 귀항 엔딩 (`?v=20270102-6` / `?stage=11` / `?region=homecoming`, 세이브 `yachtWorld3D_home_v1`)
+
+### 1) 11구간 · 귀항 (`homecoming`) — 마지막 구간, 세계일주 완주
+- 별도 바다 좌표 `x≈198600~201400, z≈450~4300`, `REGION_BOUND.homecoming = { x: 199997, z: 2384, r: 2350 }`. 실제 위경도 선형 투영(다윈 12.4634°S 130.8456°E → 롬복 8.5833°S 116.1167°E → 팔라완 9.8349°N 118.7384°E), `x = 198800 + (lon − 116.0)·160`, `z = 600 + (9.8349 − lat)·160`. 1~10구간 세이브·좌표와 겹치지 않으며 boot `?stage=11`/`?region=homecoming`/`?region=home`/`darwin`/`lombok`/`philippines` 지원.
+- **`HOME_PORTS` 3항구 + `HOME_REEFS` 11개**: 다윈 `201175, 4168` R 112 H 16 dockR 170 · 롬복 `198819, 3547` R 110 H 22 dockR 168 · 팔라완(필리핀) `199238, 600` R 114 H 14 dockR 172. 세 항구 모두 `dockR − (R+3) = 55 m ≥ 52 m`. 기존 3항구 구조 그대로(다윈→롬복→팔라완) 완주 시 **제주 귀항 완주 엔딩 리포트**가 열린다.
+- **팔레트 `PAL['*Home']`** — 황금빛 사암 석양: 노을 보랏빛 하늘 `#3a1d5c`→`#c2556e`→`#ffc24a`, 사암빛 반짝임 `#ffce7c`, 깊은 바다 `#123f70` + 열대 청록 여울 `#28ccb4`, 안개 `#ffb463`. 4상태(sunset/dawn/night/day) 오버라이드, `REGION_DAY0.homecoming = 0`(노을 sunset 시작)·`REGION_CLOCK0 = 17:40`, `SHOAL_RANGE.homecoming = 158`.
+- **현지 어종 6종 (`HOME_FISH`) — 도감 통합 67 → 73종**: 바라문디(호주 농어) / 맹그로브 붉은도미 / 렘룰루 정어리 / 롬복 산호바리 / 방구스(밀크피시) / 라풀라푸(필리핀 붉은바리). 각각 새 SVG 무늬 `barramundi`·`mangrove`·`lemuru`·`lombokgrouper`·`milkfish`·`lapulapu` 패턴. 도감 필터 `🏠 귀항` 탭 추가·현재 해역 기본 선택, `✨ 특별한 조우` 12종.
+- **귀항 전용 특수동물 — 참다랑어 `bluefintuna`**: `assets/models/bluefin-tuna.glb` (mint.gg **Bluefin Tuna**, CC0 1.0 Universal, 19,466 tris, 1.74 MB, 원본 PBR 텍스처 무변형, `TUNA_LEN = 2.9 m`). 유영 정점 셰이더는 공유 `marineSculptMaterial` 프로그램(`'yw-spermwhale-swim-v1'`) 재사용 → **새 GLSL 프로그램 0**. 항해 중 수면 바로 아래를 헤엄치는 참다랑어를 2.6초 관찰 → SPECIALS 등록·스트레스 −12, 수영 모드에서는 수중 원형 유영(반지름 ≈8.4)을 시야에 담으면 자동 관찰 등록. `CRE_MARGIN.tuna = 14`, `OPEN-WATER GUARD` 위반 0.
+- **현지 레시피 4종 (`RECIPES_BY_REGION.homecoming`)**: 🐟 다윈 바라문디 그릴 / 🍛 롬복 나시고렝 / 🍲 필리핀 시니강(신맛 생선 수프) / 🥣 귀항 기념 제주 전복죽. `LEGS_BY_REGION.homecoming`: 다윈→롬복 880 nm · 롬복→팔라완 1120 nm.
+- **육지 고유 생물(CC0 GLB, `SHORE_KEY_REGIONS` 온디맨드 유지)**: `shore-kangaroo`(`kangaroo.glb`, 19,900 tris — 다윈 4마리) · `shore-komodo`(`komodo-dragon.glb`, 19,372 tris — 롬복 3마리) 신규 + 기존 `shore-seagull`(필리핀·롬복)·`shore-hermitcrab` 재사용. 상륙 섬 `darwin`(origin 34200,0 · seed 42.4) · `lombok`(35200,0 · 43.7) · `philippines`(36200,0 · 45.1), 각 스팟 4곳(식수·식량·힐링·포토) + 광장 파빌리온.
+
+### 2) 항구 3곳 — 나라 특색·축제·랜드마크 완전 차별화 (항구는 모두 접근 쪽 `f` 전면에 배치, 절벽·화산·카르스트는 뒤쪽 `-f` 병풍)
+- **호주 다윈**: 붉은 사암 절벽 병풍(`makeSandstoneCliff` — 7층 테라코타 띠·균열·캡·덤불) · **민딜 비치 선셋 마켓 아치**(`makeMindilArch` — 사암 기둥·노을 그라데이션 `MINDIL BEACH / SUNSET MARKET · DARWIN` 대배너·도트 패턴 띠·매단 등불) · **원주민 도트 패턴 토템 2기**(`makeDotTotem`·`dotPaintTexture` 동심원 점 문양 캔버스) · 도트 천막 2동(`makeDotTent`) · 선셋 마켓 노점 3동(민딜 선셋 마켓 / BARRAMUNDI GRILL / MANGO·SUNSET JUICE) · 유칼립투스 6그루(`makeEucTree`) · 주택 6채(`homedarwin` 사암·테라코타 지붕) · 비치 파라솔·파도·바위.
+  - 상륙 섬 다윈: 민딜 비치 노을 배경막 파빌리온(`shDarwinPlaza`·`darwinBackdropTexture`) · 도트 토템·천막·초가 파빌리온 · 원경 사암 단애 3겹 · 유칼립투스 · 도트 패턴 가랜드 3줄 · 스팟 빌라봉 식수 / 바라문디 그릴 / 민딜 비치 노을 벤치 / 사암 절벽 전망.
+- **인도네시아 롬복**: **린자니 화산 원경**(`makeRinjaniPeak` 정상 화구 능선·초록 사면·화산재 색) + 초록 능선 · **찬디 벤타르 전통 석문**(`makeCandiBentar` — 가운데를 쪼갠 계단식 석탑 두 반쪽·띠·꼭대기 첨탑) · **바틱 천막 노점 3동**(`makeBatikStall`·`batikTexture` 파랑/초코 점 문양 캔버스, PASAR LOMBOK / NASI GORENG·SATE / KOPI·PISANG GORENG) · **대나무 가제보 2동**(`makeBambooGazebo` 마디 기둥·원뿔 초가 지붕) · **가믈란**(`makeGamelan` 청동 공·보나방·켄당 북) · **꽃 공양(카낭 사리) 14개**(`makeFlowerOffering`) · 주택 6채(`homelombok` 회벽·바틱 지붕) · 파라솔·파도·바위.
+  - 상륙 섬 롬복: 린자니·찬디 벤타르 배경막 파빌리온(`shLombokPlaza`) · 미니 찬디 벤타르 · 가믈란 · 꽃 공양 · 바틱 차양 띠 · 대나무 가제보 · 스팟 린자니 샘물 / 나시고렝 노점 / 찬디 벤타르 광장 / 린자니 화산 전망.
+- **필리핀 팔라완**: **에메랄드 석회암 카르스트 첨탑 병풍**(`makeKarstPinnacle` — 이끼 낀 회백색 라테 첨탑 7기 + 라군 위 바다 카르스트 2기) · **`SINULOG · PAHIYAS` 축제 아치**(`makeSinulogArch` — 무지개 띠 기둥·별등 장식·배너·매단 축제 등) · **방카 아웃리거 보트 2척**(`makeBangkaBoat` — 외지 부력통·화려한 돛) · 열대 과일 노점 3동(PALAWAN FRUIT STAND / SINIGANG·KINILAW / HALO-HALO·BUKO) · 주택 6채(`homeph` 파스텔·바다빛 지붕) · 파라솔·파도·바위.
+  - 상륙 섬 팔라완: 카르스트·방카 배경막 파빌리온(`shPalawanPlaza`) · 미니 방카·카르스트 첨탑·과일 바구니·축제 등 · 스팟 부코 코코넛 워터 / 시니강 생선 수프 / 에메랄드 카르스트 해변 / 카르스트 절벽 전망.
+
+### 3) 🌍 세계일주 완주! 제주 귀항 엔딩 리포트 + 🎁 귀향 전리품 진열장
+- 10구간 피지 완주 리포트 버튼이 **`🏠 11구간 · 귀항 엔딩 출항`**(`NEXT_REGION.southpacific='homecoming'`)으로 실제 11구간 진입.
+- 팔라완 완주 시 `openVictoryReport()`가 완주 전용 카드(`.arrival-card.ending`)로 전환: 제목 **`🌍 세계일주 완주! 제주 귀항`**, 완주 도장 `제주 귀항 · 세계일주 완주`, 통계 히어로에 11/11 구간·총 항해 거리, 3열 통계 — **총 완주 구간 11/11 · 총 정박 항구 n/33곳 · 통합 도감 n/73종(달성률 %) · 특별한 조우 n/12종 · 총 항해 거리(해리) · 사진(장)** (11개 해역 세이브 `worldTourTotals()` 합산). 축포/콘페티 64조각(`#endingConfetti` CSS `endFall` 애니메이션, `prefers-reduced-motion` 시 정지).
+- **🏆 황금 닻 · 세계일주 항해사 훈장**: 11/11 완주 시 자동 수여·`S.tourMedal`로 세이브(`tourMedal`)에 영구 보관(거리·정박 항구·도감·특별한 조우 최고 기록 유지). 훈장 줄에 완주 거리·정박 항구·도감 73종·특별한 조우 12종 요약.
+- **🎁 세계일주 귀향 전리품 진열장** — 11개 구간 나라별 기념품(1 제주 🗿 돌하르방 미니어처 · 2 오키나와 🦁 붉은 시사 인형 · 3 타이완 🏮 핑시 미니 천등 · 4 남중국해 🏮 호이안 비단 등불 · 5 인도양 🌺 바닐라 향신료 병 · 6 남아프리카 🐧 볼더스 펭귄 배지 · 7 남대서양 ☂️ 프레보 카니발 우산 · 8 카리브해 🧵 파나마 몰라 자수 패치 · 9 동태평양 🌍 적도 `0°` 황동 배지 · 10 남태평양 🌺 보라보라 레이 & 우쿨렐레 · 11 귀항 🐚 진주 나전 조개 껍데기). 그 구간 항구 3곳을 모두 정박했으면 컬러 활성(획득 ✓), 아니면 회색 실루엣(미획득) — 순수 UI/CSS/SVG(새 GLSL 0). 같은 진열장을 도감 탭 하단(`#souvenirShelf`)에서도 언제든 다시 볼 수 있다.
+- 엔딩 버튼 3종: **`🏝️ 제주 앞바다 다시 둘러보기`**(→ 1구간 제주로 이동) · **`🗺️ 전체 항로 지도 보기`**(→ 항해 지도 모달) · **`🌌 보너스 12구간 · 북극 오로라 탐험 (다음 업데이트 예고)`**(클릭 시 안내 토스트). 엔딩에서는 기존 다시 항해하기·내리기·지도 버튼 숨김.
+
+### 4) 빈티지 항해도 · 완주 연결
+- 지도 `구간 바로가기` 칩 **11/11 전부 활성** — `<span class="rs-btn soon">🏠 11 귀항 예정</span>` 제거 후 `<button class="rs-btn home" data-region="homecoming">🏠 11구간 귀항</button>`. `MILK_RUN` 렌더 `m.no <= 11`. `RORDER`에 `homecoming` 추가.
+- **빈티지 귀항 항해도**: `MAP_C_BY_REGION.homecoming = { cx: 199997, cz: 2384, k: 0.060, ox: 180, oy: 225 }`, 제목 `귀항 항해도` / `11구간 · 다윈→롬복→팔라완(필리핀)→제주 귀항`, 위도 격자 `20°N·12°N·4°N·4°S·12°S`, 경도 격자 `110°E·117°E·123°E·130°E·137°E`, 팔라완(134,118)·롬복(109,295)·다윈(251,332) 실루엣(portTilt 8/−12/10), 항구 카드 고정 좌표(팔라완 170,78 · 롬복 34,320 · 다윈 210,248), 인셋 `1~11구간 완주 ✓` + `🌍 세계일주 완주!`, 실제 항적 `S.track` 표시.
+- 도감 `✨ 특별한 조우` 12종, 도감 11개 해역 탭.
+
+### 5) 검증 (로컬 빌드 = 배포본 동일 파일)
+- 해역 배타 **11×11**: 각 해역 `forceEvent` 성공 = 자기 특수동물 1종뿐(`bluefintuna`는 homecoming에서만) `exc_ok = true`. 귀항 랜덤 조우 60회 = bluefintuna 24 · whale 26 · coast 10(허용 외 0).
+- **참다랑어 조우**: GLB 로드(`bluefin-tuna`) ✓, forceEvent → sail 모드(거리 8.16 m)·수영 모드 원형 유영(swimT 3.35) 시야 관찰 자동 등록 ✓, `OPEN-WATER GUARD` 활성 중 위반 0.
+- 항해도 4상태(미정박/1항구 정박/2항구 정복/전체 정복): 텍스트·점선 원·이름 카드·섬·제목 겹침 0, 화면 밖 0, 제목 상자 `translate(36,17) 240×44` 안쪽 여백 `overR -159.3 / -74.3`, `ticksHidden` 0, 카드 잘림 0.
+- 10→11구간 연결·완주 엔딩: 10구간 완주 리포트 버튼 `🏠 11구간 · 귀항 엔딩 출항` → `homecoming`(세이브 `yachtWorld3D_home_v1` 생성·다윈 출항 일지) → 세 항구 정박 → 엔딩 카드(제목·통계·훈장·전리품 11칸·버튼 3개·콘페티 64) → 지도 버튼(항해 지도 모달) / 보너스 토스트 / 제주 앞바다 다시 둘러보기(→ 제주 region) 모두 동작. 데스크톱 1280×720 카드 700 px(스크롤 없음), 모바일 390×844 카드 740 px, 가로 넘침 0.
+- **33개 항구(11구간×3)** `dockR − (R+3)` 최소 53 m ≥ 52 m(신규 3항구 55 m). 새 GLSL 프로그램 0. 1~10구간 세이브·동작 보존, `releaseShoreTextures()`·`webglcontextrestored`·`SHORE_KEY_REGIONS` 유지.
+- 한계: 이번 QA 환경의 소프트웨어 렌더러(SwiftShader)에서 1인칭 섬 상륙 모드 진입 직후 렌더러 프로세스가 크래시해(기존 10구간 보라보라에서도 동일 재현) 상륙 섬 3곳의 실시간 화면 캡처·충돌체 자동 점검은 수행하지 못했다. 상륙 섬 코드는 10구간과 같은 `buildShoreIsland`/`sh*` 헬퍼 경로·시그니처를 그대로 사용하고 `world.js` 구문·로드 에러 0을 확인했다.
